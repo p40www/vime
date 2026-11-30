@@ -870,9 +870,9 @@ class QuadChart(ChartRenderer):
 
     groups = (
         ("time", ("step_time", "rollout_time", "train_time",
-                  "update_weights_time"), 3.6),
-        ("throughput", ("tokens_per_gpu_per_s", "actor_train_tok_per_s"), 3.2),
-        ("quality", ("raw_reward", "abs_diff"), 3.2),
+                  "update_weights_time"), 3.2),
+        ("throughput", ("tokens_per_gpu_per_s", "actor_train_tok_per_s"), 2.8),
+        ("quality", ("raw_reward", "abs_diff"), 2.8),
     )
 
     def render(self, case, series, baseline, results, out_path):
@@ -910,7 +910,7 @@ class QuadChart(ChartRenderer):
             "ytick.labelsize": 10,
             "legend.fontsize": 9,
         })
-        fig, axes = plt.subplots(rows, 1, figsize=(12, row_height * rows),
+        fig, axes = plt.subplots(rows, 1, figsize=(8, row_height * rows),
                                  squeeze=False)
         axes = axes.ravel()
         fig.suptitle(f"{case} {label} - {overall}",
@@ -920,7 +920,13 @@ class QuadChart(ChartRenderer):
             spec = METRICS_BY_NAME.get(name)
             values = series.get(name, [])
             if not spec or not values:
-                ax.set_visible(False)
+                # Keep the slot so a missing metric does not silently shrink
+                # the chart into a "swallowed" panel.
+                ax.text(0.5, 0.5, f"no data: {name}", transform=ax.transAxes,
+                        ha="center", va="center", fontsize=12, color="gray")
+                ax.set_title(name, fontsize=13, fontweight="bold")
+                ax.set_xticks([])
+                ax.set_yticks([])
                 continue
 
             base_curve = curves.get(name)
@@ -1008,7 +1014,7 @@ class AnnotationReporter(Reporter):
             # the link opens the full-size artifact.
             markdown += (
                 f'\n\n<a href="{url}"><img src="{url}" '
-                f'alt="{case} chart" width="100%"></a>'
+                f'alt="{os.path.basename(artifact)}" width="100%"></a>'
             )
         if overall is None:
             verdicts = [r.result_verdict() for r in results]
