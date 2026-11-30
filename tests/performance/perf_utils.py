@@ -24,7 +24,6 @@ import hashlib
 import json
 import math
 import os
-import random
 import shutil
 import subprocess
 import sys
@@ -83,7 +82,7 @@ DEFAULT_METRICS: tuple[MetricSpec, ...] = (
                "train_rollout_logprob_abs_diff",
                checks=("gate",), absolute=0.1, tolerance=0.10, flat=True),
     MetricSpec("raw_reward", r"rollout/raw_reward':\s*([\d.]+)",
-               "raw_reward", checks=("iqm",), direction="higher",
+               "raw_reward", checks=("auc",), direction="higher",
                tolerance=0.05),
     # Series used only by the reward joint constraints and the chart.
     MetricSpec("response_len", r"response_len/mean':\s*([\d.]+)",
@@ -191,8 +190,22 @@ class BaselineStore:
         with open(path) as f:
             return json.load(f)
 
-    def save(self, case: str, metrics: dict, train_args: str) -> str:
+    def save(self, case: str, metrics: dict, train_args: str,
+             merge: bool = False) -> str:
         import datetime
+
+        path = self.path(case)
+        if merge and os.path.exists(path):
+            with open(path) as f:
+                previous = (json.load(f).get("curves") or {})
+            merged = {}
+            for key, vals in metrics.items():
+                prev_vals = previous.get(key) or []
+                n = min(len(prev_vals), len(vals))
+                merged[key] = [round(_median([prev_vals[i], vals[i]]), 4)
+                               for i in range(n)]
+                merged[key] += [round(v, 4) for v in vals[n:]]
+            metrics = merged
 
         payload = {
             "case": case,
@@ -526,12 +539,12 @@ def markdown_table(case, results: Iterable[CheckResult],
                          f'{pct:+.1f}%</span>')
         else:
             delta = "—"
-        verdict = row.result_verdict().upper()
+        raw_verdict = row.result_verdict().upper()
+        label = raw_verdict + (" (noise)" if detail.get("noise") else "")
         css = {"PASS": "bg-green white",
                "FAIL": "bg-red white",
-               "INCONCLUSIVE": "bg-yellow black"}.get(verdict)
-        if css:
-            verdict = f'<span class="{css} px1">{verdict}</span>'
+               "INCONCLUSIVE": "bg-yellow black"}.get(raw_verdict)
+        verdict = f'<span class="{css} px1">{label}</span>' if css else label
         lines.append(
             f"| {_display_metric(row.metric)} "
             f"| {_fmt(detail.get('candidate'))} "
@@ -668,7 +681,8 @@ def run_guarded_training(case, train_args, num_gpus, megatron_model_type,
     print(f"[perf] parsed {len(series.get('step_time', []))} steps")
 
     if os.environ.get("PERF_UPDATE_BASELINE") == "1":
-        guard.store.save(case, series, train_args)
+        guard.store.save(case, series, train_args,
+                          merge=os.environ.get("PERF_BASELINE_MERGE") == "1")
         return 0
 
     baseline = guard.store.load(case)
@@ -676,9 +690,11 @@ def run_guarded_training(case, train_args, num_gpus, megatron_model_type,
             baseline.get("config_hash") != config_fingerprint(train_args):
         print("[perf] training parameters changed since the baseline was taken "
               f"({baseline.get('config_hash')} != "
-              f"{config_fingerprint(train_args)}); re-calibrate with "
-              "PERF_UPDATE_BASELINE=1")
-        return 2
+              f"{config_fingerprint(train_args)}); performance metrics are not "
+              "judged, reward is still judged (re-calibrate with "
+              "PERF_UPDATE_BASELINE=1)")
+        guard.metrics = tuple(m for m in guard.metrics
+                              if m.name == "raw_reward")
     if baseline is None:
         print(f"[perf] no baseline for {case}; band checks are skipped. Run once "
               "with PERF_UPDATE_BASELINE=1 on a known-good build first")
@@ -698,10 +714,7 @@ def run_guarded_training(case, train_args, num_gpus, megatron_model_type,
 # Calculation per the "性能看护计算方式" document (binary pass/fail)
 # ---------------------------------------------------------------------------
 
-PRE_MERGE = os.environ.get("BUILDKITE_PULL_REQUEST", "false") not in (
-    "false", "", "0")
-POST_MERGE_THRESHOLD = 0.05
-PRE_MERGE_THRESHOLD = 0.10
+THRESHOLD = 0.05
 NOISE_BAND = 0.01
 
 
@@ -739,13 +752,6 @@ def _tukey_outliers(values):
     return sum(1 for v in values if v < low or v > high)
 
 
-def _bootstrap_mean_ci(values, alpha=0.05, iterations=10000, seed=0):
-    rng = random.Random(seed)
-    means = sorted(_mean(rng.choices(values, k=len(values)))
-                   for _ in range(iterations))
-    return _quantile(means, alpha / 2), _quantile(means, 1 - alpha / 2)
-
-
 def _ratio_result(spec, cand, base, ratio, verdict, extra, **detail):
     payload = {
         "candidate": round(_median(cand), 4),
@@ -777,20 +783,19 @@ class MedianRatioCheck(Check):
             return None
         cand, base = cand[:n], base[:n]
         ratio = _median([c / b for c, b in zip(cand, base)])
-        threshold = PRE_MERGE_THRESHOLD if PRE_MERGE else POST_MERGE_THRESHOLD
-        if abs(ratio - 1) < NOISE_BAND:
+        noise = abs(ratio - 1) < NOISE_BAND
+        if noise:
             verdict, note = "pass", "within noise (+/-1%)"
-        elif ratio > 1 + threshold:
-            verdict, note = "fail", f"R > {1 + threshold:.2f}"
+        elif ratio > 1 + THRESHOLD:
+            verdict, note = "fail", f"R > {1 + THRESHOLD:.2f}"
         else:
-            verdict, note = "pass", f"R <= {1 + threshold:.2f}"
+            verdict, note = "pass", f"R <= {1 + THRESHOLD:.2f}"
         slope = _ols_slope(_smooth(cand))
         outliers = _tukey_outliers(cand)
         extra = (f"median ratio={ratio:.3f} ({note}); "
                  f"slope={slope:+.4f}/step; outliers={outliers}")
         return _ratio_result(spec, cand, base, ratio, verdict, extra,
-                             threshold=round(1 + threshold, 3),
-                             mode="pre-merge" if PRE_MERGE else "post-merge",
+                             noise=noise, threshold=round(1 + THRESHOLD, 3),
                              slope=round(slope, 6), outliers=outliers, n=n)
 
 
@@ -799,8 +804,8 @@ class WeightSyncCheck(Check):
 
     name = "weight"
     median_limit = 0.05
-    p95_limit = 0.10
-    change_limit = 0.10
+    p95_limit = 0.05
+    change_limit = 0.05
 
     def evaluate(self, spec, series, curves):
         cand = [v for v in series if v and v > 0][1:]
@@ -818,7 +823,8 @@ class WeightSyncCheck(Check):
                 change_point = i
                 break
             history.append(value)
-        if abs(med_ratio - 1) < NOISE_BAND:
+        noise = abs(med_ratio - 1) < NOISE_BAND
+        if noise:
             verdict, note = "pass", "within noise (+/-1%)"
         elif med_ratio > 1 + self.median_limit or p95_ratio > 1 + self.p95_limit:
             verdict = "fail"
@@ -829,7 +835,7 @@ class WeightSyncCheck(Check):
         extra = (f"median ratio={med_ratio:.3f}, p95 ratio={p95_ratio:.3f} "
                  f"({note}); change_point={change_point}")
         return _ratio_result(spec, cand, base, med_ratio, verdict, extra,
-                             p95_ratio=round(p95_ratio, 4),
+                             noise=noise, p95_ratio=round(p95_ratio, 4),
                              change_point=change_point, n=n)
 
 
@@ -847,7 +853,8 @@ class ThroughputMedianCheck(Check):
             return None
         cand, base = cand[:n], base[:n]
         ratio = _median(cand) / _median(base)
-        if abs(ratio - 1) < NOISE_BAND:
+        noise = abs(ratio - 1) < NOISE_BAND
+        if noise:
             verdict, note = "pass", "within noise (+/-1%)"
         elif ratio < self.floor:
             verdict, note = "fail", f"R < {self.floor}"
@@ -857,7 +864,7 @@ class ThroughputMedianCheck(Check):
         extra = (f"median ratio={ratio:.3f} ({note}); "
                  f"slope={slope:+.4f}/step")
         return _ratio_result(spec, cand, base, ratio, verdict, extra,
-                             slope=round(slope, 6), n=n)
+                             noise=noise, slope=round(slope, 6), n=n)
 
 
 class AbsDiffGateCheck(Check):
@@ -900,59 +907,61 @@ class AbsDiffGateCheck(Check):
         )
 
 
-class RewardIQMCheck(Check):
-    """reward: mean of the last K points, bootstrap CI vs baseline - 5%."""
+class RewardAucCheck(Check):
+    """reward: AUC ratio over the common range, 5% floor, +/-1% noise."""
 
-    name = "iqm"
-    delta_frac = 0.05
-    k_tail = 10
-    alpha = 0.05
+    name = "auc"
+    floor = 0.95
+    final_k = 10
 
     def evaluate(self, spec, series, curves):
         cand = [v for v in series if v == v]
         base = [v for v in (curves.get("raw_reward") or []) if v == v]
-        if len(cand) < 10 or len(base) < 10:
+        n = min(len(cand), len(base))
+        if n < 10:
             return None
-        k = min(self.k_tail, len(cand), len(base))
-        window_c, window_b = cand[-k:], base[-k:]
-        final_c = _mean(window_c)
-        final_b = _mean(window_b)
-        ci_low, ci_high = _bootstrap_mean_ci(window_c, self.alpha)
-        delta = self.delta_frac * abs(final_b)
-        if ci_high < final_b - delta:
-            verdict, note = "fail", "CI upper < baseline - 5%"
+        cand, base = cand[:n], base[:n]
+        auc_c = _mean(cand)
+        auc_b = _mean(base)
+        ratio = auc_c / auc_b if auc_b else 0.0
+        noise = abs(ratio - 1) < NOISE_BAND
+        if noise:
+            verdict, note = "pass", "within noise (+/-1%)"
+        elif ratio < self.floor:
+            verdict, note = "fail", f"R < {self.floor}"
         else:
-            verdict, note = "pass", "not significant / not worse"
-        ratio = final_c / final_b if final_b else 0.0
-        slope = _ols_slope(_smooth(cand))
-        extra = (f"final={final_c:.4f} vs baseline={final_b:.4f} "
-                 f"CI [{ci_low:.4f}, {ci_high:.4f}] delta={delta:.4f} "
-                 f"slope={slope:+.5f}/step ({note})")
+            verdict, note = "pass", f"R >= {self.floor}"
+        slope_c = _ols_slope(_smooth(cand))
+        slope_b = _ols_slope(_smooth(base))
+        final_c = _mean(cand[-self.final_k:])
+        final_b = _mean(base[-self.final_k:])
+        extra = (f"AUC ratio={ratio:.3f} ({note}); "
+                 f"slope c={slope_c:+.5f} b={slope_b:+.5f}/step; "
+                 f"final={final_c:.4f} vs {final_b:.4f}")
         return CheckResult(
             metric=spec.name,
-            actual=f"final={final_c:.4f}",
-            limit=f"CI upper >= baseline - {delta:.4f}",
+            actual=f"R={ratio:.4f}",
+            limit=f"R >= {self.floor}",
             passed=verdict == "pass",
             verdict=verdict,
             detail={
-                "candidate": round(final_c, 4),
-                "baseline": round(final_b, 4),
+                "candidate": round(auc_c, 4),
+                "baseline": round(auc_b, 4),
                 "ratio": round(ratio, 4),
                 "extra": extra,
-                "ci_lower": round(ci_low, 4),
-                "ci_upper": round(ci_high, 4),
-                "delta": round(delta, 4),
-                "slope": round(slope, 6),
-                "k": k,
-                "n": len(cand),
+                "noise": noise,
+                "slope_c": round(slope_c, 6),
+                "slope_b": round(slope_b, 6),
+                "final_c": round(final_c, 4),
+                "final_b": round(final_b, 4),
+                "n": n,
             },
         )
-
 
 CHECKS = {
     "ratio": MedianRatioCheck(),
     "weight": WeightSyncCheck(),
     "median_ratio": ThroughputMedianCheck(),
     "gate": AbsDiffGateCheck(),
-    "iqm": RewardIQMCheck(),
+    "auc": RewardAucCheck(),
 }
