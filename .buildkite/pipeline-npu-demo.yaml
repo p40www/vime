@@ -3,82 +3,105 @@
 # case's simulated baseline. One step per model, so one build shows three
 # separate annotation panels (one per case) plus their charts.
 #
+# The repository is checked out ONCE by the "checkout" step into a fixed
+# working directory; every later step sets BUILDKITE_SKIP_CHECKOUT=true and
+# reuses that directory, so the network is only hit once per build.
+#
 # No NPU / no Docker needed. The agent host only needs:
-#   - git and python on PATH (the checkout uses git, the step runs python)
+#   - git and python on PATH (the checkout uses git, the steps run python)
 #   - matplotlib installed for the python on PATH (python -m pip install matplotlib)
 #
 # Register your local agent with the same tag:
 #   buildkite-agent.exe start --token <TOKEN> --tags "queue=local-demo"
-#
-# Every command below is a single line on purpose so it works with the
-# default Windows agent shell as well as bash.
+
+env:
+  BUILDKITE_BUILD_CHECKOUT_PATH: C:/buildkite-agent/builds/shared/vime-perf-demo
 
 steps:
-  - label: ":package: env check (python + matplotlib)"
-    key: perf-demo-env
-    command: python -m pip show matplotlib
-    agents:
-      queue: local-demo
+  - group: ":hammer: vime perf demo"
+    steps:
+      - label: ":git: checkout (fetch once)"
+        key: checkout
+        command: git rev-parse --short HEAD
+        agents:
+          queue: local-demo
 
-  - label: ":fire: qwen3_4B (simulated 100 steps)"
-    key: perf-qwen3-4b
-    env:
-      PERF_SIM: "1"
-      DEMO_MODE: PASS
-      DEMO_STEPS: "100"
-      PERF_OUT_DIR: perf_output/qwen3_4B
-    command: python tests/performance/test_qwen3_4B.py
-    artifact_paths:
-      - perf_output/qwen3_4B/*.png
-      - perf_output/qwen3_4B/*.json
-      - perf_output/qwen3_4B/*.log
-    agents:
-      queue: local-demo
+      - label: ":package: env check (python + matplotlib)"
+        key: perf-demo-env
+        depends_on: checkout
+        env:
+          BUILDKITE_SKIP_CHECKOUT: "true"
+        command: python -m pip show matplotlib
+        agents:
+          queue: local-demo
 
-  - label: ":fire: qwen3_30B_A3B (simulated 100 steps)"
-    key: perf-qwen3-30b
-    env:
-      PERF_SIM: "1"
-      DEMO_MODE: PASS
-      DEMO_STEPS: "100"
-      PERF_OUT_DIR: perf_output/qwen3_30B_A3B
-    command: python tests/performance/test_qwen3_30B_A3B.py
-    artifact_paths:
-      - perf_output/qwen3_30B_A3B/*.png
-      - perf_output/qwen3_30B_A3B/*.json
-      - perf_output/qwen3_30B_A3B/*.log
-    agents:
-      queue: local-demo
+      - label: ":fire: qwen3_4B (simulated 100 steps)"
+        key: perf-qwen3-4b
+        depends_on: checkout
+        env:
+          BUILDKITE_SKIP_CHECKOUT: "true"
+          PERF_SIM: "1"
+          DEMO_MODE: PASS
+          DEMO_STEPS: "100"
+          PERF_OUT_DIR: perf_output/qwen3_4B
+        command: python tests/performance/test_qwen3_4B.py
+        artifact_paths:
+          - perf_output/qwen3_4B/*.png
+          - perf_output/qwen3_4B/*.json
+          - perf_output/qwen3_4B/*.log
+        agents:
+          queue: local-demo
 
-  - label: ":fire: qwen3_5_35B_A3B (simulated 100 steps)"
-    key: perf-qwen3-35b
-    env:
-      PERF_SIM: "1"
-      DEMO_MODE: PASS
-      DEMO_STEPS: "100"
-      PERF_OUT_DIR: perf_output/qwen3_5_35B_A3B
-    command: python tests/performance/test_qwen3_5_35B_A3B.py
-    artifact_paths:
-      - perf_output/qwen3_5_35B_A3B/*.png
-      - perf_output/qwen3_5_35B_A3B/*.json
-      - perf_output/qwen3_5_35B_A3B/*.log
-    agents:
-      queue: local-demo
+      - label: ":fire: qwen3_30B_A3B (simulated 100 steps)"
+        key: perf-qwen3-30b
+        depends_on: checkout
+        env:
+          BUILDKITE_SKIP_CHECKOUT: "true"
+          PERF_SIM: "1"
+          DEMO_MODE: PASS
+          DEMO_STEPS: "100"
+          PERF_OUT_DIR: perf_output/qwen3_30B_A3B
+        command: python tests/performance/test_qwen3_30B_A3B.py
+        artifact_paths:
+          - perf_output/qwen3_30B_A3B/*.png
+          - perf_output/qwen3_30B_A3B/*.json
+          - perf_output/qwen3_30B_A3B/*.log
+        agents:
+          queue: local-demo
 
-  - label: ":warning: qwen3_5_35B_A3B degraded (simulated +20% slowdown)"
-    key: perf-qwen3-35b-degraded
-    env:
-      PERF_SIM: "1"
-      DEMO_MODE: FAIL
-      DEMO_STEPS: "100"
-      PERF_OUT_DIR: perf_output/qwen3_5_35B_A3B_degraded
-    command: python tests/performance/test_qwen3_5_35B_A3B.py
-    artifact_paths:
-      - perf_output/qwen3_5_35B_A3B_degraded/*.png
-      - perf_output/qwen3_5_35B_A3B_degraded/*.json
-      - perf_output/qwen3_5_35B_A3B_degraded/*.log
-    # Exits 1 on purpose; soft_fail keeps the overall build green while the
-    # annotation and step still show the FAIL result.
-    soft_fail: true
-    agents:
-      queue: local-demo
+      - label: ":fire: qwen3_5_35B_A3B (simulated 100 steps)"
+        key: perf-qwen3-35b
+        depends_on: checkout
+        env:
+          BUILDKITE_SKIP_CHECKOUT: "true"
+          PERF_SIM: "1"
+          DEMO_MODE: PASS
+          DEMO_STEPS: "100"
+          PERF_OUT_DIR: perf_output/qwen3_5_35B_A3B
+        command: python tests/performance/test_qwen3_5_35B_A3B.py
+        artifact_paths:
+          - perf_output/qwen3_5_35B_A3B/*.png
+          - perf_output/qwen3_5_35B_A3B/*.json
+          - perf_output/qwen3_5_35B_A3B/*.log
+        agents:
+          queue: local-demo
+
+      - label: ":warning: qwen3_5_35B_A3B degraded (simulated +20% slowdown)"
+        key: perf-qwen3-35b-degraded
+        depends_on: checkout
+        env:
+          BUILDKITE_SKIP_CHECKOUT: "true"
+          PERF_SIM: "1"
+          DEMO_MODE: FAIL
+          DEMO_STEPS: "100"
+          PERF_OUT_DIR: perf_output/qwen3_5_35B_A3B_degraded
+        command: python tests/performance/test_qwen3_5_35B_A3B.py
+        artifact_paths:
+          - perf_output/qwen3_5_35B_A3B_degraded/*.png
+          - perf_output/qwen3_5_35B_A3B_degraded/*.json
+          - perf_output/qwen3_5_35B_A3B_degraded/*.log
+        # Exits 1 on purpose; soft_fail keeps the overall build green while the
+        # annotation and step still show the FAIL result.
+        soft_fail: true
+        agents:
+          queue: local-demo
