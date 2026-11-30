@@ -417,7 +417,13 @@ class AnnotationReporter(Reporter):
                 continue
             subprocess.run([agent, "artifact", "upload", artifact], check=False)
             rel = os.path.relpath(artifact).replace("\\", "/")
-            markdown += f"\n\n![{case}](artifact://{rel})"
+            url = f"artifact://{rel}"
+            # width="100%" lets the chart follow the annotation panel width;
+            # the link opens the full-size artifact.
+            markdown += (
+                f'\n\n<a href="{url}"><img src="{url}" '
+                f'alt="{case} chart" width="100%"></a>'
+            )
         style = "success" if "**FAIL**" not in markdown else "error"
         subprocess.run(
             [agent, "annotate", "--append",
