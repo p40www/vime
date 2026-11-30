@@ -956,6 +956,7 @@ class QuadChart(ChartRenderer):
 
             base_curve = curves.get(name)
             plotted = list(values)
+            band_low, band_high = [], []
             if base_curve:
                 n = min(len(values), len(base_curve))
                 tol = spec.tolerance
@@ -966,10 +967,10 @@ class QuadChart(ChartRenderer):
                 else:
                     xs = range(n)
                     center = base_curve[:n]
+                band_low = [v * (1 - tol) for v in center]
+                band_high = [v * (1 + tol) for v in center]
                 ax.fill_between(
-                    xs,
-                    [v * (1 - tol) for v in center],
-                    [v * (1 + tol) for v in center],
+                    xs, band_low, band_high,
                     color="0.85", alpha=0.55, lw=0,
                     label=f"threshold +/-{tol:.0%}",
                 )
@@ -978,19 +979,22 @@ class QuadChart(ChartRenderer):
                 plotted.extend(base_curve[:n])
             ax.plot(range(len(values)), values, color="#c0392b", lw=1.1,
                     ls="--", label="new")
-            # Explicit headroom so peaks are never glued to the frame.
-            lo, hi = min(plotted), max(plotted)
+
+            # The threshold band is part of the picture: the axis must contain
+            # it, not just the two curves.
+            lo = min(plotted + band_low) if band_low else min(plotted)
+            hi = max(plotted + band_high) if band_high else max(plotted)
             span = hi - lo
             if span <= 0:
                 span = abs(hi) * 0.1 or 1.0
             if spec.flat:
-                # Trendless metric: widen the window so the noise looks like a
-                # gentle wavy line instead of filling the panel.
-                center = _mean(plotted)
-                half = max(5.0 * math.sqrt(_var(plotted)), span * 0.5, 1e-9)
-                ax.set_ylim(center - half, center + half)
+                data_mean = _mean(plotted)
+                data_sd = math.sqrt(_var(plotted))
+                half = max(5.0 * data_sd, span * 0.5, 1e-9)
+                half = max(half, abs(hi - data_mean), abs(lo - data_mean))
+                ax.set_ylim(data_mean - half, data_mean + half)
             else:
-                ax.set_ylim(lo - 0.06 * span, hi + 0.12 * span)
+                ax.set_ylim(lo - 0.04 * span, hi + 0.08 * span)
 
             if spec.absolute is not None:
                 lo, hi = min(values), max(values)
