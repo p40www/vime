@@ -1156,8 +1156,8 @@ def markdown_table(case, results: Iterable[CheckResult],
         lines.append("**Inconclusive** (CI crosses the limit): " + ", ".join(parts))
     lines += [
         "",
-        "| metric | new | baseline | vs baseline | detail | verdict |",
-        "|---|---|---|---|---|---|",
+        "| metric | new | baseline | vs baseline | verdict |",
+        "|---|---|---|---|---|",
     ]
     for row in results:
         detail = row.detail or {}
@@ -1175,17 +1175,24 @@ def markdown_table(case, results: Iterable[CheckResult],
             f"| {_fmt(detail.get('candidate'))} "
             f"| {_fmt(detail.get('baseline'))} "
             f"| {delta} "
-            f"| {detail.get('extra', row.limit)} "
             f"| {verdict} |"
         )
+    notes = [
+        (row, (row.detail or {}).get("extra"))
+        for row in results
+        if row.result_verdict() != "pass" and (row.detail or {}).get("extra")
+    ]
+    if notes:
+        lines.append("")
+        for row, text in notes:
+            lines.append(f"- `{_display_metric(row.metric)}`: {text}")
     constraints = [
         (row, row.detail.get("constraints"))
         for row in results if (row.detail or {}).get("constraints")
     ]
     if constraints:
-        lines.append("")
         for row, text in constraints:
-            lines.append(f"**{_display_metric(row.metric)} constraints**: {text}")
+            lines.append(f"- `{_display_metric(row.metric)}` constraints: {text}")
     return "\n".join(lines)
 
 
