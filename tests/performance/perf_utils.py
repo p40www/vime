@@ -479,6 +479,8 @@ class RewardCheck(Check):
                 "tail_ci_lower": round(tail_lo, 4) if tail_lo is not None else None,
                 "tail_ci_upper": round(tail_hi, 4) if tail_hi is not None else None,
                 "n": n,
+                "n_before_mad": len(diffs),
+                "n_after_mad": len(d_clean),
                 "n_required": n_required,
                 "joint": notes,
                 "forced_by": forced,
@@ -540,7 +542,7 @@ class AbsDiffUCBCheck(Check):
         mean_c = _mean(cand)
         z_alpha = _norm_ppf(1 - self.alpha)
         z_beta = _norm_ppf(self.power)
-        sigma_d = math.sqrt(_var(diffs))
+        sigma_d = math.sqrt(_var(d_clean))
         n_required = int(math.ceil(
             ((z_alpha + z_beta) * sigma_d / delta_rel_abs) ** 2
         )) if sigma_d > 0 and delta_rel_abs > 0 else 0
@@ -565,6 +567,8 @@ class AbsDiffUCBCheck(Check):
                 "ucb_hard": round(ucb_hard, 6),
                 "max_c": round(max_c, 5),
                 "n": n,
+                "n_before_mad": len(diffs),
+                "n_after_mad": len(d_clean),
                 "batches": m,
                 "n_required": n_required,
                 "trend": trend,
