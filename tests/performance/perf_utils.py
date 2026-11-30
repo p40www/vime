@@ -1,4 +1,4 @@
-﻿"""Shared performance-guard framework for NPU RL training tests.
+"""Shared performance-guard framework for NPU RL training tests.
 
 Used by ``tests/performance/test_*.py``: each test script keeps its training
 parameters exactly like a normal vime test script, then calls
