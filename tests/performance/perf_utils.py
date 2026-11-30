@@ -894,6 +894,14 @@ class QuadChart(ChartRenderer):
             self._render_group(label, panels, row_height, case, series,
                                baseline, results, path)
             paths.append(path)
+
+        # One image per metric for the Artifacts tab; the annotation only
+        # embeds the three grouped images returned above.
+        for _, panels, _ in self.groups:
+            for name in panels:
+                single = f"{stem}_{name}.png"
+                self._render_group(name, (name,), 3.0, case, series,
+                                   baseline, results, single)
         return paths
 
     def _render_group(self, label, panels, row_height, case, series,
