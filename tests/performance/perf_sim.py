@@ -112,11 +112,7 @@ def run_simulated_case(case: str) -> int:
     guard = pc.PerfGuard(
         reporters=(
             pc.ConsoleReporter(),
-            pc.AnnotationReporter(
-                context=f"perf-{case}-{mode.lower()}",
-                artifacts=[str(png_path)]
-                if not os.environ.get("DEMO_NO_ARTIFACT") else [],
-            ),
+            pc.AnnotationReporter(context=f"perf-{case}-{mode.lower()}"),
             pc.JsonReporter(),
         ),
         renderer=pc.QuadChart(),
@@ -126,11 +122,14 @@ def run_simulated_case(case: str) -> int:
     overall = guard.overall
 
     print(f"[sim] case={case} mode={mode} steps={steps}")
-    guard.renderer.render(case, series, baseline, results, str(png_path))
+    charts = guard.renderer.render(case, series, baseline, results,
+                                   str(png_path)) or []
+    if os.environ.get("DEMO_NO_ARTIFACT"):
+        charts = []
     for reporter in guard.reporters:
         is_json = isinstance(reporter, pc.JsonReporter)
         reporter.emit(case, results, str(json_path) if is_json else None,
-                      guard.localization, overall)
+                      guard.localization, overall, charts)
 
     with open(json_path, "w") as f:
         json.dump({

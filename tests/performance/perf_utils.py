@@ -857,25 +857,36 @@ def config_fingerprint(train_args: str) -> str:
 # ---------------------------------------------------------------------------
 
 class ChartRenderer(ABC):
-    """Renders per-step curves with the threshold bands drawn in."""
+    """Renders the per-step curves; returns the produced image paths."""
 
     @abstractmethod
     def render(self, case: str, series: dict, baseline, results,
-               out_path: str) -> str | None:
+               out_path: str) -> list[str]:
         ...
 
 
 class QuadChart(ChartRenderer):
-    """Grid layout covering every guarded metric (4 rows x 2 cols)."""
+    """Three charts so each one stays readable in the annotation panel."""
 
-    panels = (
-        "step_time", "rollout_time",
-        "train_time", "update_weights_time",
-        "raw_reward", "abs_diff",
-        "tokens_per_gpu_per_sec", "actor_train_tok_per_s",
+    groups = (
+        ("time", ("step_time", "rollout_time", "train_time",
+                  "update_weights_time"), 3.6),
+        ("throughput", ("tokens_per_gpu_per_s", "actor_train_tok_per_s"), 3.2),
+        ("quality", ("raw_reward", "abs_diff"), 3.2),
     )
 
     def render(self, case, series, baseline, results, out_path):
+        stem = os.path.splitext(out_path)[0]
+        paths = []
+        for label, panels, row_height in self.groups:
+            path = f"{stem}_{label}.png"
+            self._render_group(label, panels, row_height, case, series,
+                               baseline, results, path)
+            paths.append(path)
+        return paths
+
+    def _render_group(self, label, panels, row_height, case, series,
+                      baseline, results, out_path):
         try:
             import matplotlib
             matplotlib.use("Agg")
@@ -890,31 +901,28 @@ class QuadChart(ChartRenderer):
         overall = ("FAIL" if "fail" in verdicts else
                    "INCONCLUSIVE" if "inconclusive" in verdicts else
                    "PASS" if verdicts else "NOT CALIBRATED")
-        rows = len(self.panels)
-        # One panel per row: dense curves (e.g. 100-step reward) need the full
-        # width, and a stacked layout keeps each panel readable after the
-        # annotation panel downscales it.
+        rows = len(panels)
         plt.rcParams.update({
             "font.size": 12,
-            "axes.titlesize": 15,
+            "axes.titlesize": 13,
             "axes.labelsize": 12,
             "xtick.labelsize": 10,
             "ytick.labelsize": 10,
             "legend.fontsize": 9,
         })
-        fig, axes = plt.subplots(rows, 1, figsize=(12, 3.3 * rows), squeeze=False)
+        fig, axes = plt.subplots(rows, 1, figsize=(12, row_height * rows),
+                                 squeeze=False)
         axes = axes.ravel()
-        fig.suptitle(
-            f"{case} performance guard - {overall}",
-            fontsize=17, fontweight="bold",
-        )
+        fig.suptitle(f"{case} {label} - {overall}",
+                     fontsize=16, fontweight="bold")
 
-        for ax, name in zip(axes.flat, self.panels):
+        for ax, name in zip(axes, panels):
             spec = METRICS_BY_NAME.get(name)
             values = series.get(name, [])
             if not spec or not values:
                 ax.set_visible(False)
                 continue
+
             base_curve = curves.get(name)
             if base_curve:
                 n = min(len(values), len(base_curve))
@@ -930,13 +938,12 @@ class QuadChart(ChartRenderer):
                     ax.axhline(spec.absolute, color="crimson", ls="--", lw=1,
                                label=f"limit {spec.absolute}")
                 else:
-                    # Keep the y axis scaled to the data, not to a far limit.
                     ax.text(0.99, 0.02, f"limit {spec.absolute} (off-scale)",
                             transform=ax.transAxes, ha="right", va="bottom",
                             fontsize=8, color="crimson")
 
             ax.set_title(f"{spec.label}  [{judged.get(name, 'n/a').upper()}]",
-                         fontsize=12, fontweight="bold")
+                         fontsize=13, fontweight="bold")
             ax.set_xlabel("rollout_step")
             ax.legend(fontsize=9, loc="upper right", framealpha=0.9)
 
@@ -945,7 +952,6 @@ class QuadChart(ChartRenderer):
         plt.close(fig)
         print(f"[perf] chart written to {out_path}")
         return out_path
-
 
 # ---------------------------------------------------------------------------
 # Reporters
@@ -957,12 +963,14 @@ class Reporter(ABC):
     @abstractmethod
     def emit(self, case: str, results: list[CheckResult], path: str | None,
              localization: Sequence[CheckResult] = (),
-             overall: str | None = None) -> None:
+             overall: str | None = None,
+             artifacts: Sequence[str] = ()) -> None:
         ...
 
 
 class ConsoleReporter(Reporter):
-    def emit(self, case, results, path, localization=(), overall=None):
+    def emit(self, case, results, path, localization=(), overall=None,
+             artifacts=()):
         print("\n" + markdown_table(case, results, localization, overall) + "\n")
 
 
@@ -982,14 +990,15 @@ class AnnotationReporter(Reporter):
     def _agent() -> str | None:
         return shutil.which("buildkite-agent") or shutil.which("buildkite-agent.exe")
 
-    def emit(self, case, results, path, localization=(), overall=None):
+    def emit(self, case, results, path, localization=(), overall=None,
+             artifacts=()):
         if os.environ.get("BUILDKITE") != "true":
             return
         agent = self._agent()
         if not agent:
             return
         markdown = markdown_table(case, results, localization, overall)
-        for artifact in self.artifacts:
+        for artifact in (artifacts or self.artifacts):
             if not os.path.exists(artifact):
                 continue
             subprocess.run([agent, "artifact", "upload", artifact], check=False)
@@ -1014,7 +1023,8 @@ class AnnotationReporter(Reporter):
 
 
 class JsonReporter(Reporter):
-    def emit(self, case, results, path, localization=(), overall=None):
+    def emit(self, case, results, path, localization=(), overall=None,
+             artifacts=()):
         if not path:
             return
         with open(path, "w") as f:
@@ -1167,7 +1177,7 @@ def run_guarded_training(case, train_args, num_gpus, megatron_model_type,
 
     guard = guard or PerfGuard(reporters=(
         ConsoleReporter(),
-        AnnotationReporter(artifacts=[png_path]),
+        AnnotationReporter(),
         JsonReporter(),
     ))
 
@@ -1212,10 +1222,10 @@ def run_guarded_training(case, train_args, num_gpus, megatron_model_type,
               "with PERF_UPDATE_BASELINE=1 on a known-good build first")
 
     results = guard.evaluate(series, baseline)
-    guard.renderer.render(case, series, baseline, results, png_path)
+    charts = guard.renderer.render(case, series, baseline, results, png_path) or []
     for reporter in guard.reporters:
         reporter.emit(case, results, json_path if isinstance(reporter, JsonReporter)
-                      else None, guard.localization, guard.overall)
+                      else None, guard.localization, guard.overall, charts)
 
     if baseline is None:
         return 0
