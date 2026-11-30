@@ -723,13 +723,17 @@ def run_guarded_training(case, train_args, num_gpus, megatron_model_type,
     """
     import vime.utils.external_utils.command_utils as U
 
-    guard = guard or PerfGuard()
-
     out_dir = os.environ.get("PERF_OUT_DIR", os.path.join(os.getcwd(), "perf_output"))
     os.makedirs(out_dir, exist_ok=True)
     log_path = os.path.join(out_dir, f"perf_{case}.log")
     json_path = os.path.join(out_dir, f"perf_{case}.json")
     png_path = os.path.join(out_dir, f"perf_{case}.png")
+
+    guard = guard or PerfGuard(reporters=(
+        ConsoleReporter(),
+        AnnotationReporter(artifacts=[png_path]),
+        JsonReporter(),
+    ))
 
     env = {
         "VIME_PLATFORM": "npu",
