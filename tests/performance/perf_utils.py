@@ -374,16 +374,38 @@ class ConsoleReporter(Reporter):
 
 
 class AnnotationReporter(Reporter):
+    """Post the result table plus any chart images to the build page.
+
+    ``artifacts`` are uploaded right before annotating so the ``artifact://``
+    links resolve as soon as the annotation renders.
+    """
+
+    def __init__(self, context: str = "performance-guard",
+                 artifacts: Sequence[str] = ()):
+        self.context = context
+        self.artifacts = tuple(artifacts)
+
+    @staticmethod
+    def _agent() -> str | None:
+        return shutil.which("buildkite-agent") or shutil.which("buildkite-agent.exe")
+
     def emit(self, case, results, path):
         if os.environ.get("BUILDKITE") != "true":
             return
-        if not shutil.which("buildkite-agent"):
+        agent = self._agent()
+        if not agent:
             return
         markdown = markdown_table(case, results)
+        for artifact in self.artifacts:
+            if not os.path.exists(artifact):
+                continue
+            subprocess.run([agent, "artifact", "upload", artifact], check=False)
+            rel = os.path.relpath(artifact).replace("\\", "/")
+            markdown += f"\n\n![{case}](artifact://{rel})"
         style = "success" if "**FAIL**" not in markdown else "error"
         subprocess.run(
-            ["buildkite-agent", "annotate", "--append",
-             "--style", style, "--context", "performance-guard"],
+            [agent, "annotate", "--append",
+             "--style", style, "--context", self.context],
             input=markdown, text=True, check=False,
         )
 

@@ -85,7 +85,14 @@ def main():
     }
 
     guard = pc.PerfGuard(
-        reporters=(pc.ConsoleReporter(), pc.AnnotationReporter(), pc.JsonReporter()),
+        reporters=(
+            pc.ConsoleReporter(),
+            pc.AnnotationReporter(
+                context=f"perf-demo-{MODE.lower()}",
+                artifacts=[str(png_path)] if not os.environ.get("DEMO_NO_ARTIFACT") else [],
+            ),
+            pc.JsonReporter(),
+        ),
         renderer=pc.QuadChart(),
     )
     series = pc.parse_metrics(log_path)
@@ -93,6 +100,7 @@ def main():
     passed = all(r.passed for r in results)
 
     print(f"[demo] mode={MODE} steps={STEPS} parsed={len(series['step_time'])}")
+    guard.renderer.render("perf_demo", series, baseline, results, str(png_path))
     for reporter in guard.reporters:
         is_json = isinstance(reporter, pc.JsonReporter)
         reporter.emit("perf_demo", results, str(json_path) if is_json else None)
@@ -108,7 +116,6 @@ def main():
             "pass": passed,
         }, f, indent=2)
 
-    guard.renderer.render("perf_demo", series, baseline, results, str(png_path))
     print(f"[demo] overall: {'PASS' if passed else 'FAIL'}")
     return 0 if passed else 1
 
