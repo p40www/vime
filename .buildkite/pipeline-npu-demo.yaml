@@ -1,4 +1,6 @@
-# Demo pipeline: run the performance guard on simulated training data.
+# Demo pipeline: run the performance guard on simulated training data for the
+# three model cases. Each step is one model, so one build shows three separate
+# annotation panels (one per case) plus their charts.
 #
 # No NPU / no Docker needed. The agent host only needs:
 #   - git and python on PATH (the checkout uses git, the step runs python)
@@ -17,32 +19,65 @@ steps:
     agents:
       queue: local-demo
 
-  - label: ":fire: perf demo PASS (simulated 100 steps)"
-    key: perf-demo-pass
+  - label: ":fire: qwen3_4B (simulated 100 steps)"
+    key: perf-qwen3-4b
     env:
+      DEMO_CASE: qwen3_4B
       DEMO_MODE: PASS
       DEMO_STEPS: "100"
-      PERF_OUT_DIR: perf_output/pass
+      PERF_OUT_DIR: perf_output/qwen3_4B
     command: python tests/performance/demo_producer.py
     artifact_paths:
-      - perf_output/pass/perf_demo.png
-      - perf_output/pass/perf_demo.json
-      - perf_output/pass/demo.log
+      - perf_output/qwen3_4B/*.png
+      - perf_output/qwen3_4B/*.json
+      - perf_output/qwen3_4B/*.log
     agents:
       queue: local-demo
 
-  - label: ":fire: perf demo FAIL (simulated +20% slowdown)"
-    key: perf-demo-fail
+  - label: ":fire: qwen3_30B_A3B (simulated 100 steps)"
+    key: perf-qwen3-30b
     env:
-      DEMO_MODE: FAIL
+      DEMO_CASE: qwen3_30B_A3B
+      DEMO_MODE: PASS
       DEMO_STEPS: "100"
-      PERF_OUT_DIR: perf_output/fail
+      PERF_OUT_DIR: perf_output/qwen3_30B_A3B
     command: python tests/performance/demo_producer.py
     artifact_paths:
-      - perf_output/fail/perf_demo.png
-      - perf_output/fail/perf_demo.json
-      - perf_output/fail/demo.log
-    # The FAIL step exits 1 on purpose so you can see a red build.
-    # Add "soft_fail: true" here if you prefer the build to stay green.
+      - perf_output/qwen3_30B_A3B/*.png
+      - perf_output/qwen3_30B_A3B/*.json
+      - perf_output/qwen3_30B_A3B/*.log
+    agents:
+      queue: local-demo
+
+  - label: ":fire: qwen3_5_35B_A3B (simulated 100 steps)"
+    key: perf-qwen3-35b
+    env:
+      DEMO_CASE: qwen3_5_35B_A3B
+      DEMO_MODE: PASS
+      DEMO_STEPS: "100"
+      PERF_OUT_DIR: perf_output/qwen3_5_35B_A3B
+    command: python tests/performance/demo_producer.py
+    artifact_paths:
+      - perf_output/qwen3_5_35B_A3B/*.png
+      - perf_output/qwen3_5_35B_A3B/*.json
+      - perf_output/qwen3_5_35B_A3B/*.log
+    agents:
+      queue: local-demo
+
+  - label: ":warning: qwen3_5_35B_A3B degraded (simulated +20% slowdown)"
+    key: perf-qwen3-35b-degraded
+    env:
+      DEMO_CASE: qwen3_5_35B_A3B
+      DEMO_MODE: FAIL
+      DEMO_STEPS: "100"
+      PERF_OUT_DIR: perf_output/qwen3_5_35B_A3B_degraded
+    command: python tests/performance/demo_producer.py
+    artifact_paths:
+      - perf_output/qwen3_5_35B_A3B_degraded/*.png
+      - perf_output/qwen3_5_35B_A3B_degraded/*.json
+      - perf_output/qwen3_5_35B_A3B_degraded/*.log
+    # Exits 1 on purpose; soft_fail keeps the overall build green while the
+    # annotation and step still show the FAIL result.
+    soft_fail: true
     agents:
       queue: local-demo
