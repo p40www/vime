@@ -540,7 +540,7 @@ def markdown_table(case, results: Iterable[CheckResult],
         else:
             delta = "—"
         raw_verdict = row.result_verdict().upper()
-        label = raw_verdict + (" (noise)" if detail.get("noise") else "")
+        label = raw_verdict
         css = {"PASS": "bg-green white",
                "FAIL": "bg-red white",
                "INCONCLUSIVE": "bg-yellow black"}.get(raw_verdict)
