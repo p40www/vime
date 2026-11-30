@@ -60,9 +60,11 @@ DEFAULT_METRICS: tuple[MetricSpec, ...] = (
                "rollout_time (s)"),
     MetricSpec("train_time", r"perf/train_time':\s*([\d.]+)",
                "train_time (s)"),
+    MetricSpec("update_weights_time", r"perf/update_weights_time':\s*([\d.]+)",
+               "update_weights (s)"),
     MetricSpec("tokens_per_gpu_per_sec",
                r"perf/tokens_per_gpu_per_sec':\s*([\d.]+)",
-               "tokens / gpu / s", direction="higher"),
+               "rollout tokens / gpu / s", direction="higher"),
     MetricSpec("actor_train_tok_per_s",
                r"perf/actor_train_tok_per_s':\s*([\d.]+)",
                "train tokens / s", direction="higher"),
@@ -290,9 +292,14 @@ class ChartRenderer(ABC):
 
 
 class QuadChart(ChartRenderer):
-    """Default 2x2 layout: latency, reward, throughput, consistency."""
+    """Grid layout covering every guarded metric (4 rows x 2 cols)."""
 
-    panels = ("step_time", "raw_reward", "tokens_per_gpu_per_sec", "abs_diff")
+    panels = (
+        "step_time", "rollout_time",
+        "train_time", "update_weights_time",
+        "raw_reward", "abs_diff",
+        "tokens_per_gpu_per_sec", "actor_train_tok_per_s",
+    )
 
     def render(self, case, series, baseline, results, out_path):
         try:
@@ -306,7 +313,8 @@ class QuadChart(ChartRenderer):
         curves = (baseline or {}).get("curves") or {}
         judged = {r.metric: r.passed for r in results}
         ok = all(judged.values()) if judged else None
-        fig, axes = plt.subplots(2, 2, figsize=(14, 9))
+        rows = (len(self.panels) + 1) // 2
+        fig, axes = plt.subplots(rows, 2, figsize=(15, 3.5 * rows))
         fig.suptitle(
             f"{case} performance guard - "
             + ("PASS" if ok else "FAIL" if ok is False else "NOT CALIBRATED"),
@@ -334,8 +342,16 @@ class QuadChart(ChartRenderer):
                 ax.plot(range(n), base_curve[:n], color="gray", lw=0.8, ls="--")
 
             if spec.absolute is not None:
-                ax.axhline(spec.absolute, color="crimson", ls="--", lw=1,
-                           label=f"limit {spec.absolute}")
+                lo, hi = min(values), max(values)
+                span = max(hi - lo, 1e-12)
+                if spec.absolute <= hi + 3 * span:
+                    ax.axhline(spec.absolute, color="crimson", ls="--", lw=1,
+                               label=f"limit {spec.absolute}")
+                else:
+                    # Keep the y axis scaled to the data, not to a far limit.
+                    ax.text(0.99, 0.02, f"limit {spec.absolute} (off-scale)",
+                            transform=ax.transAxes, ha="right", va="bottom",
+                            fontsize=8, color="crimson")
 
             if "trend" in spec.checks:
                 rolling = _rolling(values, 10)
@@ -349,7 +365,7 @@ class QuadChart(ChartRenderer):
             ax.grid(alpha=0.3)
             ax.legend(fontsize=8, loc="best")
 
-        fig.tight_layout(rect=(0, 0, 1, 0.96))
+        fig.tight_layout(rect=(0, 0, 1, 0.97))
         fig.savefig(out_path, dpi=130)
         plt.close(fig)
         print(f"[perf] chart written to {out_path}")

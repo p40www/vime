@@ -33,6 +33,7 @@ def generate(seed, scale=1.0):
         out["step_time"].append(step_time)
         out["rollout_time"].append(rollout)
         out["train_time"].append(step_time - rollout)
+        out["update_weights_time"].append(9.0 * scale + rng.uniform(-0.5, 0.5))
         out["tokens_per_gpu_per_sec"].append(1300 / scale + rng.uniform(-25, 25))
         out["actor_train_tok_per_s"].append(4100 / scale + rng.uniform(-80, 80))
         out["abs_diff"].append(0.0108 + rng.uniform(-0.0012, 0.0012))
@@ -57,6 +58,7 @@ def write_log(metrics, path):
             f.write(
                 f"(MegatronTrainRayActor pid=1) [t] train_metric_utils.py:404 - "
                 f"perf {i}: {{'perf/train_time': {metrics['train_time'][i]:.3f}, "
+                f"'perf/update_weights_time': {metrics['update_weights_time'][i]:.3f}, "
                 f"'perf/actor_train_tok_per_s': {metrics['actor_train_tok_per_s'][i]:.3f}, "
                 f"'perf/step_time': {metrics['step_time'][i]:.3f}}}\n"
             )
