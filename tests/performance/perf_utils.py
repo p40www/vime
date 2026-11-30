@@ -324,12 +324,12 @@ class TimeRatioCheck(Check):
 
 
 class RewardCheck(Check):
-    """Non-inferiority of the tail median plus the reward joint constraints."""
+    """Paired reward non-inferiority, plateau check and joint constraints."""
 
     name = "reward"
     window_frac = 0.20
     alpha = 0.05
-    iterations = 10000
+    power = 0.80
     length_tol = 0.15
     kl_budget = 0.01
     entropy_floor = 0.2
@@ -341,22 +341,43 @@ class RewardCheck(Check):
         base = [v for v in baseline_curves.get("raw_reward", []) if v == v]
         if len(cand) < 10 or len(base) < 10:
             return None
-        start_c = int(len(cand) * (1 - self.window_frac))
-        start_b = int(len(base) * (1 - self.window_frac))
-        wc = _mad_filter(cand[start_c:])
-        wb = _mad_filter(base[start_b:])
-        if len(wc) < 5 or len(wb) < 5:
-            return None
 
-        m_c, m_b = _median(wc), _median(wb)
-        lo, hi = _bootstrap_median_diff_ci(wc, wb, self.alpha, self.iterations)
-        delta = max(0.05 * abs(m_b), 0.02)
-        if lo > -delta:
+        n = min(len(cand), len(base))
+        diffs = [cand[i] - base[i] for i in range(n)]
+        d_clean = _mad_filter(diffs)
+        if len(d_clean) < 10:
+            return None
+        d_mean, d_lo, d_hi, se, m = _paired_batch_ci(d_clean, self.alpha)
+
+        delta = max(0.05 * abs(_mean(base[:n])), 0.02)
+        if d_lo > -delta:
             verdict = "pass"
-        elif hi < -delta:
+        elif d_hi < -delta:
             verdict = "fail"
         else:
             verdict = "inconclusive"
+
+        # Plateau: HAC (Newey-West) slope of the candidate tail.
+        start_c = int(len(cand) * (1 - self.window_frac))
+        slope = _nw_slope(cand[start_c:], self.alpha)
+        plateau = bool(slope and slope["ci_low"] <= 0 <= slope["ci_high"])
+
+        # Tail medians: reference values; only meaningful when the tail is flat.
+        start_b = int(len(base) * (1 - self.window_frac))
+        wc = _mad_filter(cand[start_c:])
+        wb = _mad_filter(base[start_b:])
+        if wc and wb:
+            m_c, m_b = _median(wc), _median(wb)
+            tail_lo, tail_hi = _bootstrap_median_diff_ci(wc, wb, self.alpha)
+        else:
+            m_c = m_b = None
+            tail_lo = tail_hi = None
+
+        # Budget-relative AUC over the common prefix.
+        auc_c = _mean(cand[:n])
+        auc_b = _mean(base[:n])
+        auc_delta = auc_c - auc_b
+        auc_lo = auc_delta - _norm_ppf(1 - self.alpha) * se
 
         notes = {}
         forced = []
@@ -407,29 +428,44 @@ class RewardCheck(Check):
         if forced:
             verdict = "fail"
 
+        z_alpha = _norm_ppf(1 - self.alpha)
+        z_beta = _norm_ppf(self.power)
+        sigma_d = math.sqrt(_var(d_clean))
+        n_required = int(math.ceil(((z_alpha + z_beta) * sigma_d / delta) ** 2)) \
+            if sigma_d > 0 and delta > 0 else 0
+
+        extra = (f"d={d_mean:+.3f} CI [{d_lo:+.3f}, {d_hi:+.3f}] "
+                 f"AUCd={auc_delta:+.3f} plateau={plateau}; "
+                 + ", ".join(f"{k}={v}" for k, v in notes.items()))
         return CheckResult(
             metric="raw_reward",
-            actual=(f"d={m_c - m_b:+.3f} (m_c={m_c:.3f}, m_b={m_b:.3f}); "
-                    + ", ".join(f"{k}={v}" for k, v in notes.items())),
+            actual=f"d={d_mean:+.3f}",
             limit=f"CI_lower > -{delta:.3f}",
             passed=verdict == "pass",
             verdict=verdict,
             detail={
-                "candidate": round(m_c, 4),
-                "baseline": round(m_b, 4),
-                "ratio": round(m_c / m_b, 4) if m_b else 0.0,
-                "extra": (f"d={m_c - m_b:+.3f}; "
-                          + ", ".join(f"{k}={v}" for k, v in notes.items())),
-                "m_c": round(m_c, 4),
-                "m_b": round(m_b, 4),
-                "ci_lower": round(lo, 4),
-                "ci_upper": round(hi, 4),
-                "n": len(wc) + len(wb),
+                "candidate": round(auc_c, 4),
+                "baseline": round(auc_b, 4),
+                "ratio": round(auc_c / auc_b, 4) if auc_b else 0.0,
+                "extra": extra,
+                "d_mean": round(d_mean, 4),
+                "d_ci_lower": round(d_lo, 4),
+                "d_ci_upper": round(d_hi, 4),
+                "delta": round(delta, 4),
+                "auc_delta": round(auc_delta, 4),
+                "auc_ci_lower": round(auc_lo, 4),
+                "plateau": plateau,
+                "slope": round(slope["slope"], 5) if slope else None,
+                "tail_median_c": round(m_c, 4) if m_c is not None else None,
+                "tail_median_b": round(m_b, 4) if m_b is not None else None,
+                "tail_ci_lower": round(tail_lo, 4) if tail_lo is not None else None,
+                "tail_ci_upper": round(tail_hi, 4) if tail_hi is not None else None,
+                "n": n,
+                "n_required": n_required,
                 "joint": notes,
                 "forced_by": forced,
             },
         )
-
 
 class AbsDiffUCBCheck(Check):
     """Absolute upper bound on the mean of the train/rollout logprob diff."""
@@ -616,6 +652,50 @@ def _t_ppf(p: float, df: int) -> float:
             + (5 * z ** 5 + 16 * z ** 3 + 3 * z) / (96 * df ** 2)
             + (3 * z ** 7 + 19 * z ** 5 + 17 * z ** 3 - 15 * z) / (384 * df ** 3))
 
+
+def _batch_means(values, batch):
+    return [_mean(values[i:i + batch]) for i in range(0, len(values), batch)]
+
+
+def _paired_batch_ci(diffs, alpha: float = 0.05):
+    """Mean of the differences with a batch-means CI (sqrt(n) batches)."""
+    n = len(diffs)
+    batch = max(5, int(round(math.sqrt(n))))
+    batches = _batch_means(diffs, batch)
+    if len(batches) >= 3:
+        mean = _mean(batches)
+        se = math.sqrt(_var(batches) / len(batches))
+    else:
+        mean = _mean(diffs)
+        se = math.sqrt(_var(diffs) / n)
+    z = _norm_ppf(1 - alpha)
+    return mean, mean - z * se, mean + z * se, se, len(batches)
+
+
+def _nw_slope(values, alpha: float = 0.05):
+    """OLS slope with Newey-West (HAC) standard errors."""
+    n = len(values)
+    if n < 5:
+        return None
+    x = list(range(n))
+    xm, ym = _mean(x), _mean(values)
+    sxx = sum((xi - xm) ** 2 for xi in x)
+    if sxx <= 0:
+        return None
+    sxy = sum((x[i] - xm) * (values[i] - ym) for i in range(n))
+    slope = sxy / sxx
+    intercept = ym - slope * xm
+    resid = [values[i] - (intercept + slope * x[i]) for i in range(n)]
+    lag = max(1, int(4 * (n / 100.0) ** (2.0 / 9.0)))
+    s = sum(e * e for e in resid)
+    for l in range(1, min(lag, n - 1) + 1):
+        weight = 1 - l / (lag + 1)
+        s += 2 * weight * sum(resid[t] * resid[t - l] for t in range(l, n))
+    var = s / (sxx ** 2) if sxx else 0.0
+    se = math.sqrt(var) if var > 0 else 0.0
+    z = _norm_ppf(1 - alpha)
+    return {"slope": slope, "se": se,
+            "ci_low": slope - z * se, "ci_high": slope + z * se}
 
 def _ucb(values: Sequence[float], alpha: float = 0.05) -> tuple[float, float, float]:
     n = len(values)
