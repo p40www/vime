@@ -856,6 +856,17 @@ def config_fingerprint(train_args: str) -> str:
 # Charts
 # ---------------------------------------------------------------------------
 
+UNITS = {
+    "step_time": "seconds",
+    "rollout_time": "seconds",
+    "train_time": "seconds",
+    "update_weights_time": "seconds",
+    "tokens_per_gpu_per_sec": "tokens/s/gpu",
+    "actor_train_tok_per_s": "tokens/s",
+    "raw_reward": "reward",
+    "abs_diff": "logprob diff",
+}
+
 class ChartRenderer(ABC):
     """Renders the per-step curves; returns the produced image paths."""
 
@@ -870,9 +881,9 @@ class QuadChart(ChartRenderer):
 
     groups = (
         ("time", ("step_time", "rollout_time", "train_time",
-                  "update_weights_time"), 4.0),
-        ("throughput", ("tokens_per_gpu_per_sec", "actor_train_tok_per_s"), 3.8),
-        ("quality", ("raw_reward", "abs_diff"), 3.8),
+                  "update_weights_time"), 2.9),
+        ("throughput", ("tokens_per_gpu_per_sec", "actor_train_tok_per_s"), 2.9),
+        ("quality", ("raw_reward", "abs_diff"), 2.9),
     )
 
     def render(self, case, series, baseline, results, out_path):
@@ -903,18 +914,18 @@ class QuadChart(ChartRenderer):
                    "PASS" if verdicts else "NOT CALIBRATED")
         rows = len(panels)
         plt.rcParams.update({
-            "font.size": 12,
-            "axes.titlesize": 13,
-            "axes.labelsize": 12,
-            "xtick.labelsize": 10,
-            "ytick.labelsize": 10,
-            "legend.fontsize": 9,
+            "font.size": 10,
+            "axes.titlesize": 11,
+            "axes.labelsize": 9,
+            "xtick.labelsize": 9,
+            "ytick.labelsize": 9,
+            "legend.fontsize": 8,
         })
-        fig, axes = plt.subplots(rows, 1, figsize=(8, row_height * rows),
+        fig, axes = plt.subplots(rows, 1, figsize=(12, row_height * rows),
                                  squeeze=False)
         axes = axes.ravel()
         fig.suptitle(f"{case} {label} - {overall}",
-                     fontsize=16, fontweight="bold")
+                     fontsize=13, fontweight="bold")
 
         for ax, name in zip(axes, panels):
             spec = METRICS_BY_NAME.get(name)
@@ -933,10 +944,10 @@ class QuadChart(ChartRenderer):
             plotted = list(values)
             if base_curve:
                 n = min(len(values), len(base_curve))
-                ax.plot(range(n), base_curve[:n], color="#4c78a8", lw=1.4,
+                ax.plot(range(n), base_curve[:n], color="#4c78a8", lw=1.1,
                         label="baseline")
                 plotted.extend(base_curve[:n])
-            ax.plot(range(len(values)), values, color="#c0392b", lw=1.4,
+            ax.plot(range(len(values)), values, color="#c0392b", lw=1.1,
                     ls="--", label="new")
             # Explicit headroom so peaks are never glued to the frame.
             lo, hi = min(plotted), max(plotted)
@@ -957,9 +968,11 @@ class QuadChart(ChartRenderer):
                             fontsize=8, color="crimson")
 
             ax.set_title(f"{spec.label}  [{judged.get(name, 'n/a').upper()}]",
-                         fontsize=13, fontweight="bold")
-            ax.set_xlabel("rollout_step")
-            ax.legend(fontsize=9, loc="upper right", framealpha=0.9)
+                         loc="left", fontsize=11, fontweight="bold")
+            ax.set_xlabel("rollout step", fontsize=9)
+            ax.set_ylabel(UNITS.get(name, ""), fontsize=9)
+            ax.grid(alpha=0.25, color="gray", lw=0.5)
+            ax.legend(fontsize=8, loc="upper right", framealpha=0.9)
 
         fig.tight_layout(rect=(0, 0, 1, 0.985), h_pad=1.5)
         fig.savefig(out_path, dpi=120, bbox_inches="tight", pad_inches=0.3)
