@@ -253,6 +253,9 @@ class TimeRatioCheck(Check):
         bass = [v for v in (base or []) if v and v > 0]
         if len(cand) < 10 or len(bass) < 10:
             return None
+        # Drop the cold first step on both sides (rollout_id == 0).
+        cand = cand[1:]
+        bass = bass[1:]
 
         if len(cand) == len(bass):
             # Paired by step: log differences cancel the shared within-run
@@ -972,7 +975,10 @@ class QuadChart(ChartRenderer):
                 data_mean = _mean(plotted)
                 data_sd = math.sqrt(_var(plotted))
                 half = max(5.0 * data_sd, span * 0.5, 1e-9)
-                ax.set_ylim(data_mean - half, data_mean + half)
+                lower = data_mean - half
+                if min(plotted) >= 0:
+                    lower = max(0.0, lower)
+                ax.set_ylim(lower, data_mean + half)
             else:
                 ax.set_ylim(lo - 0.06 * span, hi + 0.12 * span)
 
