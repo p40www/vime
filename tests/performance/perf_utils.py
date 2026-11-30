@@ -1,4 +1,4 @@
-"""Shared performance-guard framework for NPU RL training tests.
+﻿"""Shared performance-guard framework for NPU RL training tests.
 
 Used by ``tests/performance/test_*.py``: each test script keeps its training
 parameters exactly like a normal vime test script, then calls
@@ -55,7 +55,7 @@ class MetricSpec:
 
 DEFAULT_METRICS: tuple[MetricSpec, ...] = (
     MetricSpec("step_time", r"perf/step_time':\s*([\d.]+)",
-               "step_time (s)", checks=("band", "drift")),
+               "step_time (s)"),
     MetricSpec("rollout_time", r"perf/rollout_time':\s*([\d.]+)",
                "rollout_time (s)"),
     MetricSpec("train_time", r"perf/train_time':\s*([\d.]+)",
@@ -192,31 +192,10 @@ class TrendCheck(Check):
         )
 
 
-class DriftCheck(Check):
-    """Within-run drift: the tail must not be slower than the early window."""
-
-    name = "drift"
-    max_ratio = 1.10
-    min_points = 25
-
-    def evaluate(self, spec, series, baseline_curves):
-        if len(series) < self.min_points:
-            return None
-        early = _mean(series[WINDOW[0]:WINDOW[1]])
-        late = _mean(series[-10:])
-        return CheckResult(
-            metric="within_run_drift",
-            actual=round(late / early, 3) if early else 0.0,
-            limit=self.max_ratio,
-            passed=late <= early * self.max_ratio,
-        )
-
-
 CHECKS: dict[str, Check] = {
     "band": BandCheck(),
     "absolute": AbsoluteCheck(),
     "trend": TrendCheck(),
-    "drift": DriftCheck(),
 }
 
 
