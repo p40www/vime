@@ -1164,7 +1164,17 @@ def markdown_table(case, results: Iterable[CheckResult],
         ratio = detail.get("ratio")
         if isinstance(ratio, (int, float)):
             pct = (ratio - 1) * 100
-            delta = f"{0.0 if abs(pct) < 0.05 else pct:+.1f}%"
+            if abs(pct) < 0.05:
+                delta = "0.0%"
+            else:
+                base_name = row.metric[:-6] if row.metric.endswith("_trend") else row.metric
+                spec = METRICS_BY_NAME.get(base_name)
+                direction = spec.direction if spec else "lower"
+                improved = (direction == "lower" and pct < 0) or \
+                           (direction == "higher" and pct > 0)
+                css = "bg-green" if improved else "bg-red"
+                delta = (f'<span class="{css} white px1">'
+                         f'{pct:+.1f}%</span>')
         else:
             delta = "—"
         verdict = row.result_verdict().upper()
