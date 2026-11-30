@@ -38,6 +38,9 @@ def generate(seed, scale=1.0):
         out["actor_train_tok_per_s"].append(4100 / scale + rng.uniform(-80, 80))
         out["abs_diff"].append(0.0108 + rng.uniform(-0.0012, 0.0012))
         out["raw_reward"].append(0.09 + 0.0074 * i + rng.uniform(-0.02, 0.02))
+        out["response_len"].append(1500 + rng.uniform(-40, 40))
+        out["kl"].append(abs(0.0021 + rng.uniform(-0.0006, 0.0006)))
+        out["entropy"].append(0.35 - 0.0004 * i + rng.uniform(-0.008, 0.008))
     return out
 
 
@@ -48,11 +51,14 @@ def write_log(metrics, path):
             f.write(
                 f"(MegatronTrainRayActor pid=1) [t] train_metric_utils.py:135 - "
                 f"rollout {i}: {{'rollout/raw_reward': {metrics['raw_reward'][i]:.6f}, "
+                f"'response_len/mean': {metrics['response_len'][i]:.3f}, "
+                f"'rollout/entropy': {metrics['entropy'][i]:.6f}, "
                 f"'rollout/truncated': 0.9}}\n"
             )
             f.write(
                 f"(MegatronTrainRayActor pid=1) [t] model.py:979 - step {i}: "
                 f"{{'train/train_rollout_logprob_abs_diff': {metrics['abs_diff'][i]:.6f}, "
+                f"'train/kl_loss': {metrics['kl'][i]:.6f}, "
                 f"'train/grad_norm': 0.09}}\n"
             )
             f.write(

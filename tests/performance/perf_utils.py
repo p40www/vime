@@ -24,6 +24,7 @@ import hashlib
 import json
 import math
 import os
+import random
 import shutil
 import subprocess
 import sys
@@ -35,6 +36,9 @@ from typing import Iterable, Sequence
 HERE = os.path.dirname(os.path.abspath(__file__))
 ANSI_RE = r"\x1b\[[0-9;]*m"
 WINDOW = (5, 15)
+# Filled by PerfGuard.evaluate so cross-metric checks (reward joint
+# constraints) can see series other than their own.
+_CHECK_CONTEXT: dict = {}
 
 
 # ---------------------------------------------------------------------------
@@ -66,15 +70,22 @@ DEFAULT_METRICS: tuple[MetricSpec, ...] = (
                "update_weights (s)", checks=()),
     MetricSpec("tokens_per_gpu_per_sec",
                r"perf/tokens_per_gpu_per_sec':\s*([\d.]+)",
-               "rollout tokens / gpu / s", direction="higher"),
+               "rollout tokens / gpu / s", checks=("tput",), direction="higher"),
     MetricSpec("actor_train_tok_per_s",
                r"perf/actor_train_tok_per_s':\s*([\d.]+)",
-               "train tokens / s", direction="higher"),
+               "train tokens / s", checks=("tput",), direction="higher"),
     MetricSpec("abs_diff", r"train_rollout_logprob_abs_diff':\s*([\d.]+)",
                "train_rollout_logprob_abs_diff",
-               checks=("absolute",), absolute=0.1),
+               checks=("ucb",), absolute=0.1),
     MetricSpec("raw_reward", r"rollout/raw_reward':\s*([\d.]+)",
-               "raw_reward", checks=("trend",)),
+               "raw_reward", checks=("reward",), direction="higher"),
+    # Series used only by the reward joint constraints and the chart.
+    MetricSpec("response_len", r"response_len/mean':\s*([\d.]+)",
+               "response_len (mean)", checks=()),
+    MetricSpec("kl", r"train/kl_loss':\s*([-\d.eE+]+)",
+               "kl_loss", checks=(), panel=False),
+    MetricSpec("entropy", r"rollout/entropy':\s*([-\d.eE+]+)",
+               "entropy", checks=(), panel=False),
 )
 
 METRICS_BY_NAME = {spec.name: spec for spec in DEFAULT_METRICS}
@@ -339,11 +350,205 @@ def localize_time(series: dict, baseline_curves: dict,
     return rows
 
 
+class RewardCheck(Check):
+    """Non-inferiority of the tail median plus the reward joint constraints."""
+
+    name = "reward"
+    window_frac = 0.20
+    alpha = 0.05
+    iterations = 10000
+    length_tol = 0.15
+    kl_budget = 0.01
+    entropy_floor = 0.2
+    logp_limit = 0.1
+
+    def evaluate(self, spec, series, baseline_curves):
+        all_series = _CHECK_CONTEXT.get("series") or {}
+        cand = [v for v in series if v == v]
+        base = [v for v in baseline_curves.get("raw_reward", []) if v == v]
+        if len(cand) < 10 or len(base) < 10:
+            return None
+        start_c = int(len(cand) * (1 - self.window_frac))
+        start_b = int(len(base) * (1 - self.window_frac))
+        wc = _mad_filter(cand[start_c:])
+        wb = _mad_filter(base[start_b:])
+        if len(wc) < 5 or len(wb) < 5:
+            return None
+
+        m_c, m_b = _median(wc), _median(wb)
+        lo, hi = _bootstrap_median_diff_ci(wc, wb, self.alpha, self.iterations)
+        delta = max(0.05 * abs(m_b), 0.02)
+        if lo > -delta:
+            verdict = "pass"
+        elif hi < -delta:
+            verdict = "fail"
+        else:
+            verdict = "inconclusive"
+
+        notes = {}
+        forced = []
+
+        lengths_c = _mad_filter(all_series.get("response_len", []))
+        lengths_b = _mad_filter(baseline_curves.get("response_len", []))
+        if lengths_c and lengths_b:
+            dl = _median(lengths_c) - _median(lengths_b)
+            ok = abs(dl) <= self.length_tol * max(abs(_median(lengths_b)), 1e-9)
+            notes["delta_len"] = f"{dl:+.1f} ({'ok' if ok else 'FAIL'})"
+            if not ok:
+                forced.append("length")
+        else:
+            notes["delta_len"] = "unknown"
+
+        kls = _mad_filter(all_series.get("kl", []))
+        if kls:
+            kl = _mean(kls)
+            ok = kl <= self.kl_budget
+            notes["kl"] = f"{kl:.4f} ({'ok' if ok else 'FAIL'})"
+            if not ok:
+                forced.append("kl")
+        else:
+            notes["kl"] = "unknown"
+
+        ent = all_series.get("entropy", [])
+        if len(ent) >= 10:
+            k = max(1, len(ent) // 10)
+            init, tail = _mean(ent[:k]), _mean(ent[-k:])
+            ratio = tail / init if init else 0.0
+            ok = ratio >= self.entropy_floor
+            notes["entropy_ratio"] = f"{ratio:.3f} ({'ok' if ok else 'FAIL'})"
+            if not ok:
+                forced.append("entropy")
+        else:
+            notes["entropy_ratio"] = "unknown"
+
+        logp = _mad_filter(all_series.get("abs_diff", []))
+        if logp:
+            ucb, _, _ = _ucb(logp, self.alpha)
+            ok = ucb <= self.logp_limit
+            notes["logprob_ucb"] = f"{ucb:.4f} ({'ok' if ok else 'FAIL'})"
+            if not ok:
+                forced.append("logprob")
+        else:
+            notes["logprob_ucb"] = "unknown"
+
+        if forced:
+            verdict = "fail"
+
+        return CheckResult(
+            metric="raw_reward",
+            actual=(f"d={m_c - m_b:+.3f} (m_c={m_c:.3f}, m_b={m_b:.3f}); "
+                    + ", ".join(f"{k}={v}" for k, v in notes.items())),
+            limit=f"CI_lower > -{delta:.3f}",
+            passed=verdict == "pass",
+            verdict=verdict,
+            detail={
+                "m_c": round(m_c, 4),
+                "m_b": round(m_b, 4),
+                "ci_lower": round(lo, 4),
+                "ci_upper": round(hi, 4),
+                "n": len(wc) + len(wb),
+                "joint": notes,
+                "forced_by": forced,
+            },
+        )
+
+
+class AbsDiffUCBCheck(Check):
+    """Absolute upper bound on the mean of the train/rollout logprob diff."""
+
+    name = "ucb"
+    alpha = 0.05
+    limit = 0.1
+
+    def evaluate(self, spec, series, baseline_curves):
+        raw = [v for v in series if v == v]
+        vals = _mad_filter(raw)
+        if len(vals) < 10:
+            return None
+        ucb, lcb, sd = _ucb(vals, self.alpha)
+        if ucb <= self.limit:
+            verdict = "pass"
+        elif lcb > self.limit:
+            verdict = "fail"
+        else:
+            verdict = "inconclusive"
+        return CheckResult(
+            metric=spec.name,
+            actual=f"UCB={ucb:.4f} max={max(vals):.4f} n={len(vals)}",
+            limit=f"UCB <= {self.limit}",
+            passed=verdict == "pass",
+            verdict=verdict,
+            detail={
+                "mean": round(_mean(vals), 4),
+                "sd": round(sd, 4),
+                "ucb": round(ucb, 4),
+                "lcb": round(lcb, 4),
+                "max_filtered": round(max(vals), 4),
+                "max_raw": round(max(raw), 4) if raw else 0.0,
+                "n": len(vals),
+            },
+        )
+
+
+class ThroughputRatioCheck(Check):
+    """Bootstrap ratio of means; the lower bound must stay above the floor."""
+
+    name = "tput"
+    alpha = 0.05
+    iterations = 10000
+    floor = 0.95
+    power = 0.80
+
+    def evaluate(self, spec, series, baseline_curves):
+        cand = [v for v in series if v and v > 0]
+        base = [v for v in baseline_curves.get(spec.name, []) if v and v > 0]
+        if len(cand) < 10 or len(base) < 10:
+            return None
+        ratio = _mean(cand) / _mean(base)
+        lo, hi = _bootstrap_ratio_ci(cand, base, self.alpha, self.iterations)
+        if lo >= self.floor:
+            verdict = "pass"
+        elif hi < self.floor:
+            verdict = "fail"
+        else:
+            verdict = "inconclusive"
+
+        cv_c = math.sqrt(_var(cand)) / _mean(cand) if _mean(cand) else 0.0
+        cv_b = math.sqrt(_var(base)) / _mean(base) if _mean(base) else 0.0
+        z = _norm_ppf(1 - self.alpha)
+        z_beta = _norm_ppf(self.power)
+        sigma_rel = math.sqrt(cv_c ** 2 + cv_b ** 2)
+        n_required = int(math.ceil(
+            2 * ((z + z_beta) * sigma_rel / (1 - self.floor)) ** 2
+        )) if sigma_rel > 0 else 0
+
+        return CheckResult(
+            metric=spec.name,
+            actual=f"R={ratio:.3f} CI=[{lo:.3f}, {hi:.3f}] n={len(cand)}",
+            limit=f"CI_lower >= {self.floor}",
+            passed=verdict == "pass",
+            verdict=verdict,
+            detail={
+                "R": round(ratio, 4),
+                "ci_lower": round(lo, 4),
+                "ci_upper": round(hi, 4),
+                "n": len(cand),
+                "cv_ratio": round(cv_c / cv_b, 3) if cv_b else 0.0,
+                "n_required": n_required,
+                "method": "bootstrap ratio",
+                "seqlen_control": "not applied",
+            },
+        )
+
+
 CHECKS: dict[str, Check] = {
     "band": BandCheck(),
     "absolute": AbsoluteCheck(),
     "trend": TrendCheck(),
     "ratio": TimeRatioCheck(),
+    "reward": RewardCheck(),
+    "ucb": AbsDiffUCBCheck(),
+    "tput": ThroughputRatioCheck(),
 }
 
 
@@ -356,6 +561,82 @@ def _var(values):
         return 0.0
     m = _mean(values)
     return sum((v - m) ** 2 for v in values) / (len(values) - 1)
+
+
+def _quantile(values: Sequence[float], q: float) -> float:
+    ordered = sorted(values)
+    if not ordered:
+        return 0.0
+    pos = q * (len(ordered) - 1)
+    lo = int(math.floor(pos))
+    hi = min(lo + 1, len(ordered) - 1)
+    frac = pos - lo
+    return ordered[lo] * (1 - frac) + ordered[hi] * frac
+
+
+def _median(values: Sequence[float]) -> float:
+    return _quantile(values, 0.5)
+
+
+def _mad_filter(values: Sequence[float], k: float = 3.5) -> list[float]:
+    """Drop |x - median| > k * 1.4826 * MAD (no-op when MAD is 0)."""
+    vals = [v for v in values if v == v]  # drop NaN
+    if len(vals) < 5:
+        return vals
+    med = _median(vals)
+    mad = _median([abs(v - med) for v in vals])
+    if mad <= 0:
+        return vals
+    scale = 1.4826 * mad
+    return [v for v in vals if abs(v - med) / scale <= k]
+
+
+def _bootstrap_median_diff_ci(a: Sequence[float], b: Sequence[float],
+                              alpha: float = 0.05, iterations: int = 10000,
+                              seed: int = 0):
+    rng = random.Random(seed)
+    diffs = []
+    for _ in range(iterations):
+        ma = _median(rng.choices(a, k=len(a)))
+        mb = _median(rng.choices(b, k=len(b)))
+        diffs.append(ma - mb)
+    return _quantile(diffs, alpha), _quantile(diffs, 1 - alpha)
+
+
+def _bootstrap_ratio_ci(a: Sequence[float], b: Sequence[float],
+                        alpha: float = 0.05, iterations: int = 10000,
+                        seed: int = 0):
+    rng = random.Random(seed)
+    ratios = []
+    for _ in range(iterations):
+        ma = _mean(rng.choices(a, k=len(a)))
+        mb = _mean(rng.choices(b, k=len(b)))
+        if mb > 0:
+            ratios.append(ma / mb)
+    return _quantile(ratios, alpha), _quantile(ratios, 1 - alpha)
+
+
+def _t_ppf(p: float, df: int) -> float:
+    """Cornish-Fisher expansion of the Student t quantile (df >= 10)."""
+    z = _norm_ppf(p)
+    if df < 10:
+        return z
+    z2 = z * z
+    return (z
+            + (z ** 3 + z) / (4 * df)
+            + (5 * z ** 5 + 16 * z ** 3 + 3 * z) / (96 * df ** 2)
+            + (3 * z ** 7 + 19 * z ** 5 + 17 * z ** 3 - 15 * z) / (384 * df ** 3))
+
+
+def _ucb(values: Sequence[float], alpha: float = 0.05) -> tuple[float, float, float]:
+    n = len(values)
+    mean = _mean(values)
+    if n < 2:
+        return mean, mean, mean
+    sd = math.sqrt(_var(values))
+    t = _t_ppf(1 - alpha, n - 1)
+    half = t * sd / math.sqrt(n)
+    return mean + half, mean - half, sd
 
 
 def _rolling(values, n):
@@ -670,6 +951,7 @@ class PerfGuard:
 
     def evaluate(self, series: dict, baseline) -> list[CheckResult]:
         curves = (baseline or {}).get("curves") or {}
+        _CHECK_CONTEXT["series"] = series
         results = []
         for spec in self.metrics:
             for check_name in spec.checks:
