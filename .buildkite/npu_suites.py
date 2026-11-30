@@ -86,7 +86,7 @@ class Case:
     preset: Preset
     extra_args: str = ""
     env: dict = field(default_factory=dict)
-    timeout_in_minutes: int = 180
+    timeout_in_minutes: int | None = 180
 
 
 SUITES = {
@@ -107,6 +107,11 @@ SUITES = {
         Case("test_qwen3_4B_npu.py", A5_8),
     ],
     "nightly": [],
+    "perf": [
+        Case("performance/test_qwen3_4B.py", A3_8, timeout_in_minutes=None),
+        Case("performance/test_qwen3_30B_A3B.py", A3_8, timeout_in_minutes=None),
+        Case("performance/test_qwen3_5_35B_A3B.py", A3_16, timeout_in_minutes=None),
+    ],
 }
 
 
@@ -204,15 +209,21 @@ def npu_step(suite: str, case: Case, image: str) -> dict:
     step = {
         "label": label,
         "command": command,
+        # Performance cases write perf_output/perf_<case>.{png,json}; publish
+        # them so the build page can preview the chart and keep the raw data.
+        "artifact_paths": (
+            ["perf_output/*.png", "perf_output/*.json"] if case.script.startswith("performance/") else []
+        ),
         "agents": {
             "queue": hardware.queue,
             "resource_class": case.preset.resource_class,
         },
-        "timeout_in_minutes": case.timeout_in_minutes,
         "image": image,
         "plugins": [{"kubernetes": {"podSpecPatch": pod_patch}}],
         "env": step_env,
     }
+    if case.timeout_in_minutes is not None:
+        step["timeout_in_minutes"] = case.timeout_in_minutes
     return step
 
 
