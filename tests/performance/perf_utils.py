@@ -890,9 +890,10 @@ class QuadChart(ChartRenderer):
         overall = ("FAIL" if "fail" in verdicts else
                    "INCONCLUSIVE" if "inconclusive" in verdicts else
                    "PASS" if verdicts else "NOT CALIBRATED")
-        rows = (len(self.panels) + 1) // 2
-        # Narrow, taller canvas: the annotation panel caps the display width,
-        # so fewer pixels per row keep the fonts readable after downscaling.
+        rows = len(self.panels)
+        # One panel per row: dense curves (e.g. 100-step reward) need the full
+        # width, and a stacked layout keeps each panel readable after the
+        # annotation panel downscales it.
         plt.rcParams.update({
             "font.size": 12,
             "axes.titlesize": 15,
@@ -901,7 +902,8 @@ class QuadChart(ChartRenderer):
             "ytick.labelsize": 10,
             "legend.fontsize": 9,
         })
-        fig, axes = plt.subplots(rows, 2, figsize=(12, 4.2 * rows))
+        fig, axes = plt.subplots(rows, 1, figsize=(12, 3.3 * rows), squeeze=False)
+        axes = axes.ravel()
         fig.suptitle(
             f"{case} performance guard - {overall}",
             fontsize=17, fontweight="bold",
@@ -953,8 +955,8 @@ class QuadChart(ChartRenderer):
             ax.grid(alpha=0.3)
             ax.legend(fontsize=8, loc="best")
 
-        fig.tight_layout(rect=(0, 0, 1, 0.97))
-        fig.savefig(out_path, dpi=130)
+        fig.tight_layout(rect=(0, 0, 1, 0.985))
+        fig.savefig(out_path, dpi=130, bbox_inches="tight", pad_inches=0.15)
         plt.close(fig)
         print(f"[perf] chart written to {out_path}")
         return out_path
