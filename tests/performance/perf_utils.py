@@ -915,21 +915,13 @@ class QuadChart(ChartRenderer):
             if not spec or not values:
                 ax.set_visible(False)
                 continue
-            ax.plot(range(len(values)), values, color="#1f77b4", lw=1.4,
-                    label="this run")
-
             base_curve = curves.get(name)
             if base_curve:
                 n = min(len(values), len(base_curve))
-                ax.plot(range(n), base_curve[:n], color="gray", lw=0.8, ls="--",
+                ax.plot(range(n), base_curve[:n], color="#4c78a8", lw=1.4,
                         label="baseline")
-                if "band" in spec.checks or name == "step_time":
-                    ax.fill_between(
-                        range(n),
-                        [base_curve[i] * (1 - spec.tolerance) for i in range(n)],
-                        [base_curve[i] * (1 + spec.tolerance) for i in range(n)],
-                        color="gray", alpha=0.20, label="baseline band",
-                    )
+            ax.plot(range(len(values)), values, color="#c0392b", lw=1.4,
+                    ls="--", label="new")
 
             if spec.absolute is not None:
                 lo, hi = min(values), max(values)
@@ -943,20 +935,13 @@ class QuadChart(ChartRenderer):
                             transform=ax.transAxes, ha="right", va="bottom",
                             fontsize=8, color="crimson")
 
-            if "trend" in spec.checks:
-                rolling = _rolling(values, 10)
-                if rolling:
-                    ax.plot(range(9, 9 + len(rolling)), rolling,
-                            color="darkorange", lw=2, label="rolling mean (10)")
-
             ax.set_title(f"{spec.label}  [{judged.get(name, 'n/a').upper()}]",
-                         fontsize=15, fontweight="bold")
+                         fontsize=12, fontweight="bold")
             ax.set_xlabel("rollout_step")
-            ax.grid(alpha=0.3)
-            ax.legend(fontsize=8, loc="best")
+            ax.legend(fontsize=9, loc="upper right", framealpha=0.9)
 
         fig.tight_layout(rect=(0, 0, 1, 0.985))
-        fig.savefig(out_path, dpi=130, bbox_inches="tight", pad_inches=0.15)
+        fig.savefig(out_path, dpi=120, bbox_inches="tight", pad_inches=0.3)
         plt.close(fig)
         print(f"[perf] chart written to {out_path}")
         return out_path
