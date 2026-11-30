@@ -63,11 +63,11 @@ DEFAULT_METRICS: tuple[MetricSpec, ...] = (
     MetricSpec("step_time", r"perf/step_time':\s*([\d.]+)",
                "step_time (s)", checks=("ratio",), tolerance=0.05),
     MetricSpec("rollout_time", r"perf/rollout_time':\s*([\d.]+)",
-               "rollout_time (s)", checks=()),
+               "rollout_time (s)", checks=("ratio",), tolerance=0.05),
     MetricSpec("train_time", r"perf/train_time':\s*([\d.]+)",
-               "train_time (s)", checks=()),
+               "train_time (s)", checks=("ratio",), tolerance=0.05),
     MetricSpec("update_weights_time", r"perf/update_weights_time':\s*([\d.]+)",
-               "update_weights (s)", checks=()),
+               "update_weights (s)", checks=("ratio",), tolerance=0.05),
     MetricSpec("tokens_per_gpu_per_sec",
                r"perf/tokens_per_gpu_per_sec':\s*([\d.]+)",
                "rollout tokens / gpu / s", checks=("tput",), direction="higher"),
@@ -314,40 +314,6 @@ class TimeRatioCheck(Check):
                 "method": method,
             },
         )
-
-
-def localize_time(series: dict, baseline_curves: dict,
-                  components=("rollout_time", "train_time", "update_weights_time"),
-                  threshold: float = 1.05, alpha: float = 0.05):
-    """Per-component ratios for localization, Holm-adjusted (diagnostics only)."""
-    check = TimeRatioCheck()
-    check.threshold = threshold
-    check.alpha = alpha
-    rows = []
-    for name in components:
-        spec = METRICS_BY_NAME.get(name)
-        if spec is None:
-            continue
-        result = check.evaluate(spec, series.get(name, []), baseline_curves)
-        if result is None:
-            continue
-        detail = result.detail
-        z = _norm_ppf(1 - alpha)
-        span = math.log(detail["ci_upper"]) - math.log(detail["ci_lower"]) \
-            if detail["ci_upper"] > detail["ci_lower"] else 0.0
-        se = span / (2 * z) if span > 0 else 0.0
-        if se <= 0:
-            p = 0.0 if detail["R"] > threshold else 1.0
-        else:
-            p = 1 - NormalDist().cdf((math.log(detail["R"]) - math.log(threshold)) / se)
-        result.detail["p"] = round(p, 4)
-        rows.append(result)
-
-    ordered = sorted(rows, key=lambda r: r.detail["p"])
-    m = len(ordered)
-    for rank, row in enumerate(ordered):
-        row.detail["holm"] = "reject" if row.detail["p"] <= alpha / (m - rank) else "retain"
-    return rows
 
 
 class RewardCheck(Check):
@@ -963,9 +929,6 @@ class PerfGuard:
                     results.append(result)
         self.last_results = results
         self.localization = []
-        step = next((r for r in results if r.metric == "step_time"), None)
-        if step is not None and step.result_verdict() == "fail":
-            self.localization = localize_time(series, curves)
         return results
 
     @property
