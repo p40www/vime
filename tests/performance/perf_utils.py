@@ -1178,8 +1178,11 @@ def markdown_table(case, results: Iterable[CheckResult],
         else:
             delta = "—"
         verdict = row.result_verdict().upper()
-        if verdict in ("FAIL", "INCONCLUSIVE"):
-            verdict = f"**{verdict}**"
+        css = {"PASS": "bg-green white",
+               "FAIL": "bg-red white",
+               "INCONCLUSIVE": "bg-yellow black"}.get(verdict)
+        if css:
+            verdict = f'<span class="{css} px1">{verdict}</span>'
         lines.append(
             f"| {_display_metric(row.metric)} "
             f"| {_fmt(detail.get('candidate'))} "
