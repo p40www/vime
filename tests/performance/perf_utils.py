@@ -343,6 +343,11 @@ class RewardCheck(Check):
             return None
 
         n = min(len(cand), len(base))
+        # Judge only the common step range: windows must come from the same
+        # steps on both sides, otherwise a long baseline would contribute its
+        # own tail while the candidate contributes a different segment.
+        cand = cand[:n]
+        base = base[:n]
         diffs = [cand[i] - base[i] for i in range(n)]
         d_clean = _mad_filter(diffs)
         if len(d_clean) < 10:
