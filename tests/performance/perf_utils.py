@@ -1130,10 +1130,30 @@ def markdown_table(case, results: Iterable[CheckResult],
         verdicts = [r.result_verdict() for r in results]
         overall = "fail" if "fail" in verdicts else (
             "inconclusive" if "inconclusive" in verdicts else "pass")
+    failed = [r for r in results if r.result_verdict() == "fail"]
+    inconclusive = [r for r in results if r.result_verdict() == "inconclusive"]
     lines = [
         f"**Performance guard: `{case}`**",
         "",
         f"Overall: **{overall.upper()}**",
+    ]
+    if failed:
+        lines.append("")
+        lines.append("**Failed**: " + ", ".join(
+            f"`{_display_metric(r.metric)}`" for r in failed))
+    if inconclusive:
+        parts = []
+        for r in inconclusive:
+            detail = r.detail or {}
+            lo, hi = detail.get("ci_lower"), detail.get("ci_upper")
+            if isinstance(lo, (int, float)) and isinstance(hi, (int, float)):
+                parts.append(f"`{_display_metric(r.metric)}` "
+                             f"(CI [{lo:g}, {hi:g}] vs {r.limit})")
+            else:
+                parts.append(f"`{_display_metric(r.metric)}`")
+        lines.append("")
+        lines.append("**Inconclusive** (CI crosses the limit): " + ", ".join(parts))
+    lines += [
         "",
         "| metric | new | baseline | vs baseline | detail | verdict |",
         "|---|---|---|---|---|---|",
@@ -1146,13 +1166,16 @@ def markdown_table(case, results: Iterable[CheckResult],
             delta = f"{0.0 if abs(pct) < 0.05 else pct:+.1f}%"
         else:
             delta = "—"
+        verdict = row.result_verdict().upper()
+        if verdict in ("FAIL", "INCONCLUSIVE"):
+            verdict = f"**{verdict}**"
         lines.append(
             f"| {_display_metric(row.metric)} "
             f"| {_fmt(detail.get('candidate'))} "
             f"| {_fmt(detail.get('baseline'))} "
             f"| {delta} "
             f"| {detail.get('extra', row.limit)} "
-            f"| {row.result_verdict().upper()} |"
+            f"| {verdict} |"
         )
     return "\n".join(lines)
 
