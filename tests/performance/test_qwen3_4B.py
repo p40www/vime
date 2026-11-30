@@ -11,7 +11,6 @@ Usage:
 import os
 import shlex
 
-import vime.utils.external_utils.command_utils as U
 from perf_utils import run_guarded_training
 
 CASE = "qwen3_4B"
@@ -23,6 +22,8 @@ DATASET_DIR = f"{DATA_ROOT}/datasets/dapo-math-17k"
 
 
 def prepare():
+    import vime.utils.external_utils.command_utils as U
+
     models_dir = shlex.quote(f"{DATA_ROOT}/models")
     datasets_dir = shlex.quote(f"{DATA_ROOT}/datasets")
     model_dir = shlex.quote(MODEL_DIR)
@@ -83,6 +84,10 @@ def execute():
 
 
 def main():
+    if os.environ.get("PERF_SIM") == "1" or os.environ.get("DEMO_MODE"):
+        from perf_sim import run_simulated_case
+
+        raise SystemExit(run_simulated_case(CASE))
     if NUM_ROLLOUT <= 0:
         raise ValueError("NUM_ROLLOUT must be positive.")
     prepare()

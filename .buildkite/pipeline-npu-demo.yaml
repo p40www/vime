@@ -1,6 +1,7 @@
-# Demo pipeline: run the performance guard on simulated training data for the
-# three model cases. Each step is one model, so one build shows three separate
-# annotation panels (one per case) plus their charts.
+# Demo pipeline: run the real performance scripts with PERF_SIM=1, which
+# fabricates a training run for each model case and judges it against that
+# case's simulated baseline. One step per model, so one build shows three
+# separate annotation panels (one per case) plus their charts.
 #
 # No NPU / no Docker needed. The agent host only needs:
 #   - git and python on PATH (the checkout uses git, the step runs python)
@@ -22,11 +23,11 @@ steps:
   - label: ":fire: qwen3_4B (simulated 100 steps)"
     key: perf-qwen3-4b
     env:
-      DEMO_CASE: qwen3_4B
+      PERF_SIM: "1"
       DEMO_MODE: PASS
       DEMO_STEPS: "100"
       PERF_OUT_DIR: perf_output/qwen3_4B
-    command: python tests/performance/demo_producer.py
+    command: python tests/performance/test_qwen3_4B.py
     artifact_paths:
       - perf_output/qwen3_4B/*.png
       - perf_output/qwen3_4B/*.json
@@ -37,11 +38,11 @@ steps:
   - label: ":fire: qwen3_30B_A3B (simulated 100 steps)"
     key: perf-qwen3-30b
     env:
-      DEMO_CASE: qwen3_30B_A3B
+      PERF_SIM: "1"
       DEMO_MODE: PASS
       DEMO_STEPS: "100"
       PERF_OUT_DIR: perf_output/qwen3_30B_A3B
-    command: python tests/performance/demo_producer.py
+    command: python tests/performance/test_qwen3_30B_A3B.py
     artifact_paths:
       - perf_output/qwen3_30B_A3B/*.png
       - perf_output/qwen3_30B_A3B/*.json
@@ -52,11 +53,11 @@ steps:
   - label: ":fire: qwen3_5_35B_A3B (simulated 100 steps)"
     key: perf-qwen3-35b
     env:
-      DEMO_CASE: qwen3_5_35B_A3B
+      PERF_SIM: "1"
       DEMO_MODE: PASS
       DEMO_STEPS: "100"
       PERF_OUT_DIR: perf_output/qwen3_5_35B_A3B
-    command: python tests/performance/demo_producer.py
+    command: python tests/performance/test_qwen3_5_35B_A3B.py
     artifact_paths:
       - perf_output/qwen3_5_35B_A3B/*.png
       - perf_output/qwen3_5_35B_A3B/*.json
@@ -67,11 +68,11 @@ steps:
   - label: ":warning: qwen3_5_35B_A3B degraded (simulated +20% slowdown)"
     key: perf-qwen3-35b-degraded
     env:
-      DEMO_CASE: qwen3_5_35B_A3B
+      PERF_SIM: "1"
       DEMO_MODE: FAIL
       DEMO_STEPS: "100"
       PERF_OUT_DIR: perf_output/qwen3_5_35B_A3B_degraded
-    command: python tests/performance/demo_producer.py
+    command: python tests/performance/test_qwen3_5_35B_A3B.py
     artifact_paths:
       - perf_output/qwen3_5_35B_A3B_degraded/*.png
       - perf_output/qwen3_5_35B_A3B_degraded/*.json
