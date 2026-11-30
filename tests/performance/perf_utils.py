@@ -860,11 +860,11 @@ class ThroughputMedianCheck(Check):
             verdict, note = "fail", f"R < {self.floor}"
         else:
             verdict, note = "pass", f"R >= {self.floor}"
-        slope = _ols_slope(_smooth(cand))
-        extra = (f"median ratio={ratio:.3f} ({note}); "
-                 f"slope={slope:+.4f}/step")
+        # Throughput is judged on the level only: its slope is easily
+        # confounded by workload mix (sequence length, bursts).
+        extra = f"median ratio={ratio:.3f} ({note})"
         return _ratio_result(spec, cand, base, ratio, verdict, extra,
-                             noise=noise, slope=round(slope, 6), n=n)
+                             noise=noise, n=n)
 
 
 class AbsDiffGateCheck(Check):
