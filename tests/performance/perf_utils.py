@@ -74,16 +74,17 @@ DEFAULT_METRICS: tuple[MetricSpec, ...] = (
     MetricSpec("tokens_per_gpu_per_sec",
                r"perf/tokens_per_gpu_per_sec':\s*([\d.]+)",
                "rollout tokens / gpu / s", checks=("tput",), direction="higher",
-               flat=True),
+               tolerance=0.05, flat=True),
     MetricSpec("actor_train_tok_per_s",
                r"perf/actor_train_tok_per_s':\s*([\d.]+)",
                "train tokens / s", checks=("tput",), direction="higher",
-               flat=True),
+               tolerance=0.05, flat=True),
     MetricSpec("abs_diff", r"train_rollout_logprob_abs_diff':\s*([\d.]+)",
                "train_rollout_logprob_abs_diff",
-               checks=("ucb",), absolute=0.1, flat=True),
+               checks=("ucb",), absolute=0.1, tolerance=0.10, flat=True),
     MetricSpec("raw_reward", r"rollout/raw_reward':\s*([\d.]+)",
-               "raw_reward", checks=("reward",), direction="higher"),
+               "raw_reward", checks=("reward",), direction="higher",
+               tolerance=0.05),
     # Series used only by the reward joint constraints and the chart.
     MetricSpec("response_len", r"response_len/mean':\s*([\d.]+)",
                "response_len (mean)", checks=()),
@@ -957,6 +958,21 @@ class QuadChart(ChartRenderer):
             plotted = list(values)
             if base_curve:
                 n = min(len(values), len(base_curve))
+                tol = spec.tolerance
+                smooth = _rolling(base_curve[:n], 9)
+                if smooth:
+                    xs = range(4, 4 + len(smooth))
+                    center = smooth
+                else:
+                    xs = range(n)
+                    center = base_curve[:n]
+                ax.fill_between(
+                    xs,
+                    [v * (1 - tol) for v in center],
+                    [v * (1 + tol) for v in center],
+                    color="0.85", alpha=0.55, lw=0,
+                    label=f"threshold +/-{tol:.0%}",
+                )
                 ax.plot(range(n), base_curve[:n], color="#4c78a8", lw=1.1,
                         label="baseline")
                 plotted.extend(base_curve[:n])
