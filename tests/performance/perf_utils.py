@@ -963,6 +963,14 @@ class QuadChart(ChartRenderer):
 # Reporters
 # ---------------------------------------------------------------------------
 
+def _run_agent(args, input=None, timeout=120):
+    """Run buildkite-agent without letting it block the job forever."""
+    try:
+        subprocess.run(args, input=input, text=True, check=False,
+                       timeout=timeout)
+    except (subprocess.TimeoutExpired, OSError) as exc:
+        print(f"[perf] {args[1]} failed: {exc}")
+
 class Reporter(ABC):
     """A place a judgement result is sent to."""
 
@@ -1007,7 +1015,7 @@ class AnnotationReporter(Reporter):
         for artifact in (artifacts or self.artifacts):
             if not os.path.exists(artifact):
                 continue
-            subprocess.run([agent, "artifact", "upload", artifact], check=False)
+            _run_agent([agent, "artifact", "upload", artifact])
             rel = os.path.relpath(artifact).replace("\\", "/")
             url = f"artifact://{rel}"
             # width="100%" lets the chart follow the annotation panel width;
@@ -1021,10 +1029,10 @@ class AnnotationReporter(Reporter):
             overall = "fail" if "fail" in verdicts else (
                 "inconclusive" if "inconclusive" in verdicts else "pass")
         style = {"fail": "error", "inconclusive": "warning"}.get(overall, "success")
-        subprocess.run(
+        _run_agent(
             [agent, "annotate", "--append",
              "--style", style, "--context", self.context],
-            input=markdown, text=True, check=False,
+            input=markdown,
         )
 
 

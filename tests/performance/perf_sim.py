@@ -117,15 +117,19 @@ def run_simulated_case(case: str) -> int:
         ),
         renderer=pc.QuadChart(),
     )
+    print("[sim] parsing log", flush=True)
     series = pc.parse_metrics(log_path)
+    print("[sim] judging", flush=True)
     results = guard.evaluate(series, baseline)
     overall = guard.overall
 
     print(f"[sim] case={case} mode={mode} steps={steps}")
+    print("[sim] rendering charts", flush=True)
     charts = guard.renderer.render(case, series, baseline, results,
                                    str(png_path)) or []
     if os.environ.get("DEMO_NO_ARTIFACT"):
         charts = []
+    print("[sim] reporting", flush=True)
     for reporter in guard.reporters:
         is_json = isinstance(reporter, pc.JsonReporter)
         reporter.emit(case, results, str(json_path) if is_json else None,
