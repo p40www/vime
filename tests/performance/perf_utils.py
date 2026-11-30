@@ -803,17 +803,6 @@ def _ucb(values: Sequence[float], alpha: float = 0.05) -> tuple[float, float, fl
     return mean + half, mean - half, sd
 
 
-def _smooth_series(values, window=9):
-    """Centered moving average that also covers the first/last points."""
-    half = window // 2
-    out = []
-    for i in range(len(values)):
-        lo = max(0, i - half)
-        hi = min(len(values), i + half + 1)
-        out.append(_mean(values[lo:hi]))
-    return out
-
-
 def _rolling(values, n):
     if len(values) < n:
         return []
@@ -967,29 +956,15 @@ class QuadChart(ChartRenderer):
 
             base_curve = curves.get(name)
             plotted = list(values)
-            band_low, band_high = [], []
             if base_curve:
                 n = min(len(values), len(base_curve))
-                tol = spec.tolerance
-                xs = range(n)
-                center = _smooth_series(base_curve[:n], 9) or base_curve[:n]
-                band_low = [v * (1 - tol) for v in center]
-                band_high = [v * (1 + tol) for v in center]
-                ax.fill_between(
-                    xs, band_low, band_high,
-                    color="0.85", alpha=0.55, lw=0,
-                    label=f"threshold +/-{tol:.0%}",
-                )
                 ax.plot(range(n), base_curve[:n], color="#4c78a8", lw=1.1,
                         label="baseline")
                 plotted.extend(base_curve[:n])
             ax.plot(range(len(values)), values, color="#c0392b", lw=1.1,
                     ls="--", label="new")
 
-            # The threshold band is part of the picture: the axis must contain
-            # it, not just the two curves.
-            lo = min(plotted + band_low) if band_low else min(plotted)
-            hi = max(plotted + band_high) if band_high else max(plotted)
+            lo, hi = min(plotted), max(plotted)
             span = hi - lo
             if span <= 0:
                 span = abs(hi) * 0.1 or 1.0
@@ -997,10 +972,9 @@ class QuadChart(ChartRenderer):
                 data_mean = _mean(plotted)
                 data_sd = math.sqrt(_var(plotted))
                 half = max(5.0 * data_sd, span * 0.5, 1e-9)
-                half = max(half, abs(hi - data_mean), abs(lo - data_mean))
                 ax.set_ylim(data_mean - half, data_mean + half)
             else:
-                ax.set_ylim(lo - 0.04 * span, hi + 0.08 * span)
+                ax.set_ylim(lo - 0.06 * span, hi + 0.12 * span)
 
             if spec.absolute is not None:
                 lo, hi = min(values), max(values)
