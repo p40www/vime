@@ -449,8 +449,8 @@ class RewardCheck(Check):
             if sigma_d > 0 and delta > 0 else 0
 
         extra = (f"d={d_mean:+.3f} CI [{d_lo:+.3f}, {d_hi:+.3f}] "
-                 f"AUCd={auc_delta:+.3f} plateau={plateau}; "
-                 + ", ".join(f"{k}={v}" for k, v in notes.items()))
+                 f"AUCd={auc_delta:+.3f} plateau={plateau}")
+        constraints = ", ".join(f"{k}={v}" for k, v in notes.items())
         return CheckResult(
             metric="raw_reward",
             actual=f"d={d_mean:+.3f}",
@@ -462,6 +462,7 @@ class RewardCheck(Check):
                 "baseline": round(auc_b, 4),
                 "ratio": round(auc_c / auc_b, 4) if auc_b else 0.0,
                 "extra": extra,
+                "constraints": constraints,
                 "d_mean": round(d_mean, 4),
                 "d_ci_lower": round(d_lo, 4),
                 "d_ci_upper": round(d_hi, 4),
@@ -1177,6 +1178,14 @@ def markdown_table(case, results: Iterable[CheckResult],
             f"| {detail.get('extra', row.limit)} "
             f"| {verdict} |"
         )
+    constraints = [
+        (row, row.detail.get("constraints"))
+        for row in results if (row.detail or {}).get("constraints")
+    ]
+    if constraints:
+        lines.append("")
+        for row, text in constraints:
+            lines.append(f"**{_display_metric(row.metric)} constraints**: {text}")
     return "\n".join(lines)
 
 
