@@ -1046,9 +1046,13 @@ class AnnotationReporter(Reporter):
     """
 
     def __init__(self, context: str = "performance-guard",
-                 artifacts: Sequence[str] = ()):
+                 artifacts: Sequence[str] = (),
+                 scope: str | None = None):
         self.context = context
         self.artifacts = tuple(artifacts)
+        # "both" posts the panel at build scope (build page overview) and job
+        # scope (the step page). Images are uploaded once and reused by both.
+        self.scope = scope or os.environ.get("PERF_ANNOTATION_SCOPE", "both")
 
     @staticmethod
     def _agent() -> str | None:
@@ -1079,11 +1083,13 @@ class AnnotationReporter(Reporter):
             overall = "fail" if "fail" in verdicts else (
                 "inconclusive" if "inconclusive" in verdicts else "pass")
         style = {"fail": "error", "inconclusive": "warning"}.get(overall, "success")
-        _run_agent(
-            [agent, "annotate", "--append",
-             "--style", style, "--context", self.context],
-            input=markdown,
-        )
+        scopes = (["build", "job"] if self.scope == "both" else [self.scope])
+        for scope in scopes:
+            _run_agent(
+                [agent, "annotate", "--append", "--scope", scope,
+                 "--style", style, "--context", self.context],
+                input=markdown,
+            )
 
 
 class JsonReporter(Reporter):
