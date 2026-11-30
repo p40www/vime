@@ -603,9 +603,9 @@ def _bootstrap_ratio_ci(a: Sequence[float], b: Sequence[float],
 
 
 def _t_ppf(p: float, df: int) -> float:
-    """Cornish-Fisher expansion of the Student t quantile (df >= 10)."""
+    """Cornish-Fisher expansion of the Student t quantile (df >= 3)."""
     z = _norm_ppf(p)
-    if df < 10:
+    if df < 3:
         return z
     z2 = z * z
     return (z
