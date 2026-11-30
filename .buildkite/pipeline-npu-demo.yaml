@@ -101,8 +101,6 @@ steps:
           - perf_output/qwen3_5_35B_A3B_degraded/*.png
           - perf_output/qwen3_5_35B_A3B_degraded/*.json
           - perf_output/qwen3_5_35B_A3B_degraded/*.log
-        # Exits 1 on purpose; soft_fail keeps the overall build green while the
-        # annotation and step still show the FAIL result.
-        soft_fail: true
+
         agents:
           queue: local-demo
