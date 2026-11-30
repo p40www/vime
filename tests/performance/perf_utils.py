@@ -306,6 +306,10 @@ class TimeRatioCheck(Check):
             passed=verdict == "pass",
             verdict=verdict,
             detail={
+                "candidate": round(_mean(cand), 4),
+                "baseline": round(_mean(bass), 4),
+                "ratio": round(_mean(cand) / _mean(bass), 4) if _mean(bass) else 0.0,
+                "extra": f"CI [{lo:.4f}, {hi:.4f}] n={len(cand)}",
                 "R": round(ratio, 4),
                 "ci_lower": round(lo, 4),
                 "ci_upper": round(hi, 4),
@@ -408,6 +412,11 @@ class RewardCheck(Check):
             passed=verdict == "pass",
             verdict=verdict,
             detail={
+                "candidate": round(m_c, 4),
+                "baseline": round(m_b, 4),
+                "ratio": round(m_c / m_b, 4) if m_b else 0.0,
+                "extra": (f"d={m_c - m_b:+.3f}; "
+                          + ", ".join(f"{k}={v}" for k, v in notes.items())),
                 "m_c": round(m_c, 4),
                 "m_b": round(m_b, 4),
                 "ci_lower": round(lo, 4),
@@ -438,6 +447,9 @@ class AbsDiffUCBCheck(Check):
             verdict = "fail"
         else:
             verdict = "inconclusive"
+        base_vals = _mad_filter(baseline_curves.get(spec.name, []))
+        base_mean = _mean(base_vals) if base_vals else None
+        cur_mean = _mean(vals)
         return CheckResult(
             metric=spec.name,
             actual=f"UCB={ucb:.4f} max={max(vals):.4f} n={len(vals)}",
@@ -445,6 +457,10 @@ class AbsDiffUCBCheck(Check):
             passed=verdict == "pass",
             verdict=verdict,
             detail={
+                "candidate": round(cur_mean, 4),
+                "baseline": round(base_mean, 4) if base_mean is not None else None,
+                "ratio": round(cur_mean / base_mean, 4) if base_mean else None,
+                "extra": f"UCB={ucb:.4f}, max={max(vals):.4f}, n={len(vals)}",
                 "mean": round(_mean(vals), 4),
                 "sd": round(sd, 4),
                 "ucb": round(ucb, 4),
@@ -495,6 +511,10 @@ class ThroughputRatioCheck(Check):
             passed=verdict == "pass",
             verdict=verdict,
             detail={
+                "candidate": round(_mean(cand), 4),
+                "baseline": round(_mean(base), 4),
+                "ratio": round(ratio, 4),
+                "extra": f"CI [{lo:.4f}, {hi:.4f}] n={len(cand)}",
                 "R": round(ratio, 4),
                 "ci_lower": round(lo, 4),
                 "ci_upper": round(hi, 4),
@@ -857,6 +877,19 @@ def _display_metric(metric: str) -> str:
     return f"{label} (trend)" if trend else label
 
 
+def _fmt(value) -> str:
+    if value is None:
+        return "—"
+    if isinstance(value, str):
+        return value
+    magnitude = abs(value)
+    if magnitude >= 100:
+        return f"{value:.1f}"
+    if magnitude >= 10:
+        return f"{value:.2f}"
+    return f"{value:.4f}"
+
+
 def markdown_table(case, results: Iterable[CheckResult],
                    localization: Iterable[CheckResult] = (),
                    overall: str | None = None) -> str:
@@ -870,28 +903,19 @@ def markdown_table(case, results: Iterable[CheckResult],
         "",
         f"Overall: **{overall.upper()}**",
         "",
-        "| metric | actual | limit | verdict |",
-        "|---|---|---|---|",
+        "| metric | new | baseline | ratio | detail | verdict |",
+        "|---|---|---|---|---|---|",
     ]
     for row in results:
+        detail = row.detail or {}
         lines.append(
-            f"| {_display_metric(row.metric)} | {row.actual} | {row.limit} "
+            f"| {_display_metric(row.metric)} "
+            f"| {_fmt(detail.get('candidate'))} "
+            f"| {_fmt(detail.get('baseline'))} "
+            f"| {_fmt(detail.get('ratio'))} "
+            f"| {detail.get('extra', row.limit)} "
             f"| {row.result_verdict().upper()} |"
         )
-    localization = list(localization)
-    if localization:
-        lines += [
-            "",
-            "**Localization (step_time fail): component ratios, Holm-corrected**",
-            "",
-            "| component | R | p | Holm |",
-            "|---|---|---|---|",
-        ]
-        for row in localization:
-            lines.append(
-                f"| {_display_metric(row.metric)} | {row.detail.get('R')} "
-                f"| {row.detail.get('p')} | {row.detail.get('holm')} |"
-            )
     return "\n".join(lines)
 
 
