@@ -803,6 +803,17 @@ def _ucb(values: Sequence[float], alpha: float = 0.05) -> tuple[float, float, fl
     return mean + half, mean - half, sd
 
 
+def _smooth_series(values, window=9):
+    """Centered moving average that also covers the first/last points."""
+    half = window // 2
+    out = []
+    for i in range(len(values)):
+        lo = max(0, i - half)
+        hi = min(len(values), i + half + 1)
+        out.append(_mean(values[lo:hi]))
+    return out
+
+
 def _rolling(values, n):
     if len(values) < n:
         return []
@@ -960,13 +971,8 @@ class QuadChart(ChartRenderer):
             if base_curve:
                 n = min(len(values), len(base_curve))
                 tol = spec.tolerance
-                smooth = _rolling(base_curve[:n], 9)
-                if smooth:
-                    xs = range(4, 4 + len(smooth))
-                    center = smooth
-                else:
-                    xs = range(n)
-                    center = base_curve[:n]
+                xs = range(n)
+                center = _smooth_series(base_curve[:n], 9) or base_curve[:n]
                 band_low = [v * (1 - tol) for v in center]
                 band_high = [v * (1 + tol) for v in center]
                 ax.fill_between(
