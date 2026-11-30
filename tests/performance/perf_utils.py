@@ -870,9 +870,9 @@ class QuadChart(ChartRenderer):
 
     groups = (
         ("time", ("step_time", "rollout_time", "train_time",
-                  "update_weights_time"), 3.2),
-        ("throughput", ("tokens_per_gpu_per_s", "actor_train_tok_per_s"), 2.8),
-        ("quality", ("raw_reward", "abs_diff"), 2.8),
+                  "update_weights_time"), 4.0),
+        ("throughput", ("tokens_per_gpu_per_sec", "actor_train_tok_per_s"), 3.8),
+        ("quality", ("raw_reward", "abs_diff"), 3.8),
     )
 
     def render(self, case, series, baseline, results, out_path):
@@ -953,7 +953,7 @@ class QuadChart(ChartRenderer):
             ax.set_xlabel("rollout_step")
             ax.legend(fontsize=9, loc="upper right", framealpha=0.9)
 
-        fig.tight_layout(rect=(0, 0, 1, 0.985))
+        fig.tight_layout(rect=(0, 0, 1, 0.985), h_pad=1.5)
         fig.savefig(out_path, dpi=120, bbox_inches="tight", pad_inches=0.3)
         plt.close(fig)
         print(f"[perf] chart written to {out_path}")
