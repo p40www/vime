@@ -903,16 +903,22 @@ def markdown_table(case, results: Iterable[CheckResult],
         "",
         f"Overall: **{overall.upper()}**",
         "",
-        "| metric | new | baseline | ratio | detail | verdict |",
+        "| metric | new | baseline | vs baseline | detail | verdict |",
         "|---|---|---|---|---|---|",
     ]
     for row in results:
         detail = row.detail or {}
+        ratio = detail.get("ratio")
+        if isinstance(ratio, (int, float)):
+            pct = (ratio - 1) * 100
+            delta = f"{0.0 if abs(pct) < 0.05 else pct:+.1f}%"
+        else:
+            delta = "—"
         lines.append(
             f"| {_display_metric(row.metric)} "
             f"| {_fmt(detail.get('candidate'))} "
             f"| {_fmt(detail.get('baseline'))} "
-            f"| {_fmt(detail.get('ratio'))} "
+            f"| {delta} "
             f"| {detail.get('extra', row.limit)} "
             f"| {row.result_verdict().upper()} |"
         )
