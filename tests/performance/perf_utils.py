@@ -69,7 +69,8 @@ DEFAULT_METRICS: tuple[MetricSpec, ...] = (
                r"perf/actor_train_tok_per_s':\s*([\d.]+)",
                "train tokens / s", direction="higher"),
     MetricSpec("abs_diff", r"train_rollout_logprob_abs_diff':\s*([\d.]+)",
-               "logprob abs diff", checks=("absolute",), absolute=0.1),
+               "train_rollout_logprob_abs_diff",
+               checks=("absolute",), absolute=0.1),
     MetricSpec("raw_reward", r"rollout/raw_reward':\s*([\d.]+)",
                "raw_reward", checks=("trend",)),
 )
@@ -455,6 +456,15 @@ class JsonReporter(Reporter):
         print(f"[perf] metrics written to {path}")
 
 
+def _display_metric(metric: str) -> str:
+    """Use the human label in tables; keep unknown (derived) names as-is."""
+    trend = metric.endswith("_trend")
+    base = metric[:-6] if trend else metric
+    spec = METRICS_BY_NAME.get(base)
+    label = spec.label if spec else base
+    return f"{label} (trend)" if trend else label
+
+
 def markdown_table(case, results: Iterable[CheckResult]) -> str:
     lines = [
         f"**Performance guard: `{case}`**",
@@ -464,7 +474,7 @@ def markdown_table(case, results: Iterable[CheckResult]) -> str:
     ]
     for row in results:
         status = "PASS" if row.passed else "**FAIL**"
-        lines.append(f"| {row.metric} | {row.actual} | {row.limit} | {status} |")
+        lines.append(f"| {_display_metric(row.metric)} | {row.actual} | {row.limit} | {status} |")
     return "\n".join(lines)
 
 
