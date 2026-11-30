@@ -468,48 +468,90 @@ class RewardCheck(Check):
         )
 
 class AbsDiffUCBCheck(Check):
-    """Absolute upper bound on the mean of the train/rollout logprob diff."""
+    """Paired relative non-inferiority plus absolute hard gates."""
 
     name = "ucb"
     alpha = 0.05
-    limit = 0.1
+    power = 0.80
+    delta_rel = 0.10     # allowed relative increase over the baseline mean
+    delta_hard = 0.1     # disaster line on the mean upper bound
+    delta_max = 0.03     # per-step ceiling
+    min_n = 10
 
     def evaluate(self, spec, series, baseline_curves):
-        raw = [v for v in series if v == v]
-        vals = _mad_filter(raw)
-        if len(vals) < 10:
-            return None
-        ucb, lcb, sd = _ucb(vals, self.alpha)
-        if ucb <= self.limit:
-            verdict = "pass"
-        elif lcb > self.limit:
+        cand = [v for v in series if v == v]
+        base = [v for v in (baseline_curves.get(spec.name) or []) if v == v]
+        n = min(len(cand), len(base))
+        if n < self.min_n:
+            return CheckResult(
+                metric=spec.name,
+                actual=f"n={n}",
+                limit="paired steps >= 10",
+                passed=False,
+                verdict="inconclusive",
+                detail={"candidate": None, "baseline": None, "ratio": None,
+                        "extra": f"not enough paired steps (n={n})"},
+            )
+
+        cand = cand[:n]
+        base = base[:n]
+        diffs = [c - b for c, b in zip(cand, base)]
+        d_clean = _mad_filter(diffs)
+        d_mean, d_lo, d_hi, se, m = _paired_batch_ci(d_clean, self.alpha)
+        ci_upper = d_hi
+        mean_b = _mean(base)
+        delta_rel_abs = self.delta_rel * abs(mean_b)
+
+        # Absolute hard gates: mean upper bound and per-step ceiling.
+        ucb_hard, lcb_hard, sd = _ucb(cand, self.alpha)
+        max_c = max(cand)
+
+        rel_ok = ci_upper <= delta_rel_abs
+        rel_fail = d_lo > delta_rel_abs
+        hard_ok = ucb_hard <= self.delta_hard and max_c <= self.delta_max
+        hard_fail = ucb_hard > self.delta_hard or max_c > self.delta_max
+
+        if rel_fail or hard_fail:
             verdict = "fail"
+        elif rel_ok and hard_ok:
+            verdict = "pass"
         else:
             verdict = "inconclusive"
-        base_vals = _mad_filter(baseline_curves.get(spec.name, []))
-        base_mean = _mean(base_vals) if base_vals else None
-        cur_mean = _mean(vals)
+
+        trend = _two_group_trend(base, cand, self.alpha)
+        mean_c = _mean(cand)
+        z_alpha = _norm_ppf(1 - self.alpha)
+        z_beta = _norm_ppf(self.power)
+        sigma_d = math.sqrt(_var(diffs))
+        n_required = int(math.ceil(
+            ((z_alpha + z_beta) * sigma_d / delta_rel_abs) ** 2
+        )) if sigma_d > 0 and delta_rel_abs > 0 else 0
+
+        extra = (f"d={d_mean:+.5f} CI_upper={ci_upper:+.5f} "
+                 f"drel={delta_rel_abs:.5f} UCB={ucb_hard:.5f} max={max_c:.4f}")
         return CheckResult(
             metric=spec.name,
-            actual=f"UCB={ucb:.4f} max={max(vals):.4f} n={len(vals)}",
-            limit=f"UCB <= {self.limit}",
+            actual=f"d={d_mean:+.5f}",
+            limit=f"CI_upper <= +{delta_rel_abs:.5f}",
             passed=verdict == "pass",
             verdict=verdict,
             detail={
-                "candidate": round(cur_mean, 4),
-                "baseline": round(base_mean, 4) if base_mean is not None else None,
-                "ratio": round(cur_mean / base_mean, 4) if base_mean else None,
-                "extra": f"UCB={ucb:.4f}, max={max(vals):.4f}, n={len(vals)}",
-                "mean": round(_mean(vals), 4),
-                "sd": round(sd, 4),
-                "ucb": round(ucb, 4),
-                "lcb": round(lcb, 4),
-                "max_filtered": round(max(vals), 4),
-                "max_raw": round(max(raw), 4) if raw else 0.0,
-                "n": len(vals),
+                "candidate": round(mean_c, 5),
+                "baseline": round(mean_b, 5),
+                "ratio": round(mean_c / mean_b, 4) if mean_b else None,
+                "extra": extra,
+                "d_mean": round(d_mean, 6),
+                "d_ci_lower": round(d_lo, 6),
+                "d_ci_upper": round(ci_upper, 6),
+                "delta_rel_abs": round(delta_rel_abs, 6),
+                "ucb_hard": round(ucb_hard, 6),
+                "max_c": round(max_c, 5),
+                "n": n,
+                "batches": m,
+                "n_required": n_required,
+                "trend": trend,
             },
         )
-
 
 class ThroughputRatioCheck(Check):
     """Bootstrap ratio of means; the lower bound must stay above the floor."""
@@ -696,6 +738,48 @@ def _nw_slope(values, alpha: float = 0.05):
     z = _norm_ppf(1 - alpha)
     return {"slope": slope, "se": se,
             "ci_low": slope - z * se, "ci_high": slope + z * se}
+
+def _two_group_trend(baseline, candidate, alpha: float = 0.05):
+    """OLS y ~ 1 + step + group + step*group with Newey-West errors."""
+    try:
+        import numpy as np
+    except ImportError:
+        return None
+    nb, nc = len(baseline), len(candidate)
+    if min(nb, nc) < 5:
+        return None
+    y = np.array(list(baseline) + list(candidate), dtype=float)
+    steps = np.array(list(range(nb)) + list(range(nc)), dtype=float)
+    group = np.array([0.0] * nb + [1.0] * nc)
+    X = np.column_stack([np.ones_like(y), steps, group, steps * group])
+    xtx = X.T @ X
+    try:
+        xtx_inv = np.linalg.inv(xtx)
+    except np.linalg.LinAlgError:
+        return None
+    beta = xtx_inv @ (X.T @ y)
+    resid = y - X @ beta
+    n = len(y)
+    lag = max(1, int(4 * (n / 100.0) ** (2.0 / 9.0)))
+    S = np.zeros((4, 4))
+    for t in range(n):
+        u = X[t] * resid[t]
+        S += np.outer(u, u)
+    for l in range(1, min(lag, n - 1) + 1):
+        weight = 1 - l / (lag + 1)
+        for t in range(l, n):
+            u1 = X[t] * resid[t]
+            u2 = X[t - l] * resid[t - l]
+            S += weight * (np.outer(u1, u2) + np.outer(u2, u1))
+    var = xtx_inv @ S @ xtx_inv
+    se = np.sqrt(np.maximum(np.diag(var), 0))
+    z = _norm_ppf(1 - alpha)
+    out = {}
+    for name, idx in (("beta1", 1), ("beta2", 2), ("beta3", 3)):
+        out[name] = round(float(beta[idx]), 6)
+        out[name + "_lo"] = round(float(beta[idx] - z * se[idx]), 6)
+        out[name + "_hi"] = round(float(beta[idx] + z * se[idx]), 6)
+    return out
 
 def _ucb(values: Sequence[float], alpha: float = 0.05) -> tuple[float, float, float]:
     n = len(values)
