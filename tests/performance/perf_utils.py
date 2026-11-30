@@ -314,11 +314,21 @@ class QuadChart(ChartRenderer):
         judged = {r.metric: r.passed for r in results}
         ok = all(judged.values()) if judged else None
         rows = (len(self.panels) + 1) // 2
-        fig, axes = plt.subplots(rows, 2, figsize=(15, 3.5 * rows))
+        # Narrow, taller canvas: the annotation panel caps the display width,
+        # so fewer pixels per row keep the fonts readable after downscaling.
+        plt.rcParams.update({
+            "font.size": 12,
+            "axes.titlesize": 15,
+            "axes.labelsize": 12,
+            "xtick.labelsize": 10,
+            "ytick.labelsize": 10,
+            "legend.fontsize": 9,
+        })
+        fig, axes = plt.subplots(rows, 2, figsize=(12, 4.2 * rows))
         fig.suptitle(
             f"{case} performance guard - "
             + ("PASS" if ok else "FAIL" if ok is False else "NOT CALIBRATED"),
-            fontsize=14, fontweight="bold",
+            fontsize=17, fontweight="bold",
         )
 
         for ax, name in zip(axes.flat, self.panels):
