@@ -69,21 +69,21 @@ DEFAULT_METRICS: tuple[MetricSpec, ...] = (
     MetricSpec("train_time", r"perf/train_time':\s*([\d.]+)",
                "train_time (s)", checks=("ratio",), tolerance=0.05),
     MetricSpec("update_weights_time", r"perf/update_weights_time':\s*([\d.]+)",
-               "update_weights (s)", checks=("ratio",), tolerance=0.05,
+               "update_weights (s)", checks=("weight",), tolerance=0.05,
                flat=True),
     MetricSpec("tokens_per_gpu_per_sec",
                r"perf/tokens_per_gpu_per_sec':\s*([\d.]+)",
-               "rollout tokens / gpu / s", checks=("tput",), direction="higher",
+               "rollout tokens / gpu / s", checks=("median_ratio",), direction="higher",
                tolerance=0.05, flat=True),
     MetricSpec("actor_train_tok_per_s",
                r"perf/actor_train_tok_per_s':\s*([\d.]+)",
-               "train tokens / s", checks=("tput",), direction="higher",
+               "train tokens / s", checks=("median_ratio",), direction="higher",
                tolerance=0.05, flat=True),
     MetricSpec("abs_diff", r"train_rollout_logprob_abs_diff':\s*([\d.]+)",
                "train_rollout_logprob_abs_diff",
-               checks=("ucb",), absolute=0.1, tolerance=0.10, flat=True),
+               checks=("gate",), absolute=0.1, tolerance=0.10, flat=True),
     MetricSpec("raw_reward", r"rollout/raw_reward':\s*([\d.]+)",
-               "raw_reward", checks=("reward",), direction="higher",
+               "raw_reward", checks=("iqm",), direction="higher",
                tolerance=0.05),
     # Series used only by the reward joint constraints and the chart.
     MetricSpec("response_len", r"response_len/mean':\s*([\d.]+)",
@@ -149,498 +149,6 @@ class Check(ABC):
         ...
 
 
-class BandCheck(Check):
-    """Per-step band: each value must stay within baseline[i] * (1 +/- tol)."""
-
-    name = "band"
-    allowance = 0.20  # up to 20% of steps may leave the band
-
-    def evaluate(self, spec, series, baseline_curves):
-        base_curve = baseline_curves.get(spec.name)
-        if not series or not base_curve:
-            return None
-        allowed = int(len(series) * self.allowance)
-        bad = []
-        for i, value in enumerate(series):
-            base = base_curve[i] if i < len(base_curve) else base_curve[-1]
-            if base <= 0:
-                continue
-            limit = base * (1 + spec.tolerance) if spec.direction == "lower" \
-                else base * (1 - spec.tolerance)
-            if (value > limit) if spec.direction == "lower" else (value < limit):
-                bad.append(i)
-        window = series[WINDOW[0]:WINDOW[1]] if len(series) > WINDOW[1] else series
-        return CheckResult(
-            metric=spec.name,
-            actual=round(_mean(window), 2),
-            limit=(f"band +/-{spec.tolerance:.0%} of baseline curve, "
-                   f"{len(bad)}/{len(series)} out (allowed {allowed})"),
-            passed=len(bad) <= allowed,
-            violations=bad,
-        )
-
-
-class AbsoluteCheck(Check):
-    """Absolute upper bound, independent of any baseline."""
-
-    name = "absolute"
-
-    def evaluate(self, spec, series, baseline_curves):
-        if not series or spec.absolute is None:
-            return None
-        worst = max(series)
-        return CheckResult(
-            metric=spec.name,
-            actual=round(worst, 4),
-            limit=spec.absolute,
-            passed=worst <= spec.absolute,
-        )
-
-
-class TrendCheck(Check):
-    """Quarter-over-quarter trend: Q4 must beat Q1 and hold near Q3."""
-
-    name = "trend"
-    min_points = 20
-
-    def evaluate(self, spec, series, baseline_curves):
-        if len(series) < self.min_points:
-            return None
-        q = len(series) // 4
-        q1 = _mean(series[:q])
-        q3 = _mean(series[2 * q:3 * q])
-        q4 = _mean(series[3 * q:])
-        return CheckResult(
-            metric=f"{spec.name}_trend",
-            actual=f"Q1={q1:.2f} Q3={q3:.2f} Q4={q4:.2f}",
-            limit="Q4>Q1 and Q4>=0.9*Q3",
-            passed=q4 > q1 and q4 >= q3 * 0.9,
-        )
-
-
-def _norm_ppf(p: float) -> float:
-    return NormalDist().inv_cdf(p)
-
-
-def _log_batch_means(series, batch):
-    out = []
-    for i in range(0, len(series), batch):
-        chunk = [v for v in series[i:i + batch] if v and v > 0]
-        if chunk:
-            out.append(math.log(_mean(chunk)))
-    return out
-
-
-class TimeRatioCheck(Check):
-    """Total-time gate on the CI of the candidate/baseline ratio.
-
-    R = mean(candidate) / mean(baseline) in log space. Series are cut into
-    batches first (batch means), so step-to-step autocorrelation does not
-    shrink the standard error. With too few batches it falls back to Welch
-    on the log values.
-    """
-
-    name = "ratio"
-    threshold = 1.05
-    alpha = 0.05
-    power = 0.80
-    min_batches = 3
-
-    def evaluate(self, spec: MetricSpec, series: Sequence[float],
-                 baseline_curves: dict) -> CheckResult | None:
-        base = baseline_curves.get(spec.name)
-        cand = [v for v in series if v and v > 0]
-        bass = [v for v in (base or []) if v and v > 0]
-        if len(cand) < 10 or len(bass) < 10:
-            return None
-        # Drop the cold first step on both sides (rollout_id == 0).
-        cand = cand[1:]
-        bass = bass[1:]
-
-        if len(cand) == len(bass):
-            # Paired by step: log differences cancel the shared within-run
-            # trend (responses shorten over time), then batch means handle
-            # the remaining autocorrelation. Batch size follows sqrt(n)
-            # (100 steps -> 10, 196 steps -> 14).
-            diffs = [math.log(c) - math.log(b) for c, b in zip(cand, bass)]
-            batch = max(5, int(round(math.sqrt(len(diffs)))))
-            db = [ _mean(diffs[i:i + batch])
-                   for i in range(0, len(diffs), batch) ]
-            if len(db) >= self.min_batches:
-                effect = _mean(db)
-                se = math.sqrt(_var(db) / len(db))
-                n_eff = len(db)
-                method = f"paired batch means (batch={batch})"
-            else:
-                effect = _mean(diffs)
-                se = math.sqrt(_var(diffs) / len(diffs))
-                n_eff = len(diffs)
-                method = "paired on logs"
-        else:
-            batch_c = max(5, int(round(math.sqrt(len(cand)))))
-            batch_b = max(5, int(round(math.sqrt(len(bass)))))
-            lc = _log_batch_means(cand, batch_c)
-            lb = _log_batch_means(bass, batch_b)
-            if len(lc) >= self.min_batches and len(lb) >= self.min_batches:
-                effect = _mean(lc) - _mean(lb)
-                se = math.sqrt(_var(lc) / len(lc) + _var(lb) / len(lb))
-                n_eff = len(lc) + len(lb)
-                method = f"batch means (batch={batch_c}/{batch_b})"
-            else:
-                logc = [math.log(v) for v in cand]
-                logb = [math.log(v) for v in bass]
-                effect = _mean(logc) - _mean(logb)
-                se = math.sqrt(_var(logc) / len(logc) + _var(logb) / len(logb))
-                n_eff = len(cand) + len(bass)
-                method = "welch on logs"
-
-        ratio = math.exp(effect)
-        z = _norm_ppf(1 - self.alpha)
-        df = (len(db) - 1) if method.startswith("paired batch") else \
-             (len(diffs) - 1) if "paired" in method else max(n_eff - 1, 1)
-        tq = _t_ppf(1 - self.alpha, df) if df >= 3 else z
-        lo = math.exp(effect - tq * se)
-        hi = math.exp(effect + tq * se)
-        if hi <= self.threshold:
-            verdict = "pass"
-        elif ratio > self.threshold or lo > self.threshold:
-            verdict = "fail"
-        else:
-            verdict = "inconclusive"
-
-        sigma_log = se * math.sqrt(max(n_eff, 1))
-        z_beta = _norm_ppf(self.power)
-        n_required = int(math.ceil(
-            ((z + z_beta) * sigma_log / math.log(self.threshold)) ** 2
-        )) if sigma_log > 0 else 0
-
-        return CheckResult(
-            metric=spec.name,
-            actual=f"R={ratio:.3f} CI=[{lo:.3f}, {hi:.3f}] n={len(cand)}",
-            limit=f"CI_upper <= {self.threshold}",
-            passed=verdict == "pass",
-            verdict=verdict,
-            detail={
-                "candidate": round(_mean(cand), 4),
-                "baseline": round(_mean(bass), 4),
-                "ratio": round(_mean(cand) / _mean(bass), 4) if _mean(bass) else 0.0,
-                "extra": f"CI [{lo:.4f}, {hi:.4f}] n={len(cand)}",
-                "R": round(ratio, 4),
-                "ci_lower": round(lo, 4),
-                "ci_upper": round(hi, 4),
-                "n": len(cand),
-                "n_required": n_required,
-                "method": method,
-            },
-        )
-
-
-class RewardCheck(Check):
-    """Paired reward non-inferiority, plateau check and joint constraints."""
-
-    name = "reward"
-    window_frac = 0.20
-    alpha = 0.05
-    power = 0.80
-    length_tol = 0.15
-    kl_budget = 0.01
-    entropy_floor = 0.2
-    logp_limit = 0.1
-
-    def evaluate(self, spec, series, baseline_curves):
-        all_series = _CHECK_CONTEXT.get("series") or {}
-        cand = [v for v in series if v == v]
-        base = [v for v in baseline_curves.get("raw_reward", []) if v == v]
-        if len(cand) < 10 or len(base) < 10:
-            return None
-
-        n = min(len(cand), len(base))
-        # Judge only the common step range: windows must come from the same
-        # steps on both sides, otherwise a long baseline would contribute its
-        # own tail while the candidate contributes a different segment.
-        cand = cand[:n]
-        base = base[:n]
-        diffs = [cand[i] - base[i] for i in range(n)]
-        d_clean = _mad_filter(diffs)
-        if len(d_clean) < 10:
-            return None
-        d_mean, d_lo, d_hi, se, m = _paired_batch_ci(d_clean, self.alpha)
-
-        delta = max(0.05 * abs(_mean(base[:n])), 0.02)
-        if d_lo > -delta:
-            verdict = "pass"
-        elif d_hi < -delta:
-            verdict = "fail"
-        else:
-            verdict = "inconclusive"
-
-        # Plateau: HAC (Newey-West) slope of the candidate tail.
-        start_c = int(len(cand) * (1 - self.window_frac))
-        slope = _nw_slope(cand[start_c:], self.alpha)
-        plateau = bool(slope and slope["ci_low"] <= 0 <= slope["ci_high"])
-
-        # Tail medians: reference values; only meaningful when the tail is flat.
-        start_b = int(len(base) * (1 - self.window_frac))
-        wc = _mad_filter(cand[start_c:])
-        wb = _mad_filter(base[start_b:])
-        if wc and wb:
-            m_c, m_b = _median(wc), _median(wb)
-            tail_lo, tail_hi = _bootstrap_median_diff_ci(wc, wb, self.alpha)
-        else:
-            m_c = m_b = None
-            tail_lo = tail_hi = None
-
-        # Budget-relative AUC over the common prefix.
-        auc_c = _mean(cand[:n])
-        auc_b = _mean(base[:n])
-        auc_delta = auc_c - auc_b
-        auc_lo = auc_delta - _norm_ppf(1 - self.alpha) * se
-
-        notes = {}
-        forced = []
-
-        lengths_c = _mad_filter(all_series.get("response_len", []))
-        lengths_b = _mad_filter(baseline_curves.get("response_len", []))
-        if lengths_c and lengths_b:
-            dl = _median(lengths_c) - _median(lengths_b)
-            ok = abs(dl) <= self.length_tol * max(abs(_median(lengths_b)), 1e-9)
-            notes["delta_len"] = f"{dl:+.1f} ({'ok' if ok else 'FAIL'})"
-            if not ok:
-                forced.append("length")
-        else:
-            notes["delta_len"] = "unknown"
-
-        kls = _mad_filter(all_series.get("kl", []))
-        if kls:
-            kl = _mean(kls)
-            ok = kl <= self.kl_budget
-            notes["kl"] = f"{kl:.4f} ({'ok' if ok else 'FAIL'})"
-            if not ok:
-                forced.append("kl")
-        else:
-            notes["kl"] = "unknown"
-
-        ent = all_series.get("entropy", [])
-        if len(ent) >= 10:
-            k = max(1, len(ent) // 10)
-            init, tail = _mean(ent[:k]), _mean(ent[-k:])
-            ratio = tail / init if init else 0.0
-            ok = ratio >= self.entropy_floor
-            notes["entropy_ratio"] = f"{ratio:.3f} ({'ok' if ok else 'FAIL'})"
-            if not ok:
-                forced.append("entropy")
-        else:
-            notes["entropy_ratio"] = "unknown"
-
-        logp = _mad_filter(all_series.get("abs_diff", []))
-        if logp:
-            ucb, _, _ = _ucb(logp, self.alpha)
-            ok = ucb <= self.logp_limit
-            notes["logprob_ucb"] = f"{ucb:.4f} ({'ok' if ok else 'FAIL'})"
-            if not ok:
-                forced.append("logprob")
-        else:
-            notes["logprob_ucb"] = "unknown"
-
-        if forced:
-            verdict = "fail"
-
-        z_alpha = _norm_ppf(1 - self.alpha)
-        z_beta = _norm_ppf(self.power)
-        sigma_d = math.sqrt(_var(d_clean))
-        n_required = int(math.ceil(((z_alpha + z_beta) * sigma_d / delta) ** 2)) \
-            if sigma_d > 0 and delta > 0 else 0
-
-        extra = (f"d={d_mean:+.3f} CI [{d_lo:+.3f}, {d_hi:+.3f}] "
-                 f"AUCd={auc_delta:+.3f} plateau={plateau}")
-        constraints = ", ".join(f"{k}={v}" for k, v in notes.items())
-        return CheckResult(
-            metric="raw_reward",
-            actual=f"d={d_mean:+.3f}",
-            limit=f"CI_lower > -{delta:.3f}",
-            passed=verdict == "pass",
-            verdict=verdict,
-            detail={
-                "candidate": round(auc_c, 4),
-                "baseline": round(auc_b, 4),
-                "ratio": round(auc_c / auc_b, 4) if auc_b else 0.0,
-                "extra": extra,
-                "constraints": constraints,
-                "d_mean": round(d_mean, 4),
-                "d_ci_lower": round(d_lo, 4),
-                "d_ci_upper": round(d_hi, 4),
-                "delta": round(delta, 4),
-                "auc_delta": round(auc_delta, 4),
-                "auc_ci_lower": round(auc_lo, 4),
-                "plateau": plateau,
-                "slope": round(slope["slope"], 5) if slope else None,
-                "tail_median_c": round(m_c, 4) if m_c is not None else None,
-                "tail_median_b": round(m_b, 4) if m_b is not None else None,
-                "tail_ci_lower": round(tail_lo, 4) if tail_lo is not None else None,
-                "tail_ci_upper": round(tail_hi, 4) if tail_hi is not None else None,
-                "n": n,
-                "n_before_mad": len(diffs),
-                "n_after_mad": len(d_clean),
-                "n_required": n_required,
-                "joint": notes,
-                "forced_by": forced,
-            },
-        )
-
-class AbsDiffUCBCheck(Check):
-    """Paired relative non-inferiority plus absolute hard gates."""
-
-    name = "ucb"
-    alpha = 0.05
-    power = 0.80
-    delta_rel = 0.10     # allowed relative increase over the baseline mean
-    delta_hard = 0.1     # disaster line on the mean upper bound
-    delta_max = 0.03     # per-step ceiling
-    min_n = 10
-
-    def evaluate(self, spec, series, baseline_curves):
-        cand = [v for v in series if v == v]
-        base = [v for v in (baseline_curves.get(spec.name) or []) if v == v]
-        n = min(len(cand), len(base))
-        if n < self.min_n:
-            return CheckResult(
-                metric=spec.name,
-                actual=f"n={n}",
-                limit="paired steps >= 10",
-                passed=False,
-                verdict="inconclusive",
-                detail={"candidate": None, "baseline": None, "ratio": None,
-                        "extra": f"not enough paired steps (n={n})"},
-            )
-
-        cand = cand[:n]
-        base = base[:n]
-        diffs = [c - b for c, b in zip(cand, base)]
-        d_clean = _mad_filter(diffs)
-        d_mean, d_lo, d_hi, se, m = _paired_batch_ci(d_clean, self.alpha)
-        ci_upper = d_hi
-        mean_b = _mean(base)
-        delta_rel_abs = self.delta_rel * abs(mean_b)
-
-        # Absolute hard gates: mean upper bound and per-step ceiling.
-        ucb_hard, lcb_hard, sd = _ucb(cand, self.alpha)
-        max_c = max(cand)
-
-        rel_ok = ci_upper <= delta_rel_abs
-        rel_fail = d_lo > delta_rel_abs
-        hard_ok = ucb_hard <= self.delta_hard and max_c <= self.delta_max
-        hard_fail = ucb_hard > self.delta_hard or max_c > self.delta_max
-
-        if rel_fail or hard_fail:
-            verdict = "fail"
-        elif rel_ok and hard_ok:
-            verdict = "pass"
-        else:
-            verdict = "inconclusive"
-
-        trend = _two_group_trend(base, cand, self.alpha)
-        mean_c = _mean(cand)
-        z_alpha = _norm_ppf(1 - self.alpha)
-        z_beta = _norm_ppf(self.power)
-        sigma_d = math.sqrt(_var(d_clean))
-        n_required = int(math.ceil(
-            ((z_alpha + z_beta) * sigma_d / delta_rel_abs) ** 2
-        )) if sigma_d > 0 and delta_rel_abs > 0 else 0
-
-        extra = (f"d={d_mean:+.5f} CI_upper={ci_upper:+.5f} "
-                 f"drel={delta_rel_abs:.5f} UCB={ucb_hard:.5f} max={max_c:.4f}")
-        return CheckResult(
-            metric=spec.name,
-            actual=f"d={d_mean:+.5f}",
-            limit=f"CI_upper <= +{delta_rel_abs:.5f}",
-            passed=verdict == "pass",
-            verdict=verdict,
-            detail={
-                "candidate": round(mean_c, 5),
-                "baseline": round(mean_b, 5),
-                "ratio": round(mean_c / mean_b, 4) if mean_b else None,
-                "extra": extra,
-                "d_mean": round(d_mean, 6),
-                "d_ci_lower": round(d_lo, 6),
-                "d_ci_upper": round(ci_upper, 6),
-                "delta_rel_abs": round(delta_rel_abs, 6),
-                "ucb_hard": round(ucb_hard, 6),
-                "max_c": round(max_c, 5),
-                "n": n,
-                "n_before_mad": len(diffs),
-                "n_after_mad": len(d_clean),
-                "batches": m,
-                "n_required": n_required,
-                "trend": trend,
-            },
-        )
-
-class ThroughputRatioCheck(Check):
-    """Bootstrap ratio of means; the lower bound must stay above the floor."""
-
-    name = "tput"
-    alpha = 0.05
-    iterations = 10000
-    floor = 0.95
-    power = 0.80
-
-    def evaluate(self, spec, series, baseline_curves):
-        cand = [v for v in series if v and v > 0]
-        base = [v for v in baseline_curves.get(spec.name, []) if v and v > 0]
-        if len(cand) < 10 or len(base) < 10:
-            return None
-        ratio = _mean(cand) / _mean(base)
-        lo, hi = _bootstrap_ratio_ci(cand, base, self.alpha, self.iterations)
-        if lo >= self.floor:
-            verdict = "pass"
-        elif hi < self.floor:
-            verdict = "fail"
-        else:
-            verdict = "inconclusive"
-
-        cv_c = math.sqrt(_var(cand)) / _mean(cand) if _mean(cand) else 0.0
-        cv_b = math.sqrt(_var(base)) / _mean(base) if _mean(base) else 0.0
-        z = _norm_ppf(1 - self.alpha)
-        z_beta = _norm_ppf(self.power)
-        sigma_rel = math.sqrt(cv_c ** 2 + cv_b ** 2)
-        n_required = int(math.ceil(
-            2 * ((z + z_beta) * sigma_rel / (1 - self.floor)) ** 2
-        )) if sigma_rel > 0 else 0
-
-        return CheckResult(
-            metric=spec.name,
-            actual=f"R={ratio:.3f} CI=[{lo:.3f}, {hi:.3f}] n={len(cand)}",
-            limit=f"CI_lower >= {self.floor}",
-            passed=verdict == "pass",
-            verdict=verdict,
-            detail={
-                "candidate": round(_mean(cand), 4),
-                "baseline": round(_mean(base), 4),
-                "ratio": round(ratio, 4),
-                "extra": f"CI [{lo:.4f}, {hi:.4f}] n={len(cand)}",
-                "R": round(ratio, 4),
-                "ci_lower": round(lo, 4),
-                "ci_upper": round(hi, 4),
-                "n": len(cand),
-                "cv_ratio": round(cv_c / cv_b, 3) if cv_b else 0.0,
-                "n_required": n_required,
-                "method": "bootstrap ratio",
-                "seqlen_control": "not applied",
-            },
-        )
-
-
-CHECKS: dict[str, Check] = {
-    "band": BandCheck(),
-    "absolute": AbsoluteCheck(),
-    "trend": TrendCheck(),
-    "ratio": TimeRatioCheck(),
-    "reward": RewardCheck(),
-    "ucb": AbsDiffUCBCheck(),
-    "tput": ThroughputRatioCheck(),
-}
-
-
 def _mean(values):
     return sum(values) / len(values) if values else 0.0
 
@@ -666,163 +174,6 @@ def _quantile(values: Sequence[float], q: float) -> float:
 def _median(values: Sequence[float]) -> float:
     return _quantile(values, 0.5)
 
-
-def _mad_filter(values: Sequence[float], k: float = 3.5) -> list[float]:
-    """Drop |x - median| > k * 1.4826 * MAD (no-op when MAD is 0)."""
-    vals = [v for v in values if v == v]  # drop NaN
-    if len(vals) < 5:
-        return vals
-    med = _median(vals)
-    mad = _median([abs(v - med) for v in vals])
-    if mad <= 0:
-        return vals
-    scale = 1.4826 * mad
-    return [v for v in vals if abs(v - med) / scale <= k]
-
-
-def _bootstrap_median_diff_ci(a: Sequence[float], b: Sequence[float],
-                              alpha: float = 0.05, iterations: int = 10000,
-                              seed: int = 0):
-    rng = random.Random(seed)
-    diffs = []
-    for _ in range(iterations):
-        ma = _median(rng.choices(a, k=len(a)))
-        mb = _median(rng.choices(b, k=len(b)))
-        diffs.append(ma - mb)
-    return _quantile(diffs, alpha), _quantile(diffs, 1 - alpha)
-
-
-def _bootstrap_ratio_ci(a: Sequence[float], b: Sequence[float],
-                        alpha: float = 0.05, iterations: int = 10000,
-                        seed: int = 0):
-    rng = random.Random(seed)
-    ratios = []
-    for _ in range(iterations):
-        ma = _mean(rng.choices(a, k=len(a)))
-        mb = _mean(rng.choices(b, k=len(b)))
-        if mb > 0:
-            ratios.append(ma / mb)
-    return _quantile(ratios, alpha), _quantile(ratios, 1 - alpha)
-
-
-def _t_ppf(p: float, df: int) -> float:
-    """Cornish-Fisher expansion of the Student t quantile (df >= 3)."""
-    z = _norm_ppf(p)
-    if df < 3:
-        return z
-    z2 = z * z
-    return (z
-            + (z ** 3 + z) / (4 * df)
-            + (5 * z ** 5 + 16 * z ** 3 + 3 * z) / (96 * df ** 2)
-            + (3 * z ** 7 + 19 * z ** 5 + 17 * z ** 3 - 15 * z) / (384 * df ** 3))
-
-
-def _batch_means(values, batch):
-    return [_mean(values[i:i + batch]) for i in range(0, len(values), batch)]
-
-
-def _paired_batch_ci(diffs, alpha: float = 0.05):
-    """Mean of the differences with a batch-means CI (sqrt(n) batches)."""
-    n = len(diffs)
-    batch = max(5, int(round(math.sqrt(n))))
-    batches = _batch_means(diffs, batch)
-    if len(batches) >= 3:
-        mean = _mean(batches)
-        se = math.sqrt(_var(batches) / len(batches))
-    else:
-        mean = _mean(diffs)
-        se = math.sqrt(_var(diffs) / n)
-    z = _norm_ppf(1 - alpha)
-    return mean, mean - z * se, mean + z * se, se, len(batches)
-
-
-def _nw_slope(values, alpha: float = 0.05):
-    """OLS slope with Newey-West (HAC) standard errors."""
-    n = len(values)
-    if n < 5:
-        return None
-    x = list(range(n))
-    xm, ym = _mean(x), _mean(values)
-    sxx = sum((xi - xm) ** 2 for xi in x)
-    if sxx <= 0:
-        return None
-    sxy = sum((x[i] - xm) * (values[i] - ym) for i in range(n))
-    slope = sxy / sxx
-    intercept = ym - slope * xm
-    resid = [values[i] - (intercept + slope * x[i]) for i in range(n)]
-    lag = max(1, int(4 * (n / 100.0) ** (2.0 / 9.0)))
-    s = sum(e * e for e in resid)
-    for l in range(1, min(lag, n - 1) + 1):
-        weight = 1 - l / (lag + 1)
-        s += 2 * weight * sum(resid[t] * resid[t - l] for t in range(l, n))
-    var = s / (sxx ** 2) if sxx else 0.0
-    se = math.sqrt(var) if var > 0 else 0.0
-    z = _norm_ppf(1 - alpha)
-    return {"slope": slope, "se": se,
-            "ci_low": slope - z * se, "ci_high": slope + z * se}
-
-def _two_group_trend(baseline, candidate, alpha: float = 0.05):
-    """OLS y ~ 1 + step + group + step*group with Newey-West errors."""
-    try:
-        import numpy as np
-    except ImportError:
-        return None
-    nb, nc = len(baseline), len(candidate)
-    if min(nb, nc) < 5:
-        return None
-    y = np.array(list(baseline) + list(candidate), dtype=float)
-    steps = np.array(list(range(nb)) + list(range(nc)), dtype=float)
-    group = np.array([0.0] * nb + [1.0] * nc)
-    X = np.column_stack([np.ones_like(y), steps, group, steps * group])
-    xtx = X.T @ X
-    try:
-        xtx_inv = np.linalg.inv(xtx)
-    except np.linalg.LinAlgError:
-        return None
-    beta = xtx_inv @ (X.T @ y)
-    resid = y - X @ beta
-    n = len(y)
-    lag = max(1, int(4 * (n / 100.0) ** (2.0 / 9.0)))
-    S = np.zeros((4, 4))
-    for t in range(n):
-        u = X[t] * resid[t]
-        S += np.outer(u, u)
-    for l in range(1, min(lag, n - 1) + 1):
-        weight = 1 - l / (lag + 1)
-        for t in range(l, n):
-            u1 = X[t] * resid[t]
-            u2 = X[t - l] * resid[t - l]
-            S += weight * (np.outer(u1, u2) + np.outer(u2, u1))
-    var = xtx_inv @ S @ xtx_inv
-    se = np.sqrt(np.maximum(np.diag(var), 0))
-    z = _norm_ppf(1 - alpha)
-    out = {}
-    for name, idx in (("beta1", 1), ("beta2", 2), ("beta3", 3)):
-        out[name] = round(float(beta[idx]), 6)
-        out[name + "_lo"] = round(float(beta[idx] - z * se[idx]), 6)
-        out[name + "_hi"] = round(float(beta[idx] + z * se[idx]), 6)
-    return out
-
-def _ucb(values: Sequence[float], alpha: float = 0.05) -> tuple[float, float, float]:
-    n = len(values)
-    mean = _mean(values)
-    if n < 2:
-        return mean, mean, mean
-    sd = math.sqrt(_var(values))
-    t = _t_ppf(1 - alpha, n - 1)
-    half = t * sd / math.sqrt(n)
-    return mean + half, mean - half, sd
-
-
-def _rolling(values, n):
-    if len(values) < n:
-        return []
-    return [sum(values[i:i + n]) / n for i in range(len(values) - n + 1)]
-
-
-# ---------------------------------------------------------------------------
-# Baselines
-# ---------------------------------------------------------------------------
 
 class BaselineStore:
     """Baselines live next to the test scripts as <case>.baseline.json."""
@@ -1246,11 +597,9 @@ class PerfGuard:
     @property
     def overall(self) -> str:
         verdicts = [r.result_verdict() for r in getattr(self, "last_results", [])]
-        if not verdicts:
-            return "inconclusive"
         if "fail" in verdicts:
             return "fail"
-        if "inconclusive" in verdicts:
+        if not verdicts:
             return "inconclusive"
         return "pass"
 
@@ -1343,3 +692,267 @@ def run_guarded_training(case, train_args, num_gpus, megatron_model_type,
     if baseline is None:
         return 0
     return 1 if guard.overall == "fail" else 0
+
+
+# ---------------------------------------------------------------------------
+# Calculation per the "性能看护计算方式" document (binary pass/fail)
+# ---------------------------------------------------------------------------
+
+PRE_MERGE = os.environ.get("BUILDKITE_PULL_REQUEST", "false") not in (
+    "false", "", "0")
+POST_MERGE_THRESHOLD = 0.05
+PRE_MERGE_THRESHOLD = 0.10
+NOISE_BAND = 0.01
+
+
+def _p95(values):
+    return _quantile(values, 0.95)
+
+
+def _ols_slope(values):
+    n = len(values)
+    if n < 2:
+        return 0.0
+    xm = (n - 1) / 2
+    ym = _mean(values)
+    sxx = sum((i - xm) ** 2 for i in range(n))
+    if sxx <= 0:
+        return 0.0
+    sxy = sum((i - xm) * (values[i] - ym) for i in range(n))
+    return sxy / sxx
+
+
+def _smooth(values, radius=10):
+    out = []
+    for i in range(len(values)):
+        lo = max(0, i - radius)
+        hi = min(len(values), i + radius + 1)
+        out.append(_mean(values[lo:hi]))
+    return out
+
+
+def _tukey_outliers(values):
+    q1 = _quantile(values, 0.25)
+    q3 = _quantile(values, 0.75)
+    iqr = q3 - q1
+    low, high = q1 - 1.5 * iqr, q3 + 1.5 * iqr
+    return sum(1 for v in values if v < low or v > high)
+
+
+def _bootstrap_mean_ci(values, alpha=0.05, iterations=10000, seed=0):
+    rng = random.Random(seed)
+    means = sorted(_mean(rng.choices(values, k=len(values)))
+                   for _ in range(iterations))
+    return _quantile(means, alpha / 2), _quantile(means, 1 - alpha / 2)
+
+
+def _ratio_result(spec, cand, base, ratio, verdict, extra, **detail):
+    payload = {
+        "candidate": round(_median(cand), 4),
+        "baseline": round(_median(base), 4),
+        "ratio": round(ratio, 4),
+        "extra": extra,
+    }
+    payload.update(detail)
+    return CheckResult(
+        metric=spec.name,
+        actual=f"R={ratio:.4f}",
+        limit="threshold in detail",
+        passed=verdict == "pass",
+        verdict=verdict,
+        detail=payload,
+    )
+
+
+class MedianRatioCheck(Check):
+    """Time metrics: median of per-step ratios, 5% post-merge / 10% pre-merge."""
+
+    name = "ratio"
+
+    def evaluate(self, spec, series, curves):
+        cand = [v for v in series if v and v > 0][1:]
+        base = [v for v in (curves.get(spec.name) or []) if v and v > 0][1:]
+        n = min(len(cand), len(base))
+        if n < 10:
+            return None
+        cand, base = cand[:n], base[:n]
+        ratio = _median([c / b for c, b in zip(cand, base)])
+        threshold = PRE_MERGE_THRESHOLD if PRE_MERGE else POST_MERGE_THRESHOLD
+        if abs(ratio - 1) < NOISE_BAND:
+            verdict, note = "pass", "within noise (+/-1%)"
+        elif ratio > 1 + threshold:
+            verdict, note = "fail", f"R > {1 + threshold:.2f}"
+        else:
+            verdict, note = "pass", f"R <= {1 + threshold:.2f}"
+        slope = _ols_slope(_smooth(cand))
+        outliers = _tukey_outliers(cand)
+        extra = (f"median ratio={ratio:.3f} ({note}); "
+                 f"slope={slope:+.4f}/step; outliers={outliers}")
+        return _ratio_result(spec, cand, base, ratio, verdict, extra,
+                             threshold=round(1 + threshold, 3),
+                             mode="pre-merge" if PRE_MERGE else "post-merge",
+                             slope=round(slope, 6), outliers=outliers, n=n)
+
+
+class WeightSyncCheck(Check):
+    """update_weights: median ratio <= 1.05 and p95 ratio <= 1.10."""
+
+    name = "weight"
+    median_limit = 0.05
+    p95_limit = 0.10
+    change_limit = 0.10
+
+    def evaluate(self, spec, series, curves):
+        cand = [v for v in series if v and v > 0][1:]
+        base = [v for v in (curves.get(spec.name) or []) if v and v > 0][1:]
+        n = min(len(cand), len(base))
+        if n < 10:
+            return None
+        cand, base = cand[:n], base[:n]
+        med_ratio = _median(cand) / _median(base)
+        p95_ratio = _p95(cand) / _p95(base)
+        change_point = None
+        history = []
+        for i, value in enumerate(cand):
+            if history and value / _median(history) > 1 + self.change_limit:
+                change_point = i
+                break
+            history.append(value)
+        if abs(med_ratio - 1) < NOISE_BAND:
+            verdict, note = "pass", "within noise (+/-1%)"
+        elif med_ratio > 1 + self.median_limit or p95_ratio > 1 + self.p95_limit:
+            verdict = "fail"
+            note = (f"median>{1 + self.median_limit:.2f} or "
+                    f"p95>{1 + self.p95_limit:.2f}")
+        else:
+            verdict, note = "pass", "within thresholds"
+        extra = (f"median ratio={med_ratio:.3f}, p95 ratio={p95_ratio:.3f} "
+                 f"({note}); change_point={change_point}")
+        return _ratio_result(spec, cand, base, med_ratio, verdict, extra,
+                             p95_ratio=round(p95_ratio, 4),
+                             change_point=change_point, n=n)
+
+
+class ThroughputMedianCheck(Check):
+    """Throughput: median(c)/median(b) >= 0.95, +/-1% is noise."""
+
+    name = "median_ratio"
+    floor = 0.95
+
+    def evaluate(self, spec, series, curves):
+        cand = [v for v in series if v and v > 0]
+        base = [v for v in (curves.get(spec.name) or []) if v and v > 0]
+        n = min(len(cand), len(base))
+        if n < 10:
+            return None
+        cand, base = cand[:n], base[:n]
+        ratio = _median(cand) / _median(base)
+        if abs(ratio - 1) < NOISE_BAND:
+            verdict, note = "pass", "within noise (+/-1%)"
+        elif ratio < self.floor:
+            verdict, note = "fail", f"R < {self.floor}"
+        else:
+            verdict, note = "pass", f"R >= {self.floor}"
+        slope = _ols_slope(_smooth(cand))
+        extra = (f"median ratio={ratio:.3f} ({note}); "
+                 f"slope={slope:+.4f}/step")
+        return _ratio_result(spec, cand, base, ratio, verdict, extra,
+                             slope=round(slope, 6), n=n)
+
+
+class AbsDiffGateCheck(Check):
+    """abs_diff: absolute gates mean <= 0.1 and max <= 0.03."""
+
+    name = "gate"
+    mean_limit = 0.1
+    max_limit = 0.03
+
+    def evaluate(self, spec, series, curves):
+        values = [v for v in series if v == v]
+        if len(values) < 10:
+            return None
+        mean_c = _mean(values)
+        max_c = max(values)
+        failed = max_c > self.max_limit or mean_c > self.mean_limit
+        verdict = "fail" if failed else "pass"
+        slope = _ols_slope(_smooth(values))
+        base_vals = [v for v in (curves.get(spec.name) or []) if v == v]
+        base_mean = _mean(base_vals) if base_vals else None
+        extra = (f"mean={mean_c:.5f} (<= {self.mean_limit}), "
+                 f"max={max_c:.5f} (<= {self.max_limit}); "
+                 f"slope={slope:+.6f}/step")
+        return CheckResult(
+            metric=spec.name,
+            actual=f"mean={mean_c:.5f} max={max_c:.5f}",
+            limit=f"mean<={self.mean_limit}, max<={self.max_limit}",
+            passed=verdict == "pass",
+            verdict=verdict,
+            detail={
+                "candidate": round(mean_c, 5),
+                "baseline": round(base_mean, 5) if base_mean is not None else None,
+                "ratio": round(mean_c / base_mean, 4) if base_mean else None,
+                "extra": extra,
+                "mean_c": round(mean_c, 6),
+                "max_c": round(max_c, 6),
+                "slope": round(slope, 6),
+                "n": len(values),
+            },
+        )
+
+
+class RewardIQMCheck(Check):
+    """reward: mean of the last K points, bootstrap CI vs baseline - 5%."""
+
+    name = "iqm"
+    delta_frac = 0.05
+    k_tail = 10
+    alpha = 0.05
+
+    def evaluate(self, spec, series, curves):
+        cand = [v for v in series if v == v]
+        base = [v for v in (curves.get("raw_reward") or []) if v == v]
+        if len(cand) < 10 or len(base) < 10:
+            return None
+        k = min(self.k_tail, len(cand), len(base))
+        window_c, window_b = cand[-k:], base[-k:]
+        final_c = _mean(window_c)
+        final_b = _mean(window_b)
+        ci_low, ci_high = _bootstrap_mean_ci(window_c, self.alpha)
+        delta = self.delta_frac * abs(final_b)
+        if ci_high < final_b - delta:
+            verdict, note = "fail", "CI upper < baseline - 5%"
+        else:
+            verdict, note = "pass", "not significant / not worse"
+        ratio = final_c / final_b if final_b else 0.0
+        slope = _ols_slope(_smooth(cand))
+        extra = (f"final={final_c:.4f} vs baseline={final_b:.4f} "
+                 f"CI [{ci_low:.4f}, {ci_high:.4f}] delta={delta:.4f} "
+                 f"slope={slope:+.5f}/step ({note})")
+        return CheckResult(
+            metric=spec.name,
+            actual=f"final={final_c:.4f}",
+            limit=f"CI upper >= baseline - {delta:.4f}",
+            passed=verdict == "pass",
+            verdict=verdict,
+            detail={
+                "candidate": round(final_c, 4),
+                "baseline": round(final_b, 4),
+                "ratio": round(ratio, 4),
+                "extra": extra,
+                "ci_lower": round(ci_low, 4),
+                "ci_upper": round(ci_high, 4),
+                "delta": round(delta, 4),
+                "slope": round(slope, 6),
+                "k": k,
+                "n": len(cand),
+            },
+        )
+
+
+CHECKS = {
+    "ratio": MedianRatioCheck(),
+    "weight": WeightSyncCheck(),
+    "median_ratio": ThroughputMedianCheck(),
+    "gate": AbsDiffGateCheck(),
+    "iqm": RewardIQMCheck(),
+}
