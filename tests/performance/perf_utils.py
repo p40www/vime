@@ -22,12 +22,14 @@ Environment knobs:
 
 import hashlib
 import json
+import math
 import os
 import shutil
 import subprocess
 import sys
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
+from statistics import NormalDist
 from typing import Iterable, Sequence
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -55,13 +57,13 @@ class MetricSpec:
 
 DEFAULT_METRICS: tuple[MetricSpec, ...] = (
     MetricSpec("step_time", r"perf/step_time':\s*([\d.]+)",
-               "step_time (s)"),
+               "step_time (s)", checks=("ratio",), tolerance=0.05),
     MetricSpec("rollout_time", r"perf/rollout_time':\s*([\d.]+)",
-               "rollout_time (s)"),
+               "rollout_time (s)", checks=()),
     MetricSpec("train_time", r"perf/train_time':\s*([\d.]+)",
-               "train_time (s)"),
+               "train_time (s)", checks=()),
     MetricSpec("update_weights_time", r"perf/update_weights_time':\s*([\d.]+)",
-               "update_weights (s)"),
+               "update_weights (s)", checks=()),
     MetricSpec("tokens_per_gpu_per_sec",
                r"perf/tokens_per_gpu_per_sec':\s*([\d.]+)",
                "rollout tokens / gpu / s", direction="higher"),
@@ -100,8 +102,13 @@ class CheckResult:
     actual: object
     limit: object
     passed: bool
+    verdict: str = ""  # "pass" / "fail" / "inconclusive"; derived when empty
     violations: list[int] = field(default_factory=list)
     skipped: bool = False
+    detail: dict = field(default_factory=dict)
+
+    def result_verdict(self) -> str:
+        return self.verdict or ("pass" if self.passed else "fail")
 
     def as_dict(self):
         return {
@@ -109,6 +116,8 @@ class CheckResult:
             "actual": self.actual,
             "limit": self.limit,
             "pass": self.passed,
+            "verdict": self.result_verdict(),
+            "detail": self.detail,
         }
 
 
@@ -192,15 +201,161 @@ class TrendCheck(Check):
         )
 
 
+def _norm_ppf(p: float) -> float:
+    return NormalDist().inv_cdf(p)
+
+
+def _log_batch_means(series, batch):
+    out = []
+    for i in range(0, len(series), batch):
+        chunk = [v for v in series[i:i + batch] if v and v > 0]
+        if chunk:
+            out.append(math.log(_mean(chunk)))
+    return out
+
+
+class TimeRatioCheck(Check):
+    """Total-time gate on the CI of the candidate/baseline ratio.
+
+    R = mean(candidate) / mean(baseline) in log space. Series are cut into
+    batches first (batch means), so step-to-step autocorrelation does not
+    shrink the standard error. With too few batches it falls back to Welch
+    on the log values.
+    """
+
+    name = "ratio"
+    threshold = 1.05
+    alpha = 0.05
+    power = 0.80
+    batch = 10
+    min_batches = 3
+
+    def evaluate(self, spec: MetricSpec, series: Sequence[float],
+                 baseline_curves: dict) -> CheckResult | None:
+        base = baseline_curves.get(spec.name)
+        cand = [v for v in series if v and v > 0]
+        bass = [v for v in (base or []) if v and v > 0]
+        if not cand or not bass:
+            return None
+
+        if len(cand) == len(bass):
+            # Paired by step: log differences cancel the shared within-run
+            # trend (responses shorten over time), then batch means handle
+            # the remaining autocorrelation.
+            diffs = [math.log(c) - math.log(b) for c, b in zip(cand, bass)]
+            db = [ _mean(diffs[i:i + self.batch])
+                   for i in range(0, len(diffs), self.batch) ]
+            if len(db) >= self.min_batches:
+                effect = _mean(db)
+                se = math.sqrt(_var(db) / len(db))
+                n_eff = len(db)
+                method = f"paired batch means (batch={self.batch})"
+            else:
+                effect = _mean(diffs)
+                se = math.sqrt(_var(diffs) / len(diffs))
+                n_eff = len(diffs)
+                method = "paired on logs"
+        else:
+            lc = _log_batch_means(cand, self.batch)
+            lb = _log_batch_means(bass, self.batch)
+            if len(lc) >= self.min_batches and len(lb) >= self.min_batches:
+                effect = _mean(lc) - _mean(lb)
+                se = math.sqrt(_var(lc) / len(lc) + _var(lb) / len(lb))
+                n_eff = len(lc) + len(lb)
+                method = f"batch means (batch={self.batch})"
+            else:
+                logc = [math.log(v) for v in cand]
+                logb = [math.log(v) for v in bass]
+                effect = _mean(logc) - _mean(logb)
+                se = math.sqrt(_var(logc) / len(logc) + _var(logb) / len(logb))
+                n_eff = len(cand) + len(bass)
+                method = "welch on logs"
+
+        ratio = math.exp(effect)
+        z = _norm_ppf(1 - self.alpha)
+        lo = math.exp(effect - z * se)
+        hi = math.exp(effect + z * se)
+        if hi <= self.threshold:
+            verdict = "pass"
+        elif ratio > self.threshold or lo > self.threshold:
+            verdict = "fail"
+        else:
+            verdict = "inconclusive"
+
+        sigma_log = se * math.sqrt(max(n_eff, 1))
+        z_beta = _norm_ppf(self.power)
+        n_required = int(math.ceil(
+            ((z + z_beta) * sigma_log / math.log(self.threshold)) ** 2
+        )) if sigma_log > 0 else 0
+
+        return CheckResult(
+            metric=spec.name,
+            actual=f"R={ratio:.3f} CI=[{lo:.3f}, {hi:.3f}] n={len(cand)}",
+            limit=f"CI_upper <= {self.threshold}",
+            passed=verdict == "pass",
+            verdict=verdict,
+            detail={
+                "R": round(ratio, 4),
+                "ci_lower": round(lo, 4),
+                "ci_upper": round(hi, 4),
+                "n": len(cand),
+                "n_required": n_required,
+                "method": method,
+            },
+        )
+
+
+def localize_time(series: dict, baseline_curves: dict,
+                  components=("rollout_time", "train_time", "update_weights_time"),
+                  threshold: float = 1.05, alpha: float = 0.05):
+    """Per-component ratios for localization, Holm-adjusted (diagnostics only)."""
+    check = TimeRatioCheck()
+    check.threshold = threshold
+    check.alpha = alpha
+    rows = []
+    for name in components:
+        spec = METRICS_BY_NAME.get(name)
+        if spec is None:
+            continue
+        result = check.evaluate(spec, series.get(name, []), baseline_curves)
+        if result is None:
+            continue
+        detail = result.detail
+        z = _norm_ppf(1 - alpha)
+        span = math.log(detail["ci_upper"]) - math.log(detail["ci_lower"]) \
+            if detail["ci_upper"] > detail["ci_lower"] else 0.0
+        se = span / (2 * z) if span > 0 else 0.0
+        if se <= 0:
+            p = 0.0 if detail["R"] > threshold else 1.0
+        else:
+            p = 1 - NormalDist().cdf((math.log(detail["R"]) - math.log(threshold)) / se)
+        result.detail["p"] = round(p, 4)
+        rows.append(result)
+
+    ordered = sorted(rows, key=lambda r: r.detail["p"])
+    m = len(ordered)
+    for rank, row in enumerate(ordered):
+        row.detail["holm"] = "reject" if row.detail["p"] <= alpha / (m - rank) else "retain"
+    return rows
+
+
 CHECKS: dict[str, Check] = {
     "band": BandCheck(),
     "absolute": AbsoluteCheck(),
     "trend": TrendCheck(),
+    "ratio": TimeRatioCheck(),
 }
 
 
 def _mean(values):
     return sum(values) / len(values) if values else 0.0
+
+
+def _var(values):
+    if len(values) < 2:
+        return 0.0
+    m = _mean(values)
+    return sum((v - m) ** 2 for v in values) / (len(values) - 1)
 
 
 def _rolling(values, n):
@@ -291,8 +446,11 @@ class QuadChart(ChartRenderer):
             return None
 
         curves = (baseline or {}).get("curves") or {}
-        judged = {r.metric: r.passed for r in results}
-        ok = all(judged.values()) if judged else None
+        judged = {r.metric: r.result_verdict() for r in results}
+        verdicts = list(judged.values())
+        overall = ("FAIL" if "fail" in verdicts else
+                   "INCONCLUSIVE" if "inconclusive" in verdicts else
+                   "PASS" if verdicts else "NOT CALIBRATED")
         rows = (len(self.panels) + 1) // 2
         # Narrow, taller canvas: the annotation panel caps the display width,
         # so fewer pixels per row keep the fonts readable after downscaling.
@@ -306,8 +464,7 @@ class QuadChart(ChartRenderer):
         })
         fig, axes = plt.subplots(rows, 2, figsize=(12, 4.2 * rows))
         fig.suptitle(
-            f"{case} performance guard - "
-            + ("PASS" if ok else "FAIL" if ok is False else "NOT CALIBRATED"),
+            f"{case} performance guard - {overall}",
             fontsize=17, fontweight="bold",
         )
 
@@ -321,15 +478,17 @@ class QuadChart(ChartRenderer):
                     label="this run")
 
             base_curve = curves.get(name)
-            if base_curve and "band" in spec.checks:
+            if base_curve:
                 n = min(len(values), len(base_curve))
-                ax.fill_between(
-                    range(n),
-                    [base_curve[i] * (1 - spec.tolerance) for i in range(n)],
-                    [base_curve[i] * (1 + spec.tolerance) for i in range(n)],
-                    color="gray", alpha=0.20, label="baseline band",
-                )
-                ax.plot(range(n), base_curve[:n], color="gray", lw=0.8, ls="--")
+                ax.plot(range(n), base_curve[:n], color="gray", lw=0.8, ls="--",
+                        label="baseline")
+                if "band" in spec.checks or name == "step_time":
+                    ax.fill_between(
+                        range(n),
+                        [base_curve[i] * (1 - spec.tolerance) for i in range(n)],
+                        [base_curve[i] * (1 + spec.tolerance) for i in range(n)],
+                        color="gray", alpha=0.20, label="baseline band",
+                    )
 
             if spec.absolute is not None:
                 lo, hi = min(values), max(values)
@@ -349,8 +508,8 @@ class QuadChart(ChartRenderer):
                     ax.plot(range(9, 9 + len(rolling)), rolling,
                             color="darkorange", lw=2, label="rolling mean (10)")
 
-            ax.set_title(f"{spec.label}  [{'PASS' if judged.get(name, True) else 'FAIL'}]",
-                         fontsize=11, fontweight="bold")
+            ax.set_title(f"{spec.label}  [{judged.get(name, 'n/a').upper()}]",
+                         fontsize=15, fontweight="bold")
             ax.set_xlabel("rollout_step")
             ax.grid(alpha=0.3)
             ax.legend(fontsize=8, loc="best")
@@ -370,13 +529,15 @@ class Reporter(ABC):
     """A place a judgement result is sent to."""
 
     @abstractmethod
-    def emit(self, case: str, results: list[CheckResult], path: str | None) -> None:
+    def emit(self, case: str, results: list[CheckResult], path: str | None,
+             localization: Sequence[CheckResult] = (),
+             overall: str | None = None) -> None:
         ...
 
 
 class ConsoleReporter(Reporter):
-    def emit(self, case, results, path):
-        print("\n" + markdown_table(case, results) + "\n")
+    def emit(self, case, results, path, localization=(), overall=None):
+        print("\n" + markdown_table(case, results, localization, overall) + "\n")
 
 
 class AnnotationReporter(Reporter):
@@ -395,13 +556,13 @@ class AnnotationReporter(Reporter):
     def _agent() -> str | None:
         return shutil.which("buildkite-agent") or shutil.which("buildkite-agent.exe")
 
-    def emit(self, case, results, path):
+    def emit(self, case, results, path, localization=(), overall=None):
         if os.environ.get("BUILDKITE") != "true":
             return
         agent = self._agent()
         if not agent:
             return
-        markdown = markdown_table(case, results)
+        markdown = markdown_table(case, results, localization, overall)
         for artifact in self.artifacts:
             if not os.path.exists(artifact):
                 continue
@@ -414,7 +575,11 @@ class AnnotationReporter(Reporter):
                 f'\n\n<a href="{url}"><img src="{url}" '
                 f'alt="{case} chart" width="100%"></a>'
             )
-        style = "success" if "**FAIL**" not in markdown else "error"
+        if overall is None:
+            verdicts = [r.result_verdict() for r in results]
+            overall = "fail" if "fail" in verdicts else (
+                "inconclusive" if "inconclusive" in verdicts else "pass")
+        style = {"fail": "error", "inconclusive": "warning"}.get(overall, "success")
         subprocess.run(
             [agent, "annotate", "--append",
              "--style", style, "--context", self.context],
@@ -423,14 +588,15 @@ class AnnotationReporter(Reporter):
 
 
 class JsonReporter(Reporter):
-    def emit(self, case, results, path):
+    def emit(self, case, results, path, localization=(), overall=None):
         if not path:
             return
         with open(path, "w") as f:
             json.dump({
                 "case": case,
                 "results": [r.as_dict() for r in results],
-                "pass": all(r.passed for r in results),
+                "localization": [r.as_dict() for r in localization],
+                "overall": overall,
             }, f, indent=2)
         print(f"[perf] metrics written to {path}")
 
@@ -444,16 +610,41 @@ def _display_metric(metric: str) -> str:
     return f"{label} (trend)" if trend else label
 
 
-def markdown_table(case, results: Iterable[CheckResult]) -> str:
+def markdown_table(case, results: Iterable[CheckResult],
+                   localization: Iterable[CheckResult] = (),
+                   overall: str | None = None) -> str:
+    results = list(results)
+    if overall is None:
+        verdicts = [r.result_verdict() for r in results]
+        overall = "fail" if "fail" in verdicts else (
+            "inconclusive" if "inconclusive" in verdicts else "pass")
     lines = [
         f"**Performance guard: `{case}`**",
         "",
-        "| metric | actual | limit | result |",
+        f"Overall: **{overall.upper()}**",
+        "",
+        "| metric | actual | limit | verdict |",
         "|---|---|---|---|",
     ]
     for row in results:
-        status = "PASS" if row.passed else "**FAIL**"
-        lines.append(f"| {_display_metric(row.metric)} | {row.actual} | {row.limit} | {status} |")
+        lines.append(
+            f"| {_display_metric(row.metric)} | {row.actual} | {row.limit} "
+            f"| {row.result_verdict().upper()} |"
+        )
+    localization = list(localization)
+    if localization:
+        lines += [
+            "",
+            "**Localization (step_time fail): component ratios, Holm-corrected**",
+            "",
+            "| component | R | p | Holm |",
+            "|---|---|---|---|",
+        ]
+        for row in localization:
+            lines.append(
+                f"| {_display_metric(row.metric)} | {row.detail.get('R')} "
+                f"| {row.detail.get('p')} | {row.detail.get('holm')} |"
+            )
     return "\n".join(lines)
 
 
@@ -488,7 +679,21 @@ class PerfGuard:
                 result = check.evaluate(spec, series.get(spec.name, []), curves)
                 if result is not None:
                     results.append(result)
+        self.last_results = results
+        self.localization = []
+        step = next((r for r in results if r.metric == "step_time"), None)
+        if step is not None and step.result_verdict() == "fail":
+            self.localization = localize_time(series, curves)
         return results
+
+    @property
+    def overall(self) -> str:
+        verdicts = [r.result_verdict() for r in getattr(self, "last_results", [])]
+        if "fail" in verdicts:
+            return "fail"
+        if "inconclusive" in verdicts:
+            return "inconclusive"
+        return "pass"
 
 
 # ---------------------------------------------------------------------------
@@ -567,12 +772,11 @@ def run_guarded_training(case, train_args, num_gpus, megatron_model_type,
               "with PERF_UPDATE_BASELINE=1 on a known-good build first")
 
     results = guard.evaluate(series, baseline)
+    guard.renderer.render(case, series, baseline, results, png_path)
     for reporter in guard.reporters:
         reporter.emit(case, results, json_path if isinstance(reporter, JsonReporter)
-                      else None)
-
-    guard.renderer.render(case, series, baseline, results, png_path)
+                      else None, guard.localization, guard.overall)
 
     if baseline is None:
         return 0
-    return 0 if all(r.passed for r in results) else 1
+    return 1 if guard.overall == "fail" else 0

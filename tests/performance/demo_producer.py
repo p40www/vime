@@ -99,27 +99,29 @@ def main():
     )
     series = pc.parse_metrics(log_path)
     results = guard.evaluate(series, baseline)
-    passed = all(r.passed for r in results)
+    overall = guard.overall
 
     print(f"[demo] mode={MODE} steps={STEPS} parsed={len(series['step_time'])}")
     guard.renderer.render("perf_demo", series, baseline, results, str(png_path))
     for reporter in guard.reporters:
         is_json = isinstance(reporter, pc.JsonReporter)
-        reporter.emit("perf_demo", results, str(json_path) if is_json else None)
+        reporter.emit("perf_demo", results, str(json_path) if is_json else None,
+                      guard.localization, overall)
 
     with open(json_path, "w") as f:
         json.dump({
             "case": "perf_demo",
             "mode": MODE,
             "steps": STEPS,
+            "overall": overall,
             "curves": {k: [round(v, 4) for v in vals] for k, vals in series.items()},
             "results": [r.as_dict() for r in results],
+            "localization": [r.as_dict() for r in guard.localization],
             "violations": {r.metric: r.violations for r in results if r.violations},
-            "pass": passed,
         }, f, indent=2)
 
-    print(f"[demo] overall: {'PASS' if passed else 'FAIL'}")
-    return 0 if passed else 1
+    print(f"[demo] overall: {overall.upper()}")
+    return 1 if overall == "fail" else 0
 
 
 if __name__ == "__main__":
