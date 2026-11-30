@@ -238,7 +238,6 @@ class TimeRatioCheck(Check):
     threshold = 1.05
     alpha = 0.05
     power = 0.80
-    batch = 10
     min_batches = 3
 
     def evaluate(self, spec: MetricSpec, series: Sequence[float],
@@ -252,28 +251,32 @@ class TimeRatioCheck(Check):
         if len(cand) == len(bass):
             # Paired by step: log differences cancel the shared within-run
             # trend (responses shorten over time), then batch means handle
-            # the remaining autocorrelation.
+            # the remaining autocorrelation. Batch size follows sqrt(n)
+            # (100 steps -> 10, 196 steps -> 14).
             diffs = [math.log(c) - math.log(b) for c, b in zip(cand, bass)]
-            db = [ _mean(diffs[i:i + self.batch])
-                   for i in range(0, len(diffs), self.batch) ]
+            batch = max(5, int(round(math.sqrt(len(diffs)))))
+            db = [ _mean(diffs[i:i + batch])
+                   for i in range(0, len(diffs), batch) ]
             if len(db) >= self.min_batches:
                 effect = _mean(db)
                 se = math.sqrt(_var(db) / len(db))
                 n_eff = len(db)
-                method = f"paired batch means (batch={self.batch})"
+                method = f"paired batch means (batch={batch})"
             else:
                 effect = _mean(diffs)
                 se = math.sqrt(_var(diffs) / len(diffs))
                 n_eff = len(diffs)
                 method = "paired on logs"
         else:
-            lc = _log_batch_means(cand, self.batch)
-            lb = _log_batch_means(bass, self.batch)
+            batch_c = max(5, int(round(math.sqrt(len(cand)))))
+            batch_b = max(5, int(round(math.sqrt(len(bass)))))
+            lc = _log_batch_means(cand, batch_c)
+            lb = _log_batch_means(bass, batch_b)
             if len(lc) >= self.min_batches and len(lb) >= self.min_batches:
                 effect = _mean(lc) - _mean(lb)
                 se = math.sqrt(_var(lc) / len(lc) + _var(lb) / len(lb))
                 n_eff = len(lc) + len(lb)
-                method = f"batch means (batch={self.batch})"
+                method = f"batch means (batch={batch_c}/{batch_b})"
             else:
                 logc = [math.log(v) for v in cand]
                 logb = [math.log(v) for v in bass]
