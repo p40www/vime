@@ -245,7 +245,7 @@ class TimeRatioCheck(Check):
         base = baseline_curves.get(spec.name)
         cand = [v for v in series if v and v > 0]
         bass = [v for v in (base or []) if v and v > 0]
-        if not cand or not bass:
+        if len(cand) < 10 or len(bass) < 10:
             return None
 
         if len(cand) == len(bass):
@@ -967,6 +967,8 @@ class PerfGuard:
     @property
     def overall(self) -> str:
         verdicts = [r.result_verdict() for r in getattr(self, "last_results", [])]
+        if not verdicts:
+            return "inconclusive"
         if "fail" in verdicts:
             return "fail"
         if "inconclusive" in verdicts:
