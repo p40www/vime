@@ -881,9 +881,9 @@ class QuadChart(ChartRenderer):
 
     groups = (
         ("time", ("step_time", "rollout_time", "train_time",
-                  "update_weights_time"), 2.9),
-        ("throughput", ("tokens_per_gpu_per_sec", "actor_train_tok_per_s"), 2.9),
-        ("quality", ("raw_reward", "abs_diff"), 2.9),
+                  "update_weights_time"), 4.2),
+        ("throughput", ("tokens_per_gpu_per_sec", "actor_train_tok_per_s"), 4.0),
+        ("quality", ("raw_reward", "abs_diff"), 4.0),
     )
 
     def render(self, case, series, baseline, results, out_path):
@@ -980,9 +980,6 @@ class QuadChart(ChartRenderer):
             ax.set_xlabel("rollout step", fontsize=9)
             ax.set_ylabel(UNITS.get(name, ""), fontsize=9)
             ax.grid(alpha=0.25, color="gray", lw=0.5)
-            # Fewer y ticks -> wider spacing between the horizontal grid lines.
-            from matplotlib.ticker import MaxNLocator
-            ax.yaxis.set_major_locator(MaxNLocator(nbins=4))
             ax.spines["top"].set_visible(False)
             ax.spines["right"].set_visible(False)
             ax.legend(fontsize=8, loc="upper right", framealpha=0.9)
