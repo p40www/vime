@@ -98,16 +98,39 @@ def run_simulated_case(case: str) -> int:
     png_path = out_dir / f"perf_{case}.png"
     json_path = out_dir / f"perf_{case}.json"
 
-    scale = 1.20 if mode == "FAIL" else 1.00
-    baseline_metrics = _generate(case, seed=1, steps=steps, scale=1.00)
-    run_metrics = _generate(case, seed=7, steps=steps, scale=scale)
-    _write_log(run_metrics, log_path)
+    base_log = os.environ.get("PERF_BASELINE_LOG")
+    new_log = os.environ.get("PERF_NEW_LOG")
+    if not (base_log and new_log):
+        # Fallback: PERF_LOG_DIR/<stem>-old.log and -new.log
+        log_dir = os.environ.get("PERF_LOG_DIR")
+        stems = {"qwen3_4B": "qwen3-4B",
+                 "qwen3_30B_A3B": "qwen3-30B",
+                 "qwen3_5_35B_A3B": "qwen3-35B"}
+        stem = stems.get(case)
+        if log_dir and stem:
+            base_log = os.path.join(log_dir, f"{stem}-old.log")
+            new_log = os.path.join(log_dir, f"{stem}-new.log")
+    use_real = bool(base_log and new_log and os.path.exists(base_log)
+                    and os.path.exists(new_log))
+    source = "real" if use_real else "simulated"
+    print(f"[sim] source={source} case={case}", flush=True)
 
-    baseline = {
-        "case": case,
-        "curves": {k: [round(v, 4) for v in vals]
-                   for k, vals in baseline_metrics.items()},
-    }
+    if use_real:
+        baseline = {"case": case, "source": "real",
+                    "curves": pc.parse_metrics(base_log)}
+        print(f"[sim] real baseline={base_log}", flush=True)
+        print(f"[sim] real candidate={new_log}", flush=True)
+    else:
+        scale = 1.20 if mode == "FAIL" else 1.00
+        baseline_metrics = _generate(case, seed=1, steps=steps, scale=1.00)
+        run_metrics = _generate(case, seed=7, steps=steps, scale=scale)
+        _write_log(run_metrics, log_path)
+        baseline = {
+            "case": case,
+            "source": "simulated",
+            "curves": {k: [round(v, 4) for v in vals]
+                       for k, vals in baseline_metrics.items()},
+        }
 
     guard = pc.PerfGuard(
         reporters=(
@@ -118,7 +141,7 @@ def run_simulated_case(case: str) -> int:
         renderer=pc.QuadChart(),
     )
     print("[sim] parsing log", flush=True)
-    series = pc.parse_metrics(log_path)
+    series = pc.parse_metrics(new_log if use_real else log_path)
     print("[sim] judging", flush=True)
     results = guard.evaluate(series, baseline)
     overall = guard.overall
@@ -140,7 +163,7 @@ def run_simulated_case(case: str) -> int:
             "case": case,
             "mode": mode,
             "steps": steps,
-            "simulated": True,
+            "source": source,
             "overall": overall,
             "curves": {k: [round(v, 4) for v in vals] for k, vals in series.items()},
             "results": [r.as_dict() for r in results],
