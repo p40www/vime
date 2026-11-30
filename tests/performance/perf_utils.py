@@ -1055,9 +1055,10 @@ class AnnotationReporter(Reporter):
                  scope: str | None = None):
         self.context = context
         self.artifacts = tuple(artifacts)
-        # "both" posts the panel at build scope (build page overview) and job
-        # scope (the step page). Images are uploaded once and reused by both.
-        self.scope = scope or os.environ.get("PERF_ANNOTATION_SCOPE", "both")
+        # "job" posts one panel per step: it shows on the step page and in the
+        # build's Annotations tab (labelled by job), so there is no duplicate.
+        # "build" keeps it only on the build page; "both" posts two copies.
+        self.scope = scope or os.environ.get("PERF_ANNOTATION_SCOPE", "job")
 
     @staticmethod
     def _agent() -> str | None:
