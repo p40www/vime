@@ -296,8 +296,11 @@ class TimeRatioCheck(Check):
 
         ratio = math.exp(effect)
         z = _norm_ppf(1 - self.alpha)
-        lo = math.exp(effect - z * se)
-        hi = math.exp(effect + z * se)
+        df = (len(db) - 1) if method.startswith("paired batch") else \
+             (len(diffs) - 1) if "paired" in method else max(n_eff - 1, 1)
+        tq = _t_ppf(1 - self.alpha, df) if df >= 3 else z
+        lo = math.exp(effect - tq * se)
+        hi = math.exp(effect + tq * se)
         if hi <= self.threshold:
             verdict = "pass"
         elif ratio > self.threshold or lo > self.threshold:
