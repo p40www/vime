@@ -972,6 +972,8 @@ class QuadChart(ChartRenderer):
             ax.set_xlabel("rollout step", fontsize=9)
             ax.set_ylabel(UNITS.get(name, ""), fontsize=9)
             ax.grid(alpha=0.25, color="gray", lw=0.5)
+            ax.spines["top"].set_visible(False)
+            ax.spines["right"].set_visible(False)
             ax.legend(fontsize=8, loc="upper right", framealpha=0.9)
 
         fig.tight_layout(rect=(0, 0, 1, 0.985), h_pad=1.5)
