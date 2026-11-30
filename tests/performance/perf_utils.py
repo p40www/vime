@@ -930,12 +930,20 @@ class QuadChart(ChartRenderer):
                 continue
 
             base_curve = curves.get(name)
+            plotted = list(values)
             if base_curve:
                 n = min(len(values), len(base_curve))
                 ax.plot(range(n), base_curve[:n], color="#4c78a8", lw=1.4,
                         label="baseline")
+                plotted.extend(base_curve[:n])
             ax.plot(range(len(values)), values, color="#c0392b", lw=1.4,
                     ls="--", label="new")
+            # Explicit headroom so peaks are never glued to the frame.
+            lo, hi = min(plotted), max(plotted)
+            span = hi - lo
+            if span <= 0:
+                span = abs(hi) * 0.1 or 1.0
+            ax.set_ylim(lo - 0.06 * span, hi + 0.12 * span)
 
             if spec.absolute is not None:
                 lo, hi = min(values), max(values)
