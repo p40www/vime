@@ -57,6 +57,8 @@ class MetricSpec:
     tolerance: float = 0.15
     absolute: float | None = None
     panel: bool = True
+    # Trendless metrics get a wider y range so the noise reads as a wavy line.
+    flat: bool = False
 
 
 DEFAULT_METRICS: tuple[MetricSpec, ...] = (
@@ -67,16 +69,19 @@ DEFAULT_METRICS: tuple[MetricSpec, ...] = (
     MetricSpec("train_time", r"perf/train_time':\s*([\d.]+)",
                "train_time (s)", checks=("ratio",), tolerance=0.05),
     MetricSpec("update_weights_time", r"perf/update_weights_time':\s*([\d.]+)",
-               "update_weights (s)", checks=("ratio",), tolerance=0.05),
+               "update_weights (s)", checks=("ratio",), tolerance=0.05,
+               flat=True),
     MetricSpec("tokens_per_gpu_per_sec",
                r"perf/tokens_per_gpu_per_sec':\s*([\d.]+)",
-               "rollout tokens / gpu / s", checks=("tput",), direction="higher"),
+               "rollout tokens / gpu / s", checks=("tput",), direction="higher",
+               flat=True),
     MetricSpec("actor_train_tok_per_s",
                r"perf/actor_train_tok_per_s':\s*([\d.]+)",
-               "train tokens / s", checks=("tput",), direction="higher"),
+               "train tokens / s", checks=("tput",), direction="higher",
+               flat=True),
     MetricSpec("abs_diff", r"train_rollout_logprob_abs_diff':\s*([\d.]+)",
                "train_rollout_logprob_abs_diff",
-               checks=("ucb",), absolute=0.1),
+               checks=("ucb",), absolute=0.1, flat=True),
     MetricSpec("raw_reward", r"rollout/raw_reward':\s*([\d.]+)",
                "raw_reward", checks=("reward",), direction="higher"),
     # Series used only by the reward joint constraints and the chart.
@@ -962,7 +967,14 @@ class QuadChart(ChartRenderer):
             span = hi - lo
             if span <= 0:
                 span = abs(hi) * 0.1 or 1.0
-            ax.set_ylim(lo - 0.06 * span, hi + 0.12 * span)
+            if spec.flat:
+                # Trendless metric: widen the window so the noise looks like a
+                # gentle wavy line instead of filling the panel.
+                center = _mean(plotted)
+                half = max(5.0 * math.sqrt(_var(plotted)), span * 0.5, 1e-9)
+                ax.set_ylim(center - half, center + half)
+            else:
+                ax.set_ylim(lo - 0.06 * span, hi + 0.12 * span)
 
             if spec.absolute is not None:
                 lo, hi = min(values), max(values)
