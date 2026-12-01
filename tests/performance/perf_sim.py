@@ -57,66 +57,98 @@ def _generate(case, seed, steps, scale=1.0):
 
 
 def _iter_log_lines(metrics):
-    """Yield the vime per-step log lines that the parser expects."""
+    """Yield log lines shaped exactly like a real vime 4B run."""
     steps = len(metrics["step_time"])
     for i in range(steps):
-        ts = f"2026-11-19 03:{i // 60:02d}:{i % 60:02d}"
+        ts = f"2026-11-04 06:{(i // 60) % 60:02d}:{(i * 7) % 60:02d}"
+        req_e2e = 74.3 + (i % 5) * 0.4
+        decode = 27.3 - (i % 4) * 0.05
+        resp = metrics["response_len"][i]
+        raw_reward = metrics["raw_reward"][i]
+        abs_diff = metrics["abs_diff"][i]
+        rollout_time = metrics["rollout_time"][i]
+        tokens = metrics["tokens_per_gpu_per_sec"][i]
+        train_time = metrics["train_time"][i]
+        step_time = metrics["step_time"][i]
+        wait = step_time - train_time
+        update_weights = metrics["update_weights_time"][i]
+        train_tok = metrics["actor_train_tok_per_s"][i]
+
         yield (
-            f"(MegatronTrainRayActor pid=221775) [{ts}] memory_utils.py:79 - "
-            f"[Rank 0] Memory-Usage after update_weights: {{'total_GB': 61.28, "
-            f"'free_GB': {36.77 + (i % 7) * 0.13:.2f}, 'used_GB': 24.51}}\n"
+            "\x1b[36m(MegatronTrainRayActor pid=1091410)\x1b[0m "
+            f"[{ts}] memory_utils.py:79 - [Rank 0] Memory-Usage after "
+            "{'total_GB': 61.28, 'free_GB': 36.77, 'used_GB': 24.51}\n"
         )
         yield (
-            f"(VLLMEngine pid=49976) INFO: 10.0.1.87:33282 - "
-            f"\"POST /update_weights HTTP/1.1\" 200 OK\n"
+            "\x1b[36m(RolloutManager pid=1091156)\x1b[0m "
+            f"[{ts}] rollout_metrics.py:280 - perf {i}: "
+            "{'rollout/response_len/mean': " + repr(resp) + ", "
+            "'rollout/response_len/median': " + repr(float(round(resp))) + ", "
+            "'rollout/response_len/max': " + repr(int(resp * 1.01)) + ", "
+            "'rollout/response_len/min': " + repr(int(resp * 0.64)) + ", "
+            "'rollout/zero_std/count_0': 27, 'rollout/zero_std/count_1': 1, "
+            "'rollout/prefix_cache_hit_rate': " + repr(0.606 + (i % 3) * 0.002) + ", "
+            "'rollout/avg_cached_tokens_per_sample': 94.5, "
+            "'rollout/repetition_frac': 0.0, "
+            "'rollout/truncated_ratio': " + repr(0.949 + (i % 4) * 0.001) + ", "
+            "'perf/rollout_time': " + repr(rollout_time) + ", "
+            "'perf/tokens_per_gpu_per_sec': " + repr(tokens) + ", "
+            "'perf/longest_sample_tokens_per_sec': 20.030998922764784, "
+            "'perf/effective_tokens_per_gpu_per_sec': " + repr(tokens) + ", "
+            "'perf/longest_effective_sample_tokens_per_sec': 20.030998922764784, "
+            "'perf/request/e2e_latency/mean': " + repr(req_e2e) + ", "
+            "'perf/request/e2e_latency/median': " + repr(req_e2e + 0.8) + ", "
+            "'perf/request/e2e_latency/max': " + repr(req_e2e + 1.2) + ", "
+            "'perf/request/e2e_latency/min': 43.37927690683864, "
+            "'perf/request/queue_time/mean': 0.004050846621794335, "
+            "'perf/request/queue_time/median': 9.3259965069592e-05, "
+            "'perf/request/queue_time/max': 0.11207985784858465, "
+            "'perf/request/queue_time/min': 1.0650139302015305e-05, "
+            "'perf/decode/throughput/mean': " + repr(decode) + ", "
+            "'perf/decode/throughput/median': " + repr(decode - 0.1) + ", "
+            "'perf/decode/throughput/max': " + repr(decode + 2.7) + ", "
+            "'perf/decode/throughput/min': " + repr(decode - 0.2) + "}\n"
         )
         yield (
-            f"(RolloutManager pid=2) [{ts}] rollout_metrics.py:120 - rollout {i}: "
-            f"generated {128} samples, avg_len={1500 + (i % 11) * 3}, "
-            f"max_len={4096 + (i % 5) * 8}\n"
+            "\x1b[36m(ServingCluster pid=48131)\x1b[0m "
+            f"[{ts}] health_monitor.py:67 - RolloutHealthMonitor check ok\n"
         )
         yield (
-            f"\x1b[32m(ServingCluster pid=48131) [{ts}] health_monitor.py:67 - "
-            f"RolloutHealthMonitor check ok\x1b[0m\n"
+            "\x1b[36m(MegatronTrainRayActor pid=1091410)\x1b[0m "
+            f"[{ts}] train_metric_utils.py:135 - rollout {i}: "
+            "{'rollout/response_lengths': " + repr(resp) + ", "
+            "'rollout/rewards': 0.0, "
+            "'rollout/truncated': " + repr(0.949 + (i % 4) * 0.001) + ", "
+            "'rollout/rollout_log_probs': -0.32056835293769836, "
+            "'rollout/raw_reward': " + repr(raw_reward) + ", "
+            "'rollout/total_lengths': " + repr(resp + 155.84375) + ", "
+            "'rollout/partition': 127.5, 'rollout/kl': 0.0, "
+            "'rollout/advantages': 9.313225746154785e-10, "
+            "'rollout/returns': 9.313225746154785e-10}\n"
         )
         yield (
-            f"(MegatronTrainRayActor pid=221775) [{ts}] timer.py:29 - "
-            f"Timer actor_train start\n"
+            "\x1b[36m(MegatronTrainRayActor pid=1091410)\x1b[0m "
+            f"[{ts}] model.py:979 - step {i}: "
+            "{'train/loss': 0.0, 'train/pg_loss': 0.0, "
+            "'train/entropy_loss': 0.32084107398986816, "
+            "'train/pg_clipfrac': 0.0, 'train/ppo_kl': 0.0, "
+            "'train/train_rollout_logprob_abs_diff': " + repr(abs_diff) + ", "
+            "'train/grad_norm': 0.09382936358451843}\n"
         )
         yield (
-            f"(RolloutManager pid=2) [{ts}] scheduler.py:1903 - running: "
-            f"{96 - (i % 13)} reqs, waiting: {4 + (i % 9)}, kv_cache: "
-            f"{0.61 + (i % 5) * 0.01:.2f}\n"
+            "\x1b[36m(MegatronTrainRayActor pid=1091410)\x1b[0m "
+            f"[{ts}] train_metric_utils.py:404 - perf {i}: "
+            "{'perf/update_weights_time': " + repr(update_weights) + ", "
+            "'perf/data_preprocess_time': 0.6646068096160889, "
+            "'perf/train_wait_time': " + repr(wait) + ", "
+            "'perf/actor_train_time': " + repr(train_time - 0.6646068096160889) + ", "
+            "'perf/train_time': " + repr(train_time) + ", "
+            "'perf/actor_train_tflops': 16.925508048566957, "
+            "'perf/actor_train_tok_per_s': " + repr(train_tok) + ", "
+            "'perf/step_time': " + repr(step_time) + ", "
+            "'perf/wait_time_ratio': " + repr(wait / step_time if step_time else 0.0) + "}\n"
         )
-        yield (
-            f"(MegatronTrainRayActor pid=1) [t] train_metric_utils.py:135 - "
-            f"rollout {i}: {{'rollout/raw_reward': {metrics['raw_reward'][i]:.6f}, "
-            f"'response_len/mean': {metrics['response_len'][i]:.3f}, "
-            f"'rollout/entropy': {metrics['entropy'][i]:.6f}, "
-            f"'rollout/truncated': 0.9}}\n"
-        )
-        yield (
-            f"(MegatronTrainRayActor pid=1) [t] model.py:979 - step {i}: "
-            f"{{'train/train_rollout_logprob_abs_diff': {metrics['abs_diff'][i]:.6f}, "
-            f"'train/kl_loss': {metrics['kl'][i]:.6f}, "
-            f"'train/grad_norm': 0.09}}\n"
-        )
-        yield (
-            f"(MegatronTrainRayActor pid=1) [t] train_metric_utils.py:404 - "
-            f"perf {i}: {{'perf/train_time': {metrics['train_time'][i]:.3f}, "
-            f"'perf/update_weights_time': {metrics['update_weights_time'][i]:.3f}, "
-            f"'perf/actor_train_tok_per_s': {metrics['actor_train_tok_per_s'][i]:.3f}, "
-            f"'perf/step_time': {metrics['step_time'][i]:.3f}}}\n"
-        )
-        yield (
-            f"(RolloutManager pid=2) [t] rollout_metrics.py:280 - perf {i}: "
-            f"{{'perf/rollout_time': {metrics['rollout_time'][i]:.3f}, "
-            f"'perf/tokens_per_gpu_per_sec': {metrics['tokens_per_gpu_per_sec'][i]:.3f}}}\n"
-        )
-        yield (
-            f"(MegatronTrainRayActor pid=221775) [{ts}] timer.py:36 - "
-            f"Timer actor_train end (elapsed: {metrics['train_time'][i]:.1f}s)\n"
-        )
+
 
 def _write_log(metrics, path):
     """Write the log line by line so large logs stream to disk."""
