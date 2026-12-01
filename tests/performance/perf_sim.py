@@ -57,10 +57,42 @@ def _generate(case, seed, steps, scale=1.0):
 
 
 def _write_log(metrics, path):
-    """Mimic the vime per-step log lines that the parser expects."""
+    """Mimic the vime per-step log lines that the parser expects.
+
+    Written line by line (buffering=1) so a large log is streamed to disk the
+    way a real training process produces it, instead of one huge burst.
+    """
     steps = len(metrics["step_time"])
-    with open(path, "w") as f:
+    with open(path, "w", buffering=1) as f:
         for i in range(steps):
+            ts = f"2026-11-19 03:{i // 60:02d}:{i % 60:02d}"
+            f.write(
+                f"(MegatronTrainRayActor pid=221775) [{ts}] memory_utils.py:79 - "
+                f"[Rank 0] Memory-Usage after update_weights: {{'total_GB': 61.28, "
+                f"'free_GB': {36.77 + (i % 7) * 0.13:.2f}, 'used_GB': 24.51}}\n"
+            )
+            f.write(
+                f"(VLLMEngine pid=49976) INFO: 10.0.1.87:33282 - "
+                f"\"POST /update_weights HTTP/1.1\" 200 OK\n"
+            )
+            f.write(
+                f"(RolloutManager pid=2) [{ts}] rollout_metrics.py:120 - rollout {i}: "
+                f"generated {128} samples, avg_len={1500 + (i % 11) * 3}, "
+                f"max_len={4096 + (i % 5) * 8}\n"
+            )
+            f.write(
+                f"\x1b[32m(ServingCluster pid=48131) [{ts}] health_monitor.py:67 - "
+                f"RolloutHealthMonitor check ok\x1b[0m\n"
+            )
+            f.write(
+                f"(MegatronTrainRayActor pid=221775) [{ts}] timer.py:29 - "
+                f"Timer actor_train start\n"
+            )
+            f.write(
+                f"(RolloutManager pid=2) [{ts}] scheduler.py:1903 - running: "
+                f"{96 - (i % 13)} reqs, waiting: {4 + (i % 9)}, kv_cache: "
+                f"{0.61 + (i % 5) * 0.01:.2f}\n"
+            )
             f.write(
                 f"(MegatronTrainRayActor pid=1) [t] train_metric_utils.py:135 - "
                 f"rollout {i}: {{'rollout/raw_reward': {metrics['raw_reward'][i]:.6f}, "
@@ -85,6 +117,10 @@ def _write_log(metrics, path):
                 f"(RolloutManager pid=2) [t] rollout_metrics.py:280 - perf {i}: "
                 f"{{'perf/rollout_time': {metrics['rollout_time'][i]:.3f}, "
                 f"'perf/tokens_per_gpu_per_sec': {metrics['tokens_per_gpu_per_sec'][i]:.3f}}}\n"
+            )
+            f.write(
+                f"(MegatronTrainRayActor pid=221775) [{ts}] timer.py:36 - "
+                f"Timer actor_train end (elapsed: {metrics['train_time'][i]:.1f}s)\n"
             )
 
 
