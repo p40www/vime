@@ -136,7 +136,6 @@ def run_simulated_case(case: str) -> int:
         reporters=(
             pc.ConsoleReporter(),
             pc.AnnotationReporter(context=f"perf-{case}-{mode.lower()}"),
-            pc.JsonReporter(),
         ),
         renderer=pc.QuadChart(),
     )
@@ -152,12 +151,6 @@ def run_simulated_case(case: str) -> int:
                                    str(png_path)) or []
     if os.environ.get("DEMO_NO_ARTIFACT"):
         charts = []
-    print("[sim] reporting", flush=True)
-    for reporter in guard.reporters:
-        is_json = isinstance(reporter, pc.JsonReporter)
-        reporter.emit(case, results, str(json_path) if is_json else None,
-                      guard.localization, overall, charts)
-
     with open(json_path, "w") as f:
         json.dump({
             "case": case,
@@ -170,6 +163,14 @@ def run_simulated_case(case: str) -> int:
             "localization": [r.as_dict() for r in guard.localization],
             "violations": {r.metric: r.violations for r in results if r.violations},
         }, f, indent=2)
+    print(f"[perf] metrics written to {json_path}")
+
+    files = list(charts) + [str(json_path)]
+    if log_path.exists():
+        files.append(str(log_path))
+    print("[sim] reporting", flush=True)
+    for reporter in guard.reporters:
+        reporter.emit(case, results, None, guard.localization, overall, files)
 
     print(f"[sim] overall: {overall.upper()}")
     return 1 if overall == "fail" else 0

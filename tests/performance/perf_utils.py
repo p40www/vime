@@ -440,18 +440,25 @@ class AnnotationReporter(Reporter):
         if not agent:
             return
         markdown = markdown_table(case, results, localization, overall)
+        links = []
         for artifact in (artifacts or self.artifacts):
             if not os.path.exists(artifact):
                 continue
             _run_agent([agent, "artifact", "upload", artifact])
             rel = os.path.relpath(artifact).replace("\\", "/")
             url = f"artifact://{rel}"
-            # width="100%" lets the chart follow the annotation panel width;
-            # the link opens the full-size artifact.
-            markdown += (
-                f'\n\n<a href="{url}"><img src="{url}" '
-                f'alt="{os.path.basename(artifact)}" width="100%"></a>'
-            )
+            name = os.path.basename(artifact)
+            if name.lower().endswith((".png", ".jpg", ".jpeg", ".svg")):
+                # width="100%" follows the panel width; the wrapper opens the
+                # full-size image.
+                markdown += (
+                    f'\n\n<a href="{url}"><img src="{url}" '
+                    f'alt="{name}" width="100%"></a>'
+                )
+            else:
+                links.append(f"- [{name}]({url})")
+        if links:
+            markdown += "\n\n**Files**\n\n" + "\n".join(links)
         if overall is None:
             verdicts = [r.result_verdict() for r in results]
             overall = "fail" if "fail" in verdicts else (
@@ -652,8 +659,8 @@ def run_guarded_training(case, train_args, num_gpus, megatron_model_type,
 
     guard = guard or PerfGuard(reporters=(
         ConsoleReporter(),
-        AnnotationReporter(),
         JsonReporter(),
+        AnnotationReporter(),
     ))
 
     env = {
@@ -701,9 +708,12 @@ def run_guarded_training(case, train_args, num_gpus, megatron_model_type,
 
     results = guard.evaluate(series, baseline)
     charts = guard.renderer.render(case, series, baseline, results, png_path) or []
+    files = list(charts) + [json_path]
+    if os.path.exists(log_path):
+        files.append(log_path)
     for reporter in guard.reporters:
         reporter.emit(case, results, json_path if isinstance(reporter, JsonReporter)
-                      else None, guard.localization, guard.overall, charts)
+                      else None, guard.localization, guard.overall, files)
 
     if baseline is None:
         return 0
