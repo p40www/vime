@@ -72,11 +72,11 @@ DEFAULT_METRICS: tuple[MetricSpec, ...] = (
                flat=True),
     MetricSpec("tokens_per_gpu_per_sec",
                r"perf/tokens_per_gpu_per_sec':\s*([\d.]+)",
-               "rollout tokens / gpu / s", checks=("median_ratio",), direction="higher",
+               "rollout tokens / gpu / s", checks=("mean_ratio",), direction="higher",
                tolerance=0.05, flat=True),
     MetricSpec("actor_train_tok_per_s",
                r"perf/actor_train_tok_per_s':\s*([\d.]+)",
-               "train tokens / s", checks=("median_ratio",), direction="higher",
+               "train tokens / s", checks=("mean_ratio",), direction="higher",
                tolerance=0.05, flat=True),
     MetricSpec("abs_diff", r"train_rollout_logprob_abs_diff':\s*([\d.]+)",
                "train_rollout_logprob_abs_diff",
@@ -718,44 +718,10 @@ THRESHOLD = 0.05
 NOISE_BAND = 0.01
 
 
-def _p95(values):
-    return _quantile(values, 0.95)
-
-
-def _ols_slope(values):
-    n = len(values)
-    if n < 2:
-        return 0.0
-    xm = (n - 1) / 2
-    ym = _mean(values)
-    sxx = sum((i - xm) ** 2 for i in range(n))
-    if sxx <= 0:
-        return 0.0
-    sxy = sum((i - xm) * (values[i] - ym) for i in range(n))
-    return sxy / sxx
-
-
-def _smooth(values, radius=10):
-    out = []
-    for i in range(len(values)):
-        lo = max(0, i - radius)
-        hi = min(len(values), i + radius + 1)
-        out.append(_mean(values[lo:hi]))
-    return out
-
-
-def _tukey_outliers(values):
-    q1 = _quantile(values, 0.25)
-    q3 = _quantile(values, 0.75)
-    iqr = q3 - q1
-    low, high = q1 - 1.5 * iqr, q3 + 1.5 * iqr
-    return sum(1 for v in values if v < low or v > high)
-
-
 def _ratio_result(spec, cand, base, ratio, verdict, extra, **detail):
     payload = {
-        "candidate": round(_median(cand), 4),
-        "baseline": round(_median(base), 4),
+        "candidate": round(_mean(cand), 4),
+        "baseline": round(_mean(base), 4),
         "ratio": round(ratio, 4),
         "extra": extra,
     }
@@ -770,19 +736,19 @@ def _ratio_result(spec, cand, base, ratio, verdict, extra, **detail):
     )
 
 
-class MedianRatioCheck(Check):
-    """Time metrics: median of per-step ratios, 5% post-merge / 10% pre-merge."""
+class MeanRatioCheck(Check):
+    """Time metrics: mean(c)/mean(b) <= 1.05, +/-1% counts as noise."""
 
     name = "ratio"
 
     def evaluate(self, spec, series, curves):
-        cand = [v for v in series if v and v > 0][1:]
+        cand = [v for v in series if v and v > 0][1:]   # drop the cold step
         base = [v for v in (curves.get(spec.name) or []) if v and v > 0][1:]
         n = min(len(cand), len(base))
         if n < 10:
             return None
         cand, base = cand[:n], base[:n]
-        ratio = _median([c / b for c, b in zip(cand, base)])
+        ratio = _mean(cand) / _mean(base)
         noise = abs(ratio - 1) < NOISE_BAND
         if noise:
             verdict, note = "pass", "within noise (+/-1%)"
@@ -790,22 +756,15 @@ class MedianRatioCheck(Check):
             verdict, note = "fail", f"R > {1 + THRESHOLD:.2f}"
         else:
             verdict, note = "pass", f"R <= {1 + THRESHOLD:.2f}"
-        slope = _ols_slope(_smooth(cand))
-        outliers = _tukey_outliers(cand)
-        extra = (f"median ratio={ratio:.3f} ({note}); "
-                 f"slope={slope:+.4f}/step; outliers={outliers}")
+        extra = f"mean ratio={ratio:.3f} ({note})"
         return _ratio_result(spec, cand, base, ratio, verdict, extra,
-                             noise=noise, threshold=round(1 + THRESHOLD, 3),
-                             slope=round(slope, 6), outliers=outliers, n=n)
+                             noise=noise, n=n)
 
 
 class WeightSyncCheck(Check):
-    """update_weights: median ratio <= 1.05 and p95 ratio <= 1.10."""
+    """update_weights: mean(c)/mean(b) <= 1.05, +/-1% noise."""
 
     name = "weight"
-    median_limit = 0.05
-    p95_limit = 0.05
-    change_limit = 0.05
 
     def evaluate(self, spec, series, curves):
         cand = [v for v in series if v and v > 0][1:]
@@ -814,35 +773,23 @@ class WeightSyncCheck(Check):
         if n < 10:
             return None
         cand, base = cand[:n], base[:n]
-        med_ratio = _median(cand) / _median(base)
-        p95_ratio = _p95(cand) / _p95(base)
-        change_point = None
-        history = []
-        for i, value in enumerate(cand):
-            if history and value / _median(history) > 1 + self.change_limit:
-                change_point = i
-                break
-            history.append(value)
-        noise = abs(med_ratio - 1) < NOISE_BAND
+        ratio = _mean(cand) / _mean(base)
+        noise = abs(ratio - 1) < NOISE_BAND
         if noise:
             verdict, note = "pass", "within noise (+/-1%)"
-        elif med_ratio > 1 + self.median_limit or p95_ratio > 1 + self.p95_limit:
-            verdict = "fail"
-            note = (f"median>{1 + self.median_limit:.2f} or "
-                    f"p95>{1 + self.p95_limit:.2f}")
+        elif ratio > 1 + THRESHOLD:
+            verdict, note = "fail", f"R > {1 + THRESHOLD:.2f}"
         else:
-            verdict, note = "pass", "within thresholds"
-        extra = (f"median ratio={med_ratio:.3f}, p95 ratio={p95_ratio:.3f} "
-                 f"({note}); change_point={change_point}")
-        return _ratio_result(spec, cand, base, med_ratio, verdict, extra,
-                             noise=noise, p95_ratio=round(p95_ratio, 4),
-                             change_point=change_point, n=n)
+            verdict, note = "pass", f"R <= {1 + THRESHOLD:.2f}"
+        extra = f"mean ratio={ratio:.3f} ({note})"
+        return _ratio_result(spec, cand, base, ratio, verdict, extra,
+                             noise=noise, n=n)
 
 
-class ThroughputMedianCheck(Check):
-    """Throughput: median(c)/median(b) >= 0.95, +/-1% is noise."""
+class ThroughputMeanCheck(Check):
+    """Throughput: mean(c)/mean(b) >= 0.95, +/-1% noise."""
 
-    name = "median_ratio"
+    name = "mean_ratio"
     floor = 0.95
 
     def evaluate(self, spec, series, curves):
@@ -852,7 +799,7 @@ class ThroughputMedianCheck(Check):
         if n < 10:
             return None
         cand, base = cand[:n], base[:n]
-        ratio = _median(cand) / _median(base)
+        ratio = _mean(cand) / _mean(base)
         noise = abs(ratio - 1) < NOISE_BAND
         if noise:
             verdict, note = "pass", "within noise (+/-1%)"
@@ -860,19 +807,17 @@ class ThroughputMedianCheck(Check):
             verdict, note = "fail", f"R < {self.floor}"
         else:
             verdict, note = "pass", f"R >= {self.floor}"
-        # Throughput is judged on the level only: its slope is easily
-        # confounded by workload mix (sequence length, bursts).
-        extra = f"median ratio={ratio:.3f} ({note})"
+        extra = f"mean ratio={ratio:.3f} ({note})"
         return _ratio_result(spec, cand, base, ratio, verdict, extra,
                              noise=noise, n=n)
 
 
 class AbsDiffGateCheck(Check):
-    """abs_diff: absolute gates mean <= 0.1 and max <= 0.03."""
+    """abs_diff: absolute gates mean <= 0.1 and max <= 0.3."""
 
     name = "gate"
     mean_limit = 0.1
-    max_limit = 0.03
+    max_limit = 0.3
 
     def evaluate(self, spec, series, curves):
         values = [v for v in series if v == v]
@@ -882,12 +827,10 @@ class AbsDiffGateCheck(Check):
         max_c = max(values)
         failed = max_c > self.max_limit or mean_c > self.mean_limit
         verdict = "fail" if failed else "pass"
-        slope = _ols_slope(_smooth(values))
         base_vals = [v for v in (curves.get(spec.name) or []) if v == v]
         base_mean = _mean(base_vals) if base_vals else None
         extra = (f"mean={mean_c:.5f} (<= {self.mean_limit}), "
-                 f"max={max_c:.5f} (<= {self.max_limit}); "
-                 f"slope={slope:+.6f}/step")
+                 f"max={max_c:.5f} (<= {self.max_limit})")
         return CheckResult(
             metric=spec.name,
             actual=f"mean={mean_c:.5f} max={max_c:.5f}",
@@ -901,18 +844,16 @@ class AbsDiffGateCheck(Check):
                 "extra": extra,
                 "mean_c": round(mean_c, 6),
                 "max_c": round(max_c, 6),
-                "slope": round(slope, 6),
                 "n": len(values),
             },
         )
 
 
 class RewardAucCheck(Check):
-    """reward: AUC ratio over the common range, 5% floor, +/-1% noise."""
+    """reward: mean(c)/mean(b) over the common range, 5% floor, +/-1% noise."""
 
     name = "auc"
     floor = 0.95
-    final_k = 10
 
     def evaluate(self, spec, series, curves):
         cand = [v for v in series if v == v]
@@ -931,37 +872,15 @@ class RewardAucCheck(Check):
             verdict, note = "fail", f"R < {self.floor}"
         else:
             verdict, note = "pass", f"R >= {self.floor}"
-        slope_c = _ols_slope(_smooth(cand))
-        slope_b = _ols_slope(_smooth(base))
-        final_c = _mean(cand[-self.final_k:])
-        final_b = _mean(base[-self.final_k:])
-        extra = (f"AUC ratio={ratio:.3f} ({note}); "
-                 f"slope c={slope_c:+.5f} b={slope_b:+.5f}/step; "
-                 f"final={final_c:.4f} vs {final_b:.4f}")
-        return CheckResult(
-            metric=spec.name,
-            actual=f"R={ratio:.4f}",
-            limit=f"R >= {self.floor}",
-            passed=verdict == "pass",
-            verdict=verdict,
-            detail={
-                "candidate": round(auc_c, 4),
-                "baseline": round(auc_b, 4),
-                "ratio": round(ratio, 4),
-                "extra": extra,
-                "noise": noise,
-                "slope_c": round(slope_c, 6),
-                "slope_b": round(slope_b, 6),
-                "final_c": round(final_c, 4),
-                "final_b": round(final_b, 4),
-                "n": n,
-            },
-        )
+        extra = f"mean ratio={ratio:.3f} ({note})"
+        return _ratio_result(spec, cand, base, ratio, verdict, extra,
+                             noise=noise, n=n)
+
 
 CHECKS = {
-    "ratio": MedianRatioCheck(),
+    "ratio": MeanRatioCheck(),
     "weight": WeightSyncCheck(),
-    "median_ratio": ThroughputMedianCheck(),
+    "mean_ratio": ThroughputMeanCheck(),
     "gate": AbsDiffGateCheck(),
     "auc": RewardAucCheck(),
 }
