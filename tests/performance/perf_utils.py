@@ -439,9 +439,22 @@ class AnnotationReporter(Reporter):
         agent = self._agent()
         if not agent:
             return
-        # Artifacts are published by the step's artifact_paths; the annotation
-        # only carries the result table.
+        # Artifacts are published by the step's artifact_paths. The annotation
+        # embeds the chart images via artifact:// links, which Buildkite
+        # resolves when the annotation is viewed.
         markdown = markdown_table(case, results, localization, overall)
+        for artifact in (artifacts or self.artifacts):
+            if not os.path.exists(artifact):
+                continue
+            name = os.path.basename(artifact)
+            if not name.lower().endswith((".png", ".jpg", ".jpeg", ".svg")):
+                continue
+            rel = os.path.relpath(artifact).replace("\\", "/")
+            url = f"artifact://{rel}"
+            markdown += (
+                f'\n\n<a href="{url}"><img src="{url}" '
+                f'alt="{name}" width="100%"></a>'
+            )
         if overall is None:
             verdicts = [r.result_verdict() for r in results]
             overall = "fail" if "fail" in verdicts else (
