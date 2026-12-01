@@ -439,26 +439,9 @@ class AnnotationReporter(Reporter):
         agent = self._agent()
         if not agent:
             return
+        # Artifacts are published by the step's artifact_paths; the annotation
+        # only carries the result table.
         markdown = markdown_table(case, results, localization, overall)
-        links = []
-        for artifact in (artifacts or self.artifacts):
-            if not os.path.exists(artifact):
-                continue
-            _run_agent([agent, "artifact", "upload", artifact])
-            rel = os.path.relpath(artifact).replace("\\", "/")
-            url = f"artifact://{rel}"
-            name = os.path.basename(artifact)
-            if name.lower().endswith((".png", ".jpg", ".jpeg", ".svg")):
-                # width="100%" follows the panel width; the wrapper opens the
-                # full-size image.
-                markdown += (
-                    f'\n\n<a href="{url}"><img src="{url}" '
-                    f'alt="{name}" width="100%"></a>'
-                )
-            else:
-                links.append(f"- [{name}]({url})")
-        if links:
-            markdown += "\n\n**Files**\n\n" + "\n".join(links)
         if overall is None:
             verdicts = [r.result_verdict() for r in results]
             overall = "fail" if "fail" in verdicts else (
