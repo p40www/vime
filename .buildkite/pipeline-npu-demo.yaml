@@ -38,8 +38,8 @@ steps:
         agents:
           queue: local-demo
 
-      - label: ":scroll: emit simulated training log (qwen3_4B)"
-        key: perf-demo-emit-log
+      - label: ":scroll: stream training log and judge it (qwen3_4B)"
+        key: perf-demo-stream-judge
         depends_on: perf-demo-env
         env:
           BUILDKITE_SKIP_CHECKOUT: "true"
@@ -47,18 +47,7 @@ steps:
           DEMO_MODE: PASS
           DEMO_STEPS: "100"
           PERF_OUT_DIR: perf_output/logdemo
-        command: python tests/performance/demo_emit_log.py
-        agents:
-          queue: local-demo
-
-      - label: ":mag: judge from the emitted log (qwen3_4B)"
-        key: perf-demo-judge-log
-        depends_on: perf-demo-emit-log
-        env:
-          BUILDKITE_SKIP_CHECKOUT: "true"
-          DEMO_CASE: qwen3_4B
-          PERF_OUT_DIR: perf_output/logdemo
-        command: python tests/performance/demo_judge.py
+        command: python tests/performance/demo_stream_judge.py
         artifact_paths:
           - perf_output/logdemo/console/*.png
           - perf_output/logdemo/console/*.json
