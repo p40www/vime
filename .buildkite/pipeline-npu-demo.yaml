@@ -62,12 +62,13 @@ steps:
           BUILDKITE_SKIP_CHECKOUT: "true"
           PERF_SIM: "1"
           PERF_OUT_DIR: perf_output/qwen3_4B
+          PERF_BASELINE_DIR: perf_output/baseline
+          PERF_UPDATE_BASELINE: "1"
           PERF_BASELINE_LOG: D:/Projects/WORK/VLLM/logs/perf_real/qwen3-4B-old.log
           PERF_NEW_LOG: D:/Projects/WORK/VLLM/logs/perf_real/qwen3-4B-new.log
         command: python tests/performance/test_qwen3_4B.py
         artifact_paths:
-          - perf_output/qwen3_4B/*.png
-          - perf_output/qwen3_4B/*.json
+          - perf_output/baseline/*.baseline.json
         agents:
           queue: local-demo
 

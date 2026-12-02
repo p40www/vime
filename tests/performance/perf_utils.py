@@ -44,6 +44,7 @@ _CHECK_CONTEXT: dict = {}
 # Metrics
 # ---------------------------------------------------------------------------
 
+
 @dataclass(frozen=True)
 class MetricSpec:
     """One per-step metric plus the rules used to judge it."""
@@ -61,36 +62,58 @@ class MetricSpec:
 
 
 DEFAULT_METRICS: tuple[MetricSpec, ...] = (
-    MetricSpec("step_time", r"perf/step_time':\s*([\d.]+)",
-               "step_time (s)", checks=("ratio",), tolerance=0.05),
-    MetricSpec("rollout_time", r"perf/rollout_time':\s*([\d.]+)",
-               "rollout_time (s)", checks=("ratio",), tolerance=0.05),
-    MetricSpec("train_time", r"perf/train_time':\s*([\d.]+)",
-               "train_time (s)", checks=("ratio",), tolerance=0.05),
-    MetricSpec("update_weights_time", r"perf/update_weights_time':\s*([\d.]+)",
-               "update_weights (s)", checks=("weight",), tolerance=0.05,
-               flat=True),
-    MetricSpec("tokens_per_gpu_per_sec",
-               r"perf/tokens_per_gpu_per_sec':\s*([\d.]+)",
-               "rollout tokens / gpu / s", checks=("mean_ratio",), direction="higher",
-               tolerance=0.05, flat=True),
-    MetricSpec("actor_train_tok_per_s",
-               r"perf/actor_train_tok_per_s':\s*([\d.]+)",
-               "train tokens / s", checks=("mean_ratio",), direction="higher",
-               tolerance=0.05, flat=True),
-    MetricSpec("abs_diff", r"train_rollout_logprob_abs_diff':\s*([\d.]+)",
-               "train_rollout_logprob_abs_diff",
-               checks=("gate",), absolute=0.1, tolerance=0.10, flat=True),
-    MetricSpec("raw_reward", r"rollout/raw_reward':\s*([\d.]+)",
-               "raw_reward", checks=("auc",), direction="higher",
-               tolerance=0.05),
+    MetricSpec("step_time", r"perf/step_time':\s*([\d.]+)", "step_time (s)", checks=("ratio",), tolerance=0.05),
+    MetricSpec(
+        "rollout_time", r"perf/rollout_time':\s*([\d.]+)", "rollout_time (s)", checks=("ratio",), tolerance=0.05
+    ),
+    MetricSpec("train_time", r"perf/train_time':\s*([\d.]+)", "train_time (s)", checks=("ratio",), tolerance=0.05),
+    MetricSpec(
+        "update_weights_time",
+        r"perf/update_weights_time':\s*([\d.]+)",
+        "update_weights (s)",
+        checks=("weight",),
+        tolerance=0.05,
+        flat=True,
+    ),
+    MetricSpec(
+        "tokens_per_gpu_per_sec",
+        r"perf/tokens_per_gpu_per_sec':\s*([\d.]+)",
+        "rollout tokens / gpu / s",
+        checks=("mean_ratio",),
+        direction="higher",
+        tolerance=0.05,
+        flat=True,
+    ),
+    MetricSpec(
+        "actor_train_tok_per_s",
+        r"perf/actor_train_tok_per_s':\s*([\d.]+)",
+        "train tokens / s",
+        checks=("mean_ratio",),
+        direction="higher",
+        tolerance=0.05,
+        flat=True,
+    ),
+    MetricSpec(
+        "abs_diff",
+        r"train_rollout_logprob_abs_diff':\s*([\d.]+)",
+        "train_rollout_logprob_abs_diff",
+        checks=("gate",),
+        absolute=0.1,
+        tolerance=0.10,
+        flat=True,
+    ),
+    MetricSpec(
+        "raw_reward",
+        r"rollout/raw_reward':\s*([\d.]+)",
+        "raw_reward",
+        checks=("auc",),
+        direction="higher",
+        tolerance=0.05,
+    ),
     # Series used only by the reward joint constraints and the chart.
-    MetricSpec("response_len", r"response_len/mean':\s*([\d.]+)",
-               "response_len (mean)", checks=()),
-    MetricSpec("kl", r"train/kl_loss':\s*([-\d.eE+]+)",
-               "kl_loss", checks=(), panel=False),
-    MetricSpec("entropy", r"rollout/entropy':\s*([-\d.eE+]+)",
-               "entropy", checks=(), panel=False),
+    MetricSpec("response_len", r"response_len/mean':\s*([\d.]+)", "response_len (mean)", checks=()),
+    MetricSpec("kl", r"train/kl_loss':\s*([-\d.eE+]+)", "kl_loss", checks=(), panel=False),
+    MetricSpec("entropy", r"rollout/entropy':\s*([-\d.eE+]+)", "entropy", checks=(), panel=False),
 )
 
 METRICS_BY_NAME = {spec.name: spec for spec in DEFAULT_METRICS}
@@ -102,15 +125,13 @@ def parse_metrics(log_path, specs: Sequence[MetricSpec] = DEFAULT_METRICS):
 
     text = open(log_path, encoding="utf-8", errors="ignore").read()
     text = re.sub(ANSI_RE, "", text)
-    return {
-        spec.name: [float(m) for m in re.findall(spec.pattern, text)]
-        for spec in specs
-    }
+    return {spec.name: [float(m) for m in re.findall(spec.pattern, text)] for spec in specs}
 
 
 # ---------------------------------------------------------------------------
 # Judgement
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class CheckResult:
@@ -143,9 +164,7 @@ class Check(ABC):
     name: str = ""
 
     @abstractmethod
-    def evaluate(self, spec: MetricSpec, series: Sequence[float],
-                 baseline_curves: dict) -> CheckResult | None:
-        ...
+    def evaluate(self, spec: MetricSpec, series: Sequence[float], baseline_curves: dict) -> CheckResult | None: ...
 
 
 def _mean(values):
@@ -175,35 +194,37 @@ def _median(values: Sequence[float]) -> float:
 
 
 class BaselineStore:
-    """Baselines live next to the test scripts as <case>.baseline.json."""
+    """Baseline from PERF_BASELINE_DIR, falling back to the test directory."""
 
-    def __init__(self, directory: str = HERE):
-        self.directory = directory
+    def __init__(self, directory: str = None):
+        self.directory = directory or os.environ.get("PERF_BASELINE_DIR") or HERE
 
     def path(self, case: str) -> str:
         return os.path.join(self.directory, f"{case}.baseline.json")
 
     def load(self, case: str):
-        path = self.path(case)
-        if not os.path.exists(path):
-            return None
-        with open(path) as f:
-            return json.load(f)
+        for directory in (self.directory, HERE):
+            path = os.path.join(directory, f"{case}.baseline.json")
+            if not os.path.exists(path):
+                continue
+            with open(path) as f:
+                data = json.load(f)
+            print(f"[perf] baseline loaded from {path}")
+            return data
+        return None
 
-    def save(self, case: str, metrics: dict, train_args: str,
-             merge: bool = False) -> str:
+    def save(self, case: str, metrics: dict, train_args: str, merge: bool = False) -> str:
         import datetime
 
         path = self.path(case)
         if merge and os.path.exists(path):
             with open(path) as f:
-                previous = (json.load(f).get("curves") or {})
+                previous = json.load(f).get("curves") or {}
             merged = {}
             for key, vals in metrics.items():
                 prev_vals = previous.get(key) or []
                 n = min(len(prev_vals), len(vals))
-                merged[key] = [round(_median([prev_vals[i], vals[i]]), 4)
-                               for i in range(n)]
+                merged[key] = [round(_median([prev_vals[i], vals[i]]), 4) for i in range(n)]
                 merged[key] += [round(v, 4) for v in vals[n:]]
             metrics = merged
 
@@ -212,17 +233,43 @@ class BaselineStore:
             "updated_at": datetime.date.today().isoformat(),
             "commit": os.environ.get("BUILDKITE_COMMIT", "")[:8],
             "config_hash": config_fingerprint(train_args),
-            "curves": {k: [round(v, 4) for v in vals]
-                       for k, vals in metrics.items()},
+            "curves": {k: [round(v, 4) for v in vals] for k, vals in metrics.items()},
         }
         path = self.path(case)
+        os.makedirs(self.directory, exist_ok=True)
         with open(path, "w") as f:
             json.dump(payload, f, indent=2)
             f.write("\n")
         print(f"[perf] baseline written to {path}")
-        print("[perf] review the diff and commit it together with the change "
-              "that requires re-calibration")
         return path
+
+
+def prepare_baseline_from_artifact():
+    """Download the baseline artifact of PERF_BASELINE_BUILD, if requested."""
+    build = os.environ.get("PERF_BASELINE_BUILD")
+    if not build or os.environ.get("PERF_UPDATE_BASELINE") == "1":
+        return
+    if os.environ.get("PERF_BASELINE_DIR"):
+        return
+    import tempfile
+
+    dest = os.path.join(tempfile.gettempdir(), f"perf_baseline_build_{build}")
+    query = "perf_output/baseline/*.baseline.json"
+    cmd = ["buildkite-agent", "artifact", "download", query, dest, "--build", build]
+    print(f"[perf] baseline build={build}, downloading {query}", flush=True)
+    try:
+        subprocess.run(cmd, check=True)
+    except Exception as exc:
+        print(f"[perf] baseline download failed: {exc}", flush=True)
+        return
+    for directory in (os.path.join(dest, "perf_output", "baseline"), dest):
+        if not os.path.isdir(directory):
+            continue
+        if any(n.endswith(".baseline.json") for n in os.listdir(directory)):
+            os.environ["PERF_BASELINE_DIR"] = directory
+            print(f"[perf] baseline artifact saved to {directory}", flush=True)
+            return
+    print(f"[perf] no *.baseline.json in the artifact of build {build}")
 
 
 def config_fingerprint(train_args: str) -> str:
@@ -248,21 +295,19 @@ UNITS = {
     "abs_diff": "logprob diff",
 }
 
+
 class ChartRenderer(ABC):
     """Renders the per-step curves; returns the produced image paths."""
 
     @abstractmethod
-    def render(self, case: str, series: dict, baseline, results,
-               out_path: str) -> list[str]:
-        ...
+    def render(self, case: str, series: dict, baseline, results, out_path: str) -> list[str]: ...
 
 
 class QuadChart(ChartRenderer):
     """Three charts so each one stays readable in the annotation panel."""
 
     groups = (
-        ("time", ("step_time", "rollout_time", "train_time",
-                  "update_weights_time"), 4.2),
+        ("time", ("step_time", "rollout_time", "train_time", "update_weights_time"), 4.2),
         ("throughput", ("tokens_per_gpu_per_sec", "actor_train_tok_per_s"), 4.0),
         ("quality", ("raw_reward", "abs_diff"), 4.0),
     )
@@ -272,8 +317,7 @@ class QuadChart(ChartRenderer):
         paths = []
         for label, panels, row_height in self.groups:
             path = f"{stem}_{label}.png"
-            self._render_group(label, panels, row_height, case, series,
-                               baseline, results, path)
+            self._render_group(label, panels, row_height, case, series, baseline, results, path)
             paths.append(path)
 
         # Optional per-metric images (PERF_CHART_ARTIFACTS=all). By default
@@ -283,14 +327,13 @@ class QuadChart(ChartRenderer):
             for _, panels, _ in self.groups:
                 for name in panels:
                     single = f"{stem}_{name}.png"
-                    self._render_group(name, (name,), 3.0, case, series,
-                                       baseline, results, single)
+                    self._render_group(name, (name,), 3.0, case, series, baseline, results, single)
         return paths
 
-    def _render_group(self, label, panels, row_height, case, series,
-                      baseline, results, out_path):
+    def _render_group(self, label, panels, row_height, case, series, baseline, results, out_path):
         try:
             import matplotlib
+
             matplotlib.use("Agg")
             import matplotlib.pyplot as plt
         except ImportError:
@@ -300,23 +343,25 @@ class QuadChart(ChartRenderer):
         curves = (baseline or {}).get("curves") or {}
         judged = {r.metric: r.result_verdict() for r in results}
         verdicts = list(judged.values())
-        overall = ("FAIL" if "fail" in verdicts else
-                   "INCONCLUSIVE" if "inconclusive" in verdicts else
-                   "PASS" if verdicts else "NOT CALIBRATED")
+        overall = (
+            "FAIL"
+            if "fail" in verdicts
+            else "INCONCLUSIVE" if "inconclusive" in verdicts else "PASS" if verdicts else "NOT CALIBRATED"
+        )
         rows = len(panels)
-        plt.rcParams.update({
-            "font.size": 10,
-            "axes.titlesize": 11,
-            "axes.labelsize": 9,
-            "xtick.labelsize": 9,
-            "ytick.labelsize": 9,
-            "legend.fontsize": 8,
-        })
-        fig, axes = plt.subplots(rows, 1, figsize=(12, row_height * rows),
-                                 squeeze=False)
+        plt.rcParams.update(
+            {
+                "font.size": 10,
+                "axes.titlesize": 11,
+                "axes.labelsize": 9,
+                "xtick.labelsize": 9,
+                "ytick.labelsize": 9,
+                "legend.fontsize": 8,
+            }
+        )
+        fig, axes = plt.subplots(rows, 1, figsize=(12, row_height * rows), squeeze=False)
         axes = axes.ravel()
-        fig.suptitle(f"{case} {label} - {overall}",
-                     fontsize=13, fontweight="bold")
+        fig.suptitle(f"{case} {label} - {overall}", fontsize=13, fontweight="bold")
 
         for ax, name in zip(axes, panels):
             spec = METRICS_BY_NAME.get(name)
@@ -324,8 +369,16 @@ class QuadChart(ChartRenderer):
             if not spec or not values:
                 # Keep the slot so a missing metric does not silently shrink
                 # the chart into a "swallowed" panel.
-                ax.text(0.5, 0.5, f"no data: {name}", transform=ax.transAxes,
-                        ha="center", va="center", fontsize=12, color="gray")
+                ax.text(
+                    0.5,
+                    0.5,
+                    f"no data: {name}",
+                    transform=ax.transAxes,
+                    ha="center",
+                    va="center",
+                    fontsize=12,
+                    color="gray",
+                )
                 ax.set_title(name, fontsize=13, fontweight="bold")
                 ax.set_xticks([])
                 ax.set_yticks([])
@@ -335,11 +388,9 @@ class QuadChart(ChartRenderer):
             plotted = list(values)
             if base_curve:
                 n = min(len(values), len(base_curve))
-                ax.plot(range(n), base_curve[:n], color="#4c78a8", lw=1.1,
-                        label="baseline")
+                ax.plot(range(n), base_curve[:n], color="#4c78a8", lw=1.1, label="baseline")
                 plotted.extend(base_curve[:n])
-            ax.plot(range(len(values)), values, color="#c0392b", lw=1.1,
-                    ls="--", label="new")
+            ax.plot(range(len(values)), values, color="#c0392b", lw=1.1, ls="--", label="new")
 
             lo, hi = min(plotted), max(plotted)
             span = hi - lo
@@ -360,15 +411,22 @@ class QuadChart(ChartRenderer):
                 lo, hi = min(values), max(values)
                 span = max(hi - lo, 1e-12)
                 if spec.absolute <= hi + 3 * span:
-                    ax.axhline(spec.absolute, color="crimson", ls="--", lw=1,
-                               label=f"limit {spec.absolute}")
+                    ax.axhline(spec.absolute, color="crimson", ls="--", lw=1, label=f"limit {spec.absolute}")
                 else:
-                    ax.text(0.99, 0.02, f"limit {spec.absolute} (off-scale)",
-                            transform=ax.transAxes, ha="right", va="bottom",
-                            fontsize=8, color="crimson")
+                    ax.text(
+                        0.99,
+                        0.02,
+                        f"limit {spec.absolute} (off-scale)",
+                        transform=ax.transAxes,
+                        ha="right",
+                        va="bottom",
+                        fontsize=8,
+                        color="crimson",
+                    )
 
-            ax.set_title(f"{spec.label}  [{judged.get(name, 'n/a').upper()}]",
-                         loc="left", fontsize=11, fontweight="bold")
+            ax.set_title(
+                f"{spec.label}  [{judged.get(name, 'n/a').upper()}]", loc="left", fontsize=11, fontweight="bold"
+            )
             ax.set_xlabel("rollout step", fontsize=9)
             ax.set_ylabel(UNITS.get(name, ""), fontsize=9)
             ax.grid(alpha=0.25, color="gray", lw=0.5)
@@ -382,32 +440,37 @@ class QuadChart(ChartRenderer):
         print(f"[perf] chart written to {out_path}")
         return out_path
 
+
 # ---------------------------------------------------------------------------
 # Reporters
 # ---------------------------------------------------------------------------
 
+
 def _run_agent(args, input=None, timeout=120):
     """Run buildkite-agent without letting it block the job forever."""
     try:
-        subprocess.run(args, input=input, text=True, check=False,
-                       timeout=timeout)
+        subprocess.run(args, input=input, text=True, check=False, timeout=timeout)
     except (subprocess.TimeoutExpired, OSError) as exc:
         print(f"[perf] {args[1]} failed: {exc}")
+
 
 class Reporter(ABC):
     """A place a judgement result is sent to."""
 
     @abstractmethod
-    def emit(self, case: str, results: list[CheckResult], path: str | None,
-             localization: Sequence[CheckResult] = (),
-             overall: str | None = None,
-             artifacts: Sequence[str] = ()) -> None:
-        ...
+    def emit(
+        self,
+        case: str,
+        results: list[CheckResult],
+        path: str | None,
+        localization: Sequence[CheckResult] = (),
+        overall: str | None = None,
+        artifacts: Sequence[str] = (),
+    ) -> None: ...
 
 
 class ConsoleReporter(Reporter):
-    def emit(self, case, results, path, localization=(), overall=None,
-             artifacts=()):
+    def emit(self, case, results, path, localization=(), overall=None, artifacts=()):
         print("\n" + markdown_table(case, results, localization, overall) + "\n")
 
 
@@ -418,9 +481,7 @@ class AnnotationReporter(Reporter):
     links resolve as soon as the annotation renders.
     """
 
-    def __init__(self, context: str = "performance-guard",
-                 artifacts: Sequence[str] = (),
-                 scope: str | None = None):
+    def __init__(self, context: str = "performance-guard", artifacts: Sequence[str] = (), scope: str | None = None):
         self.context = context
         self.artifacts = tuple(artifacts)
         # "job" posts one panel per step: it shows on the step page and in the
@@ -432,8 +493,7 @@ class AnnotationReporter(Reporter):
     def _agent() -> str | None:
         return shutil.which("buildkite-agent") or shutil.which("buildkite-agent.exe")
 
-    def emit(self, case, results, path, localization=(), overall=None,
-             artifacts=()):
+    def emit(self, case, results, path, localization=(), overall=None, artifacts=()):
         if os.environ.get("BUILDKITE") != "true":
             return
         agent = self._agent()
@@ -443,7 +503,7 @@ class AnnotationReporter(Reporter):
         # embeds the chart images via artifact:// links, which Buildkite
         # resolves when the annotation is viewed.
         markdown = markdown_table(case, results, localization, overall)
-        for artifact in (artifacts or self.artifacts):
+        for artifact in artifacts or self.artifacts:
             if not os.path.exists(artifact):
                 continue
             name = os.path.basename(artifact)
@@ -451,36 +511,34 @@ class AnnotationReporter(Reporter):
                 continue
             rel = os.path.relpath(artifact).replace("\\", "/")
             url = f"artifact://{rel}"
-            markdown += (
-                f'\n\n<a href="{url}"><img src="{url}" '
-                f'alt="{name}" width="100%"></a>'
-            )
+            markdown += f'\n\n<a href="{url}"><img src="{url}" ' f'alt="{name}" width="100%"></a>'
         if overall is None:
             verdicts = [r.result_verdict() for r in results]
-            overall = "fail" if "fail" in verdicts else (
-                "inconclusive" if "inconclusive" in verdicts else "pass")
+            overall = "fail" if "fail" in verdicts else ("inconclusive" if "inconclusive" in verdicts else "pass")
         style = {"fail": "error", "inconclusive": "warning"}.get(overall, "success")
-        scopes = (["build", "job"] if self.scope == "both" else [self.scope])
+        scopes = ["build", "job"] if self.scope == "both" else [self.scope]
         for scope in scopes:
             _run_agent(
-                [agent, "annotate", "--append", "--scope", scope,
-                 "--style", style, "--context", self.context],
+                [agent, "annotate", "--append", "--scope", scope, "--style", style, "--context", self.context],
                 input=markdown,
             )
 
 
 class JsonReporter(Reporter):
-    def emit(self, case, results, path, localization=(), overall=None,
-             artifacts=()):
+    def emit(self, case, results, path, localization=(), overall=None, artifacts=()):
         if not path:
             return
         with open(path, "w") as f:
-            json.dump({
-                "case": case,
-                "results": [r.as_dict() for r in results],
-                "localization": [r.as_dict() for r in localization],
-                "overall": overall,
-            }, f, indent=2)
+            json.dump(
+                {
+                    "case": case,
+                    "results": [r.as_dict() for r in results],
+                    "localization": [r.as_dict() for r in localization],
+                    "overall": overall,
+                },
+                f,
+                indent=2,
+            )
         print(f"[perf] metrics written to {path}")
 
 
@@ -506,14 +564,13 @@ def _fmt(value) -> str:
     return f"{value:.4f}"
 
 
-def markdown_table(case, results: Iterable[CheckResult],
-                   localization: Iterable[CheckResult] = (),
-                   overall: str | None = None) -> str:
+def markdown_table(
+    case, results: Iterable[CheckResult], localization: Iterable[CheckResult] = (), overall: str | None = None
+) -> str:
     results = list(results)
     if overall is None:
         verdicts = [r.result_verdict() for r in results]
-        overall = "fail" if "fail" in verdicts else (
-            "inconclusive" if "inconclusive" in verdicts else "pass")
+        overall = "fail" if "fail" in verdicts else ("inconclusive" if "inconclusive" in verdicts else "pass")
     lines = [
         f"**Performance guard: `{case}`**",
         "",
@@ -535,18 +592,14 @@ def markdown_table(case, results: Iterable[CheckResult],
                 base_name = row.metric[:-6] if row.metric.endswith("_trend") else row.metric
                 spec = METRICS_BY_NAME.get(base_name)
                 direction = spec.direction if spec else "lower"
-                improved = (direction == "lower" and pct < 0) or \
-                           (direction == "higher" and pct > 0)
+                improved = (direction == "lower" and pct < 0) or (direction == "higher" and pct > 0)
                 css = "bg-green" if improved else "bg-red"
-                delta = (f'<span class="{css} white px1">'
-                         f'{pct:+.1f}%</span>')
+                delta = f'<span class="{css} white px1">' f"{pct:+.1f}%</span>"
         else:
             delta = "—"
         raw_verdict = row.result_verdict().upper()
         label = raw_verdict
-        css = {"PASS": "bg-green white",
-               "FAIL": "bg-red white",
-               "INCONCLUSIVE": "bg-yellow black"}.get(raw_verdict)
+        css = {"PASS": "bg-green white", "FAIL": "bg-red white", "INCONCLUSIVE": "bg-yellow black"}.get(raw_verdict)
         verdict = f'<span class="{css} px1">{label}</span>' if css else label
         lines.append(
             f"| {_display_metric(row.metric)} "
@@ -564,10 +617,7 @@ def markdown_table(case, results: Iterable[CheckResult],
         lines.append("")
         for row, text in notes:
             lines.append(f"- `{_display_metric(row.metric)}`: {text}")
-    constraints = [
-        (row, row.detail.get("constraints"))
-        for row in results if (row.detail or {}).get("constraints")
-    ]
+    constraints = [(row, row.detail.get("constraints")) for row in results if (row.detail or {}).get("constraints")]
     if constraints:
         for row, text in constraints:
             lines.append(f"- `{_display_metric(row.metric)}` constraints: {text}")
@@ -578,21 +628,24 @@ def markdown_table(case, results: Iterable[CheckResult],
 # Guard
 # ---------------------------------------------------------------------------
 
+
 class PerfGuard:
     """Runs every registered check for a case and fans out the results."""
 
-    def __init__(self,
-                 store: BaselineStore | None = None,
-                 metrics: Sequence[MetricSpec] = DEFAULT_METRICS,
-                 checks: dict[str, Check] | None = None,
-                 renderer: ChartRenderer | None = None,
-                 reporters: Sequence[Reporter] | None = None):
+    def __init__(
+        self,
+        store: BaselineStore | None = None,
+        metrics: Sequence[MetricSpec] = DEFAULT_METRICS,
+        checks: dict[str, Check] | None = None,
+        renderer: ChartRenderer | None = None,
+        reporters: Sequence[Reporter] | None = None,
+    ):
+        prepare_baseline_from_artifact()
         self.store = store or BaselineStore()
         self.metrics = tuple(metrics)
         self.checks = dict(checks or CHECKS)
         self.renderer = renderer or QuadChart()
-        self.reporters = tuple(reporters or (
-            ConsoleReporter(), AnnotationReporter(), JsonReporter()))
+        self.reporters = tuple(reporters or (ConsoleReporter(), AnnotationReporter(), JsonReporter()))
 
     def evaluate(self, series: dict, baseline) -> list[CheckResult]:
         curves = (baseline or {}).get("curves") or {}
@@ -624,6 +677,7 @@ class PerfGuard:
 # Training + guard orchestration
 # ---------------------------------------------------------------------------
 
+
 class _Tee:
     def __init__(self, terminal, file):
         self.terminal = terminal
@@ -638,8 +692,9 @@ class _Tee:
         self.file.flush()
 
 
-def run_guarded_training(case, train_args, num_gpus, megatron_model_type,
-                         extra_env=None, num_rollout=None, guard=None):
+def run_guarded_training(
+    case, train_args, num_gpus, megatron_model_type, extra_env=None, num_rollout=None, guard=None
+):
     """Run training, then judge/plot/report and return the exit code.
 
     ``guard`` lets a test script pass a custom PerfGuard (extra metrics,
@@ -653,11 +708,13 @@ def run_guarded_training(case, train_args, num_gpus, megatron_model_type,
     json_path = os.path.join(out_dir, f"perf_{case}.json")
     png_path = os.path.join(out_dir, f"perf_{case}.png")
 
-    guard = guard or PerfGuard(reporters=(
-        ConsoleReporter(),
-        JsonReporter(),
-        AnnotationReporter(),
-    ))
+    guard = guard or PerfGuard(
+        reporters=(
+            ConsoleReporter(),
+            JsonReporter(),
+            AnnotationReporter(),
+        )
+    )
 
     env = {
         "VIME_PLATFORM": "npu",
@@ -684,23 +741,24 @@ def run_guarded_training(case, train_args, num_gpus, megatron_model_type,
     print(f"[perf] parsed {len(series.get('step_time', []))} steps")
 
     if os.environ.get("PERF_UPDATE_BASELINE") == "1":
-        guard.store.save(case, series, train_args,
-                          merge=os.environ.get("PERF_BASELINE_MERGE") == "1")
+        guard.store.save(case, series, train_args, merge=os.environ.get("PERF_BASELINE_MERGE") == "1")
         return 0
 
     baseline = guard.store.load(case)
-    if baseline is not None and \
-            baseline.get("config_hash") != config_fingerprint(train_args):
-        print("[perf] training parameters changed since the baseline was taken "
-              f"({baseline.get('config_hash')} != "
-              f"{config_fingerprint(train_args)}); performance metrics are not "
-              "judged, reward is still judged (re-calibrate with "
-              "PERF_UPDATE_BASELINE=1)")
-        guard.metrics = tuple(m for m in guard.metrics
-                              if m.name == "raw_reward")
+    if baseline is not None and baseline.get("config_hash") != config_fingerprint(train_args):
+        print(
+            "[perf] training parameters changed since the baseline was taken "
+            f"({baseline.get('config_hash')} != "
+            f"{config_fingerprint(train_args)}); performance metrics are not "
+            "judged, reward is still judged (re-calibrate with "
+            "PERF_UPDATE_BASELINE=1)"
+        )
+        guard.metrics = tuple(m for m in guard.metrics if m.name == "raw_reward")
     if baseline is None:
-        print(f"[perf] no baseline for {case}; band checks are skipped. Run once "
-              "with PERF_UPDATE_BASELINE=1 on a known-good build first")
+        print(
+            f"[perf] no baseline for {case}; band checks are skipped. Run once "
+            "with PERF_UPDATE_BASELINE=1 on a known-good build first"
+        )
 
     results = guard.evaluate(series, baseline)
     charts = guard.renderer.render(case, series, baseline, results, png_path) or []
@@ -708,8 +766,14 @@ def run_guarded_training(case, train_args, num_gpus, megatron_model_type,
     if os.path.exists(log_path):
         files.append(log_path)
     for reporter in guard.reporters:
-        reporter.emit(case, results, json_path if isinstance(reporter, JsonReporter)
-                      else None, guard.localization, guard.overall, files)
+        reporter.emit(
+            case,
+            results,
+            json_path if isinstance(reporter, JsonReporter) else None,
+            guard.localization,
+            guard.overall,
+            files,
+        )
 
     if baseline is None:
         return 0
@@ -748,7 +812,7 @@ class MeanRatioCheck(Check):
     name = "ratio"
 
     def evaluate(self, spec, series, curves):
-        cand = [v for v in series if v and v > 0][1:]   # drop the cold step
+        cand = [v for v in series if v and v > 0][1:]  # drop the cold step
         base = [v for v in (curves.get(spec.name) or []) if v and v > 0][1:]
         n = min(len(cand), len(base))
         if n < 10:
@@ -763,8 +827,7 @@ class MeanRatioCheck(Check):
         else:
             verdict, note = "pass", f"R <= {1 + THRESHOLD:.2f}"
         extra = f"mean ratio={ratio:.3f} ({note})"
-        return _ratio_result(spec, cand, base, ratio, verdict, extra,
-                             noise=noise, n=n)
+        return _ratio_result(spec, cand, base, ratio, verdict, extra, noise=noise, n=n)
 
 
 class WeightSyncCheck(Check):
@@ -788,8 +851,7 @@ class WeightSyncCheck(Check):
         else:
             verdict, note = "pass", f"R <= {1 + THRESHOLD:.2f}"
         extra = f"mean ratio={ratio:.3f} ({note})"
-        return _ratio_result(spec, cand, base, ratio, verdict, extra,
-                             noise=noise, n=n)
+        return _ratio_result(spec, cand, base, ratio, verdict, extra, noise=noise, n=n)
 
 
 class ThroughputMeanCheck(Check):
@@ -814,8 +876,7 @@ class ThroughputMeanCheck(Check):
         else:
             verdict, note = "pass", f"R >= {self.floor}"
         extra = f"mean ratio={ratio:.3f} ({note})"
-        return _ratio_result(spec, cand, base, ratio, verdict, extra,
-                             noise=noise, n=n)
+        return _ratio_result(spec, cand, base, ratio, verdict, extra, noise=noise, n=n)
 
 
 class AbsDiffGateCheck(Check):
@@ -835,8 +896,7 @@ class AbsDiffGateCheck(Check):
         verdict = "fail" if failed else "pass"
         base_vals = [v for v in (curves.get(spec.name) or []) if v == v]
         base_mean = _mean(base_vals) if base_vals else None
-        extra = (f"mean={mean_c:.5f} (<= {self.mean_limit}), "
-                 f"max={max_c:.5f} (<= {self.max_limit})")
+        extra = f"mean={mean_c:.5f} (<= {self.mean_limit}), " f"max={max_c:.5f} (<= {self.max_limit})"
         return CheckResult(
             metric=spec.name,
             actual=f"mean={mean_c:.5f} max={max_c:.5f}",
@@ -879,8 +939,7 @@ class RewardAucCheck(Check):
         else:
             verdict, note = "pass", f"R >= {self.floor}"
         extra = f"mean ratio={ratio:.3f} ({note})"
-        return _ratio_result(spec, cand, base, ratio, verdict, extra,
-                             noise=noise, n=n)
+        return _ratio_result(spec, cand, base, ratio, verdict, extra, noise=noise, n=n)
 
 
 CHECKS = {

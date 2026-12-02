@@ -34,20 +34,14 @@ def _generate(case, seed, steps, scale=1.0):
     rng = random.Random(seed)
     out = {name: [] for name in pc.METRICS_BY_NAME}
     for i in range(steps):
-        step_time = (243 - 0.55 * i) * k * scale + rng.uniform(-4, 4) * k ** 0.5
-        rollout = (101 - 0.22 * i) * k + rng.uniform(-2, 2) * k ** 0.5
+        step_time = (243 - 0.55 * i) * k * scale + rng.uniform(-4, 4) * k**0.5
+        rollout = (101 - 0.22 * i) * k + rng.uniform(-2, 2) * k**0.5
         out["step_time"].append(step_time)
         out["rollout_time"].append(rollout)
         out["train_time"].append(step_time - rollout)
-        out["update_weights_time"].append(
-            9.0 * k * scale + rng.uniform(-0.5, 0.5) * k ** 0.5
-        )
-        out["tokens_per_gpu_per_sec"].append(
-            1300 / (k * scale) + rng.uniform(-25, 25) / k
-        )
-        out["actor_train_tok_per_s"].append(
-            4100 / (k * scale) + rng.uniform(-80, 80) / k
-        )
+        out["update_weights_time"].append(9.0 * k * scale + rng.uniform(-0.5, 0.5) * k**0.5)
+        out["tokens_per_gpu_per_sec"].append(1300 / (k * scale) + rng.uniform(-25, 25) / k)
+        out["actor_train_tok_per_s"].append(4100 / (k * scale) + rng.uniform(-80, 80) / k)
         out["abs_diff"].append(0.0108 + rng.uniform(-0.0012, 0.0012))
         out["raw_reward"].append(0.09 + 0.0074 * i + rng.uniform(-0.02, 0.02))
         out["response_len"].append(1500 + rng.uniform(-40, 40))
@@ -172,21 +166,17 @@ def run_simulated_case(case: str) -> int:
     if not (base_log and new_log):
         # Fallback: PERF_LOG_DIR/<stem>-old.log and -new.log
         log_dir = os.environ.get("PERF_LOG_DIR")
-        stems = {"qwen3_4B": "qwen3-4B",
-                 "qwen3_30B_A3B": "qwen3-30B",
-                 "qwen3_5_35B_A3B": "qwen3-35B"}
+        stems = {"qwen3_4B": "qwen3-4B", "qwen3_30B_A3B": "qwen3-30B", "qwen3_5_35B_A3B": "qwen3-35B"}
         stem = stems.get(case)
         if log_dir and stem:
             base_log = os.path.join(log_dir, f"{stem}-old.log")
             new_log = os.path.join(log_dir, f"{stem}-new.log")
-    use_real = bool(base_log and new_log and os.path.exists(base_log)
-                    and os.path.exists(new_log))
+    use_real = bool(base_log and new_log and os.path.exists(base_log) and os.path.exists(new_log))
     source = "real" if use_real else "simulated"
     print(f"[sim] source={source} case={case}", flush=True)
 
     if use_real:
-        baseline = {"case": case, "source": "real",
-                    "curves": pc.parse_metrics(base_log)}
+        baseline = {"case": case, "source": "real", "curves": pc.parse_metrics(base_log)}
         print(f"[sim] real baseline={base_log}", flush=True)
         print(f"[sim] real candidate={new_log}", flush=True)
     else:
@@ -197,8 +187,7 @@ def run_simulated_case(case: str) -> int:
         baseline = {
             "case": case,
             "source": "simulated",
-            "curves": {k: [round(v, 4) for v in vals]
-                       for k, vals in baseline_metrics.items()},
+            "curves": {k: [round(v, 4) for v in vals] for k, vals in baseline_metrics.items()},
         }
 
     guard = pc.PerfGuard(
@@ -210,28 +199,39 @@ def run_simulated_case(case: str) -> int:
     )
     print("[sim] parsing log", flush=True)
     series = pc.parse_metrics(new_log if use_real else log_path)
+    if os.environ.get("PERF_UPDATE_BASELINE") == "1":
+        path = guard.store.save(case, series, train_args="--simulated")
+        print(f"[sim] baseline calibrated: {path}", flush=True)
+        return 0
+    stored = guard.store.load(case)
+    if stored is not None:
+        baseline = stored
+        print(f"[sim] using stored baseline for {case}", flush=True)
     print("[sim] judging", flush=True)
     results = guard.evaluate(series, baseline)
     overall = guard.overall
 
     print(f"[sim] case={case} mode={mode} steps={steps}")
     print("[sim] rendering charts", flush=True)
-    charts = guard.renderer.render(case, series, baseline, results,
-                                   str(png_path)) or []
+    charts = guard.renderer.render(case, series, baseline, results, str(png_path)) or []
     if os.environ.get("DEMO_NO_ARTIFACT"):
         charts = []
     with open(json_path, "w") as f:
-        json.dump({
-            "case": case,
-            "mode": mode,
-            "steps": steps,
-            "source": source,
-            "overall": overall,
-            "curves": {k: [round(v, 4) for v in vals] for k, vals in series.items()},
-            "results": [r.as_dict() for r in results],
-            "localization": [r.as_dict() for r in guard.localization],
-            "violations": {r.metric: r.violations for r in results if r.violations},
-        }, f, indent=2)
+        json.dump(
+            {
+                "case": case,
+                "mode": mode,
+                "steps": steps,
+                "source": source,
+                "overall": overall,
+                "curves": {k: [round(v, 4) for v in vals] for k, vals in series.items()},
+                "results": [r.as_dict() for r in results],
+                "localization": [r.as_dict() for r in guard.localization],
+                "violations": {r.metric: r.violations for r in results if r.violations},
+            },
+            f,
+            indent=2,
+        )
     print(f"[perf] metrics written to {json_path}")
 
     files = list(charts) + [str(json_path)]
