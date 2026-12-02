@@ -242,6 +242,8 @@ class BaselineStore:
             "case": case,
             "updated_at": datetime.date.today().isoformat(),
             "commit": os.environ.get("BUILDKITE_COMMIT", "")[:8],
+            "build_number": os.environ.get("BUILDKITE_BUILD_NUMBER", ""),
+            "build_id": os.environ.get("BUILDKITE_BUILD_ID", ""),
             "config_hash": config_fingerprint(train_args),
             "curves": {k: [round(v, 4) for v in vals] for k, vals in metrics.items()},
         }
@@ -251,6 +253,7 @@ class BaselineStore:
             json.dump(payload, f, indent=2)
             f.write("\n")
         print(f"[perf] baseline written to {path}")
+        print(f"[perf] calibration build number={payload['build_number']} " f"id={payload['build_id']}", flush=True)
         return path
 
 
@@ -283,6 +286,13 @@ def prepare_baseline_from_artifact():
         subprocess.run(cmd, check=True)
     except Exception as exc:
         print(f"[perf] baseline download failed: {exc}", flush=True)
+        if build.isdigit():
+            print(
+                "[perf] PERF_BASELINE_BUILD must be the build UUID "
+                "(BUILDKITE_BUILD_ID), not the build number; copy it from the "
+                "calibration job's Environment tab",
+                flush=True,
+            )
         return
     directory = os.path.join(dest, *path.split("/"))
     if os.path.isdir(directory) and any(n.endswith(".baseline.json") for n in os.listdir(directory)):
