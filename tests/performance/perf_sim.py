@@ -176,7 +176,7 @@ def run_simulated_case(case: str) -> int:
     print(f"[sim] source={source} case={case}", flush=True)
 
     if use_real:
-        baseline = {"case": case, "source": "real", "curves": pc.parse_metrics(base_log)}
+        baseline_curves = pc.parse_metrics(base_log)
         print(f"[sim] real baseline={base_log}", flush=True)
         print(f"[sim] real candidate={new_log}", flush=True)
     else:
@@ -184,11 +184,7 @@ def run_simulated_case(case: str) -> int:
         baseline_metrics = _generate(case, seed=1, steps=steps, scale=1.00)
         run_metrics = _generate(case, seed=7, steps=steps, scale=scale)
         _write_log(run_metrics, log_path)
-        baseline = {
-            "case": case,
-            "source": "simulated",
-            "curves": {k: [round(v, 4) for v in vals] for k, vals in baseline_metrics.items()},
-        }
+        baseline_curves = {k: [round(v, 4) for v in vals] for k, vals in baseline_metrics.items()}
 
     guard = pc.PerfGuard(
         reporters=(
@@ -197,18 +193,24 @@ def run_simulated_case(case: str) -> int:
         ),
         renderer=pc.QuadChart(),
     )
-    print("[sim] parsing log", flush=True)
-    series = pc.parse_metrics(new_log if use_real else log_path)
     if os.environ.get("PERF_UPDATE_BASELINE") == "1":
-        path = guard.store.save(case, series, train_args="--simulated")
-        charts = guard.renderer.render(case, series, None, [], str(png_path)) or []
-        print(f"[sim] baseline calibrated: {path}", flush=True)
+        path = guard.store.save(case, baseline_curves, train_args="--simulated")
+        charts = guard.renderer.render(case, baseline_curves, None, [], str(png_path)) or []
+        print(f"[sim] baseline calibrated from {source} data: {path}", flush=True)
         print(f"[sim] charts written (single curve): {len(charts)}", flush=True)
         return 0
+
+    print("[sim] parsing candidate log", flush=True)
+    series = pc.parse_metrics(new_log if use_real else log_path)
     stored = guard.store.load(case)
     if stored is not None:
         baseline = stored
         print(f"[sim] using stored baseline for {case}", flush=True)
+    elif os.environ.get("PERF_BASELINE_BUILD"):
+        print("[sim] no baseline artifact downloaded; comparison skipped", flush=True)
+        baseline = {"case": case, "curves": {}}
+    else:
+        baseline = {"case": case, "source": source, "curves": baseline_curves}
     print("[sim] judging", flush=True)
     results = guard.evaluate(series, baseline)
     overall = guard.overall
