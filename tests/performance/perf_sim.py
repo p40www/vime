@@ -173,18 +173,27 @@ def run_simulated_case(case: str) -> int:
             new_log = os.path.join(log_dir, f"{stem}-new.log")
     use_real = bool(base_log and new_log and os.path.exists(base_log) and os.path.exists(new_log))
     source = "real" if use_real else "simulated"
-    print(f"[sim] source={source} case={case}", flush=True)
+    calibrating = os.environ.get("PERF_UPDATE_BASELINE") == "1"
+    pinned = bool(os.environ.get("PERF_BASELINE_BUILD")) and not calibrating
+    print(
+        f"[sim] source={source} case={case} " f"mode={'calibrate' if calibrating else 'judge' if pinned else 'plain'}",
+        flush=True,
+    )
 
+    baseline_curves = None
     if use_real:
-        baseline_curves = pc.parse_metrics(base_log)
         print(f"[sim] real baseline={base_log}", flush=True)
         print(f"[sim] real candidate={new_log}", flush=True)
+        if not pinned:
+            baseline_curves = pc.parse_metrics(base_log)
     else:
         scale = 1.20 if mode == "FAIL" else 1.00
-        baseline_metrics = _generate(case, seed=1, steps=steps, scale=1.00)
-        run_metrics = _generate(case, seed=7, steps=steps, scale=scale)
-        _write_log(run_metrics, log_path)
-        baseline_curves = {k: [round(v, 4) for v in vals] for k, vals in baseline_metrics.items()}
+        if not calibrating:
+            run_metrics = _generate(case, seed=7, steps=steps, scale=scale)
+            _write_log(run_metrics, log_path)
+        if not pinned:
+            baseline_metrics = _generate(case, seed=1, steps=steps, scale=1.00)
+            baseline_curves = {k: [round(v, 4) for v in vals] for k, vals in baseline_metrics.items()}
 
     guard = pc.PerfGuard(
         reporters=(
@@ -193,7 +202,7 @@ def run_simulated_case(case: str) -> int:
         ),
         renderer=pc.QuadChart(),
     )
-    if os.environ.get("PERF_UPDATE_BASELINE") == "1":
+    if calibrating:
         path = guard.store.save(case, baseline_curves, train_args="--simulated")
         charts = guard.renderer.render(case, baseline_curves, None, [], str(png_path)) or []
         print(f"[sim] baseline calibrated from {source} data: {path}", flush=True)
@@ -206,7 +215,7 @@ def run_simulated_case(case: str) -> int:
     if stored is not None:
         baseline = stored
         print(f"[sim] using stored baseline for {case}", flush=True)
-    elif os.environ.get("PERF_BASELINE_BUILD"):
+    elif pinned:
         print("[sim] no baseline artifact downloaded; comparison skipped", flush=True)
         baseline = {"case": case, "curves": {}}
     else:

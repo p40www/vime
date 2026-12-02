@@ -255,7 +255,12 @@ class BaselineStore:
 
 
 def prepare_baseline_from_artifact():
-    """Download the baseline artifact of PERF_BASELINE_BUILD, if requested."""
+    """Download the baseline artifact of PERF_BASELINE_BUILD, if requested.
+
+    The download lands in PERF_BASELINE_DOWNLOAD_DIR (default:
+    ``./perf_output/_baseline/build_<n>``), not in HF_HOME, so the job machine
+    keeps the baselines next to its other perf output.
+    """
     build = os.environ.get("PERF_BASELINE_BUILD")
     if not build or os.environ.get("PERF_UPDATE_BASELINE") == "1":
         return
@@ -265,12 +270,15 @@ def prepare_baseline_from_artifact():
         return
     if os.environ.get("PERF_BASELINE_DIR"):
         return
-    import tempfile
+    import shutil
 
-    dest = os.path.join(tempfile.gettempdir(), f"perf_baseline_build_{build}")
+    root = os.environ.get("PERF_BASELINE_DOWNLOAD_DIR") or os.path.join(os.getcwd(), "perf_output", "_baseline")
+    dest = os.path.join(root, f"build_{build}")
+    shutil.rmtree(dest, ignore_errors=True)
+    os.makedirs(dest, exist_ok=True)
     query = f"{path}/*.baseline.json"
     cmd = ["buildkite-agent", "artifact", "download", query, dest, "--build", build]
-    print(f"[perf] baseline build={build}, downloading {query}", flush=True)
+    print(f"[perf] baseline build={build}, downloading {query} -> {dest}", flush=True)
     try:
         subprocess.run(cmd, check=True)
     except Exception as exc:
