@@ -543,6 +543,44 @@ class AnnotationReporter(Reporter):
                 input=markdown,
             )
 
+    def emit_images(self, case, artifacts, context=None, style="info"):
+        """Post only the chart images, without a comparison table.
+
+        Calibration runs have no baseline to compare against, so the annotation
+        shows the single-curve charts and nothing else.
+        """
+        if os.environ.get("BUILDKITE") != "true":
+            return
+        agent = self._agent()
+        if not agent:
+            return
+        markdown = f"**{case} baseline calibrated** (single curve, no comparison)"
+        for artifact in artifacts or self.artifacts:
+            if not os.path.exists(artifact):
+                continue
+            name = os.path.basename(artifact)
+            if not name.lower().endswith((".png", ".jpg", ".jpeg", ".svg")):
+                continue
+            rel = os.path.relpath(artifact).replace("\\", "/")
+            url = f"artifact://{rel}"
+            markdown += f'\n\n<a href="{url}"><img src="{url}" alt="{name}" width="100%"></a>'
+        scopes = ["build", "job"] if self.scope == "both" else [self.scope]
+        for scope in scopes:
+            _run_agent(
+                [
+                    agent,
+                    "annotate",
+                    "--append",
+                    "--scope",
+                    scope,
+                    "--style",
+                    style,
+                    "--context",
+                    context or self.context,
+                ],
+                input=markdown,
+            )
+
 
 class JsonReporter(Reporter):
     def emit(self, case, results, path, localization=(), overall=None, artifacts=()):

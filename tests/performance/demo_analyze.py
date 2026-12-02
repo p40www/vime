@@ -38,6 +38,7 @@ if os.environ.get("PERF_UPDATE_BASELINE") == "1":
     series = pc.parse_metrics(baseline_log)
     path = guard.store.save(case, series, train_args="--simulated")
     charts = guard.renderer.render(case, series, None, [], str(png_path)) or []
+    pc.AnnotationReporter(context=f"perf-log-{case}-calibration").emit_images(case, charts)
     print(f"[analyze] baseline calibrated from {baseline_log}", flush=True)
     print(f"[analyze] charts written (single curve): {len(charts)}", flush=True)
     raise SystemExit(0)

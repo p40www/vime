@@ -205,6 +205,7 @@ def run_simulated_case(case: str) -> int:
     if calibrating:
         path = guard.store.save(case, baseline_curves, train_args="--simulated")
         charts = guard.renderer.render(case, baseline_curves, None, [], str(png_path)) or []
+        pc.AnnotationReporter(context=f"perf-{case}-calibration").emit_images(case, charts)
         print(f"[sim] baseline calibrated from {source} data: {path}", flush=True)
         print(f"[sim] charts written (single curve): {len(charts)}", flush=True)
         return 0
