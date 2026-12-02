@@ -19,6 +19,10 @@
 env:
   BUILDKITE_BUILD_CHECKOUT_PATH: C:/buildkite-agent/builds/shared/vime-perf-demo
   PERF_LOG_DIR: D:/Projects/WORK/VLLM/logs/perf_real
+  # Calibration run: every step writes its baseline artifact and a single-curve
+  # chart. Delete this line once the build number has been recorded; the next
+  # run switches to judging with PERF_BASELINE_BUILD=<that build>.
+  PERF_UPDATE_BASELINE: "1"
 
 steps:
   - group: ":hammer: vime perf demo"
