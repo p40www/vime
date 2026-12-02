@@ -194,26 +194,27 @@ def _median(values: Sequence[float]) -> float:
 
 
 class BaselineStore:
-    """Baseline from PERF_BASELINE_DIR, falling back to the test directory.
+    """Always save this run's baseline; compare only when one was downloaded.
 
-    A calibration run writes to PERF_BASELINE_PATH; a judged run downloads that
-    path from the pinned build, which sets PERF_BASELINE_DIR.
+    ``save()`` writes to PERF_BASELINE_PATH so the file can be uploaded as an
+    artifact. When a build UUID is supplied, the pinned baseline is downloaded
+    into PERF_BASELINE_DIR and ``load()`` reads that copy first.
     """
 
     def __init__(self, directory: str = None):
-        calibrating = os.environ.get("PERF_UPDATE_BASELINE") == "1"
-        self.directory = (
-            directory
-            or os.environ.get("PERF_BASELINE_DIR")
-            or (os.environ.get("PERF_BASELINE_PATH") if calibrating else None)
-            or HERE
-        )
+        self.directory = directory or os.environ.get("PERF_BASELINE_PATH") or HERE
+        downloaded = os.environ.get("PERF_BASELINE_DIR")
+        self.load_dirs = [downloaded, self.directory, HERE] if downloaded else [self.directory, HERE]
 
     def path(self, case: str) -> str:
         return os.path.join(self.directory, f"{case}.baseline.json")
 
     def load(self, case: str):
-        for directory in (self.directory, HERE):
+        seen = set()
+        for directory in self.load_dirs:
+            if directory in seen:
+                continue
+            seen.add(directory)
             path = os.path.join(directory, f"{case}.baseline.json")
             if not os.path.exists(path):
                 continue
@@ -261,11 +262,11 @@ def prepare_baseline_from_artifact():
     """Download the baseline artifact of PERF_BASELINE_BUILD, if requested.
 
     The download lands in PERF_BASELINE_DOWNLOAD_DIR (default:
-    ``./perf_output/_baseline/build_<n>``), not in HF_HOME, so the job machine
-    keeps the baselines next to its other perf output.
+    ``./perf_output/_baseline/build_<uuid>``), not in HF_HOME, so the job
+    machine keeps the baselines next to its other perf output.
     """
     build = os.environ.get("PERF_BASELINE_BUILD")
-    if not build or os.environ.get("PERF_UPDATE_BASELINE") == "1":
+    if not build:
         return
     path = os.environ.get("PERF_BASELINE_PATH")
     if not path:
@@ -289,8 +290,8 @@ def prepare_baseline_from_artifact():
         if build.isdigit():
             print(
                 "[perf] PERF_BASELINE_BUILD must be the build UUID "
-                "(BUILDKITE_BUILD_ID), not the build number; copy it from the "
-                "calibration job's Environment tab",
+                "(BUILDKITE_BUILD_ID), not the build number; copy it from that "
+                "build's Environment tab",
                 flush=True,
             )
         return

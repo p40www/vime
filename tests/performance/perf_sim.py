@@ -161,39 +161,26 @@ def run_simulated_case(case: str) -> int:
     png_path = out_dir / f"perf_{case}.png"
     json_path = out_dir / f"perf_{case}.json"
 
-    base_log = os.environ.get("PERF_BASELINE_LOG")
     new_log = os.environ.get("PERF_NEW_LOG")
-    if not (base_log and new_log):
-        # Fallback: PERF_LOG_DIR/<stem>-old.log and -new.log
+    if not new_log:
+        # Fallback: PERF_LOG_DIR/<stem>-new.log
         log_dir = os.environ.get("PERF_LOG_DIR")
         stems = {"qwen3_4B": "qwen3-4B", "qwen3_30B_A3B": "qwen3-30B", "qwen3_5_35B_A3B": "qwen3-35B"}
         stem = stems.get(case)
         if log_dir and stem:
-            base_log = os.path.join(log_dir, f"{stem}-old.log")
             new_log = os.path.join(log_dir, f"{stem}-new.log")
-    use_real = bool(base_log and new_log and os.path.exists(base_log) and os.path.exists(new_log))
+    use_real = bool(new_log and os.path.exists(new_log))
     source = "real" if use_real else "simulated"
-    calibrating = os.environ.get("PERF_UPDATE_BASELINE") == "1"
-    pinned = bool(os.environ.get("PERF_BASELINE_BUILD")) and not calibrating
-    print(
-        f"[sim] source={source} case={case} " f"mode={'calibrate' if calibrating else 'judge' if pinned else 'plain'}",
-        flush=True,
-    )
+    print(f"[sim] source={source} case={case} mode={mode}", flush=True)
 
-    baseline_curves = None
     if use_real:
-        print(f"[sim] real baseline={base_log}", flush=True)
-        print(f"[sim] real candidate={new_log}", flush=True)
-        if not pinned:
-            baseline_curves = pc.parse_metrics(base_log)
+        print(f"[sim] real log={new_log}", flush=True)
+        series = pc.parse_metrics(new_log)
     else:
         scale = 1.20 if mode == "FAIL" else 1.00
-        if not calibrating:
-            run_metrics = _generate(case, seed=7, steps=steps, scale=scale)
-            _write_log(run_metrics, log_path)
-        if not pinned:
-            baseline_metrics = _generate(case, seed=1, steps=steps, scale=1.00)
-            baseline_curves = {k: [round(v, 4) for v in vals] for k, vals in baseline_metrics.items()}
+        run_metrics = _generate(case, seed=7, steps=steps, scale=scale)
+        _write_log(run_metrics, log_path)
+        series = pc.parse_metrics(log_path)
 
     guard = pc.PerfGuard(
         reporters=(
@@ -202,25 +189,18 @@ def run_simulated_case(case: str) -> int:
         ),
         renderer=pc.QuadChart(),
     )
-    if calibrating:
-        path = guard.store.save(case, baseline_curves, train_args="--simulated")
-        charts = guard.renderer.render(case, baseline_curves, None, [], str(png_path)) or []
-        pc.AnnotationReporter(context=f"perf-{case}-calibration").emit_images(case, charts)
-        print(f"[sim] baseline calibrated from {source} data: {path}", flush=True)
-        print(f"[sim] charts written (single curve): {len(charts)}", flush=True)
+    baseline_path = guard.store.save(case, series, train_args="--simulated")
+    print(f"[sim] baseline of this run: {baseline_path}", flush=True)
+
+    comparing = bool(os.environ.get("PERF_BASELINE_BUILD")) and bool(os.environ.get("PERF_BASELINE_DIR"))
+    baseline = guard.store.load(case) if comparing else None
+    if baseline is None:
+        charts = guard.renderer.render(case, series, None, [], str(png_path)) or []
+        pc.AnnotationReporter(context=f"perf-{case}-run").emit_images(case, charts)
+        print(f"[sim] charts written (single curve, no comparison): {len(charts)}", flush=True)
         return 0
 
-    print("[sim] parsing candidate log", flush=True)
-    series = pc.parse_metrics(new_log if use_real else log_path)
-    stored = guard.store.load(case)
-    if stored is not None:
-        baseline = stored
-        print(f"[sim] using stored baseline for {case}", flush=True)
-    elif pinned:
-        print("[sim] no baseline artifact downloaded; comparison skipped", flush=True)
-        baseline = {"case": case, "curves": {}}
-    else:
-        baseline = {"case": case, "source": source, "curves": baseline_curves}
+    print(f"[sim] using baseline from the pinned build for {case}", flush=True)
     print("[sim] judging", flush=True)
     results = guard.evaluate(series, baseline)
     overall = guard.overall
