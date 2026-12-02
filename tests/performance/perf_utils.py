@@ -194,10 +194,20 @@ def _median(values: Sequence[float]) -> float:
 
 
 class BaselineStore:
-    """Baseline from PERF_BASELINE_DIR, falling back to the test directory."""
+    """Baseline from PERF_BASELINE_DIR, falling back to the test directory.
+
+    A calibration run writes to PERF_BASELINE_PATH; a judged run downloads that
+    path from the pinned build, which sets PERF_BASELINE_DIR.
+    """
 
     def __init__(self, directory: str = None):
-        self.directory = directory or os.environ.get("PERF_BASELINE_DIR") or HERE
+        calibrating = os.environ.get("PERF_UPDATE_BASELINE") == "1"
+        self.directory = (
+            directory
+            or os.environ.get("PERF_BASELINE_DIR")
+            or (os.environ.get("PERF_BASELINE_PATH") if calibrating else None)
+            or HERE
+        )
 
     def path(self, case: str) -> str:
         return os.path.join(self.directory, f"{case}.baseline.json")
