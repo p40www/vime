@@ -201,7 +201,9 @@ def run_simulated_case(case: str) -> int:
     series = pc.parse_metrics(new_log if use_real else log_path)
     if os.environ.get("PERF_UPDATE_BASELINE") == "1":
         path = guard.store.save(case, series, train_args="--simulated")
+        charts = guard.renderer.render(case, series, None, [], str(png_path)) or []
         print(f"[sim] baseline calibrated: {path}", flush=True)
+        print(f"[sim] charts written (single curve): {len(charts)}", flush=True)
         return 0
     stored = guard.store.load(case)
     if stored is not None:

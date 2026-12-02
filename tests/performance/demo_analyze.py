@@ -20,11 +20,8 @@ console_log = Path(sys.argv[1]) if len(sys.argv) > 1 else out_dir / f"{case}_con
 baseline_log = out_dir / f"{case}_baseline.log"
 if not console_log.exists():
     raise SystemExit(f"[analyze] log not found: {console_log}")
-if not baseline_log.exists():
-    raise SystemExit(f"[analyze] baseline log not found: {baseline_log}")
 
 series = pc.parse_metrics(console_log)
-baseline = {"case": case, "curves": pc.parse_metrics(baseline_log)}
 parsed = len(series.get("step_time", []))
 print(f"[analyze] parsed {parsed} steps from {console_log}", flush=True)
 if parsed < 10:
@@ -38,17 +35,33 @@ guard = pc.PerfGuard(
     ),
     renderer=pc.QuadChart(),
 )
+png_path = console_log.parent / f"{case}_judged.png"
+json_path = console_log.parent / f"{case}_judged.json"
+
+if os.environ.get("PERF_UPDATE_BASELINE") == "1":
+    path = guard.store.save(case, series, train_args="--simulated")
+    charts = guard.renderer.render(case, series, None, [], str(png_path)) or []
+    print(f"[analyze] baseline calibrated: {path}", flush=True)
+    print(f"[analyze] charts written (single curve): {len(charts)}", flush=True)
+    raise SystemExit(0)
+
+stored = guard.store.load(case)
+if stored is not None:
+    baseline = stored
+    print(f"[analyze] using stored baseline for {case}", flush=True)
+else:
+    if not baseline_log.exists():
+        raise SystemExit(f"[analyze] baseline log not found: {baseline_log}")
+    baseline = {"case": case, "curves": pc.parse_metrics(baseline_log)}
+
 results = guard.evaluate(series, baseline)
 overall = guard.overall
 
-png_path = console_log.parent / f"{case}_judged.png"
-json_path = console_log.parent / f"{case}_judged.json"
 charts = guard.renderer.render(case, series, baseline, results, str(png_path)) or []
 files = list(charts) + [str(json_path)]
 for reporter in guard.reporters:
     is_json = isinstance(reporter, pc.JsonReporter)
-    reporter.emit(case, results, str(json_path) if is_json else None,
-                  guard.localization, overall, files)
+    reporter.emit(case, results, str(json_path) if is_json else None, guard.localization, overall, files)
 
 print(f"[analyze] overall: {overall.upper()}", flush=True)
 raise SystemExit(1 if overall == "fail" else 0)

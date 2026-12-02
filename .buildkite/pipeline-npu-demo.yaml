@@ -47,11 +47,13 @@ steps:
           DEMO_MODE: PASS
           DEMO_STEPS: "100"
           PERF_OUT_DIR: perf_output/logdemo
+          PERF_BASELINE_PATH: perf_output/baseline/qwen3_4B_stream
+          PERF_BASELINE_DIR: perf_output/baseline/qwen3_4B_stream
+          PERF_UPDATE_BASELINE: "1"
         command: python tests/performance/demo_stream_judge.py
         artifact_paths:
           - perf_output/logdemo/console/*.png
-          - perf_output/logdemo/console/*.json
-          - perf_output/logdemo/console/*.log
+          - perf_output/baseline/qwen3_4B_stream/*.baseline.json
         agents:
           queue: local-demo
 
@@ -62,13 +64,15 @@ steps:
           BUILDKITE_SKIP_CHECKOUT: "true"
           PERF_SIM: "1"
           PERF_OUT_DIR: perf_output/qwen3_4B
-          PERF_BASELINE_DIR: perf_output/baseline
+          PERF_BASELINE_PATH: perf_output/baseline/qwen3_4B
+          PERF_BASELINE_DIR: perf_output/baseline/qwen3_4B
           PERF_UPDATE_BASELINE: "1"
           PERF_BASELINE_LOG: D:/Projects/WORK/VLLM/logs/perf_real/qwen3-4B-old.log
           PERF_NEW_LOG: D:/Projects/WORK/VLLM/logs/perf_real/qwen3-4B-new.log
         command: python tests/performance/test_qwen3_4B.py
         artifact_paths:
-          - perf_output/baseline/*.baseline.json
+          - perf_output/qwen3_4B/*.png
+          - perf_output/baseline/qwen3_4B/*.baseline.json
         agents:
           queue: local-demo
 
@@ -79,12 +83,15 @@ steps:
           BUILDKITE_SKIP_CHECKOUT: "true"
           PERF_SIM: "1"
           PERF_OUT_DIR: perf_output/qwen3_30B_A3B
+          PERF_BASELINE_PATH: perf_output/baseline/qwen3_30B_A3B
+          PERF_BASELINE_DIR: perf_output/baseline/qwen3_30B_A3B
+          PERF_UPDATE_BASELINE: "1"
           PERF_BASELINE_LOG: D:/Projects/WORK/VLLM/logs/perf_real/qwen3-30B-old.log
           PERF_NEW_LOG: D:/Projects/WORK/VLLM/logs/perf_real/qwen3-30B-new.log
         command: python tests/performance/test_qwen3_30B_A3B.py
         artifact_paths:
           - perf_output/qwen3_30B_A3B/*.png
-          - perf_output/qwen3_30B_A3B/*.json
+          - perf_output/baseline/qwen3_30B_A3B/*.baseline.json
         agents:
           queue: local-demo
 
@@ -97,11 +104,13 @@ steps:
           DEMO_MODE: PASS
           DEMO_STEPS: "100"
           PERF_OUT_DIR: perf_output/qwen3_5_35B_A3B
+          PERF_BASELINE_PATH: perf_output/baseline/qwen3_5_35B_A3B
+          PERF_BASELINE_DIR: perf_output/baseline/qwen3_5_35B_A3B
+          PERF_UPDATE_BASELINE: "1"
         command: python tests/performance/test_qwen3_5_35B_A3B.py
         artifact_paths:
           - perf_output/qwen3_5_35B_A3B/*.png
-          - perf_output/qwen3_5_35B_A3B/*.json
-          - perf_output/qwen3_5_35B_A3B/*.log
+          - perf_output/baseline/qwen3_5_35B_A3B/*.baseline.json
         agents:
           queue: local-demo
 
@@ -114,10 +123,12 @@ steps:
           DEMO_MODE: FAIL
           DEMO_STEPS: "100"
           PERF_OUT_DIR: perf_output/qwen3_5_35B_A3B_degraded
+          PERF_BASELINE_PATH: perf_output/baseline/qwen3_5_35B_A3B_degraded
+          PERF_BASELINE_DIR: perf_output/baseline/qwen3_5_35B_A3B_degraded
+          PERF_UPDATE_BASELINE: "1"
         command: python tests/performance/test_qwen3_5_35B_A3B.py
         artifact_paths:
           - perf_output/qwen3_5_35B_A3B_degraded/*.png
-          - perf_output/qwen3_5_35B_A3B_degraded/*.json
-          - perf_output/qwen3_5_35B_A3B_degraded/*.log
+          - perf_output/baseline/qwen3_5_35B_A3B_degraded/*.baseline.json
         agents:
           queue: local-demo

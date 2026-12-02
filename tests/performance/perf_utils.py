@@ -249,12 +249,16 @@ def prepare_baseline_from_artifact():
     build = os.environ.get("PERF_BASELINE_BUILD")
     if not build or os.environ.get("PERF_UPDATE_BASELINE") == "1":
         return
+    path = os.environ.get("PERF_BASELINE_PATH")
+    if not path:
+        print("[perf] PERF_BASELINE_PATH not set; using the repository baseline", flush=True)
+        return
     if os.environ.get("PERF_BASELINE_DIR"):
         return
     import tempfile
 
     dest = os.path.join(tempfile.gettempdir(), f"perf_baseline_build_{build}")
-    query = "perf_output/baseline/*.baseline.json"
+    query = f"{path}/*.baseline.json"
     cmd = ["buildkite-agent", "artifact", "download", query, dest, "--build", build]
     print(f"[perf] baseline build={build}, downloading {query}", flush=True)
     try:
@@ -262,13 +266,11 @@ def prepare_baseline_from_artifact():
     except Exception as exc:
         print(f"[perf] baseline download failed: {exc}", flush=True)
         return
-    for directory in (os.path.join(dest, "perf_output", "baseline"), dest):
-        if not os.path.isdir(directory):
-            continue
-        if any(n.endswith(".baseline.json") for n in os.listdir(directory)):
-            os.environ["PERF_BASELINE_DIR"] = directory
-            print(f"[perf] baseline artifact saved to {directory}", flush=True)
-            return
+    directory = os.path.join(dest, *path.split("/"))
+    if os.path.isdir(directory) and any(n.endswith(".baseline.json") for n in os.listdir(directory)):
+        os.environ["PERF_BASELINE_DIR"] = directory
+        print(f"[perf] baseline artifact saved to {directory}", flush=True)
+        return
     print(f"[perf] no *.baseline.json in the artifact of build {build}")
 
 
