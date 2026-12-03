@@ -312,9 +312,9 @@ class QuadChart(ChartRenderer):
                 "legend.fontsize": 8,
             }
         )
-        fig, axes = plt.subplots(rows, 1, figsize=(12, row_height * rows), squeeze=False)
+        fig, axes = plt.subplots(rows, 1, figsize=(20, row_height * rows), squeeze=False)
         axes = axes.ravel()
-        fig.suptitle(f"{case} {label} - {overall}", fontsize=13, fontweight="bold")
+        fig.suptitle(f"{case} {label} - {overall}", fontsize=13, fontweight="bold", x=0.3)
 
         for ax, name in zip(axes, panels):
             spec = METRICS_BY_NAME.get(name)
@@ -387,8 +387,10 @@ class QuadChart(ChartRenderer):
             ax.spines["right"].set_visible(False)
             ax.legend(fontsize=8, loc="upper right", framealpha=0.9)
 
-        fig.tight_layout(rect=(0, 0, 1, 0.985), h_pad=1.5)
-        fig.savefig(out_path, dpi=120, bbox_inches="tight", pad_inches=0.3)
+        # Keep the plot on the left 3/5 of a wider canvas; the right side stays
+        # empty on purpose so the annotation panel does not stretch the chart.
+        fig.tight_layout(rect=(0, 0, 0.6, 0.985), h_pad=1.5)
+        fig.savefig(out_path, dpi=120)
         plt.close(fig)
         print(f"[perf] chart written to {out_path}")
         return out_path
