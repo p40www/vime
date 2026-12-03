@@ -30,7 +30,6 @@ ps._write_log(baseline_metrics, out_dir / f"{case}_baseline.log")
 print(f"[train] case={case} mode={mode} steps={steps}", flush=True)
 count = 0
 for line in ps._iter_log_lines(run_metrics):
-    sys.stdout.write(line)
-    sys.stdout.flush()
+    ps.log_line(line)
     count += 1
 print(f"[train] finished, {count} log lines", flush=True)

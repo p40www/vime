@@ -13,10 +13,25 @@ Environment:
 """
 
 import json
+import logging
 import os
 import random
 import sys
 from pathlib import Path
+
+_CONSOLE = logging.getLogger("vime.demo.console")
+if not _CONSOLE.handlers:
+    _handler = logging.StreamHandler(sys.stdout)
+    _handler.setFormatter(logging.Formatter("%(message)s"))
+    _CONSOLE.addHandler(_handler)
+    _CONSOLE.propagate = False
+    _CONSOLE.setLevel(logging.INFO)
+
+
+def log_line(line: str) -> None:
+    """Emit one already-formatted training line through the logging stack."""
+    _CONSOLE.info(line.rstrip("\n"))
+
 
 import perf_utils as pc
 
@@ -178,8 +193,7 @@ def run_simulated_case(case: str) -> int:
         print(f"[sim] real log={new_log}", flush=True)
         with open(new_log, encoding="utf-8", errors="ignore") as f:
             for line in f:
-                sys.stdout.write(line)
-        sys.stdout.flush()
+                log_line(line)
         series = pc.parse_metrics(new_log)
     else:
         scale = 1.20 if mode == "FAIL" else 1.00
@@ -187,8 +201,7 @@ def run_simulated_case(case: str) -> int:
         _write_log(run_metrics, log_path)
         with open(log_path, encoding="utf-8", errors="ignore") as f:
             for line in f:
-                sys.stdout.write(line)
-        sys.stdout.flush()
+                log_line(line)
         series = pc.parse_metrics(log_path)
 
     guard = pc.PerfGuard(
