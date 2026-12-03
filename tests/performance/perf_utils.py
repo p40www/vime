@@ -199,7 +199,8 @@ class BaselineStore:
         self.directory = directory or os.environ.get("PERF_BASELINE_PATH") or HERE
 
     def path(self, case: str) -> str:
-        return os.path.join(self.directory, f"test_{case}_baseline.json")
+        name = os.environ.get("PERF_BASELINE_NAME") or f"test_{case}_baseline.json"
+        return os.path.join(self.directory, name)
 
     def load(self, case: str):
         path = self.path(case)
