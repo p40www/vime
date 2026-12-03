@@ -59,27 +59,18 @@ def _select_terminal_lines(source, noise_limit=10):
     return selected
 
 
-def _capture_terminal(case, lines, out_dir):
-    """Replay lines through a child stdout pipe and capture that stream."""
-    capture = out_dir / f"perf_{case}_terminal.log"
+def _simulate_training(case, lines, out_dir, log_path):
+    """Run a child that logs on stderr, like the real trainer; fd-tee it."""
     selection = out_dir / f"perf_{case}_terminal.sel"
     selection.write_text("".join(lines), encoding="utf-8")
-    code = "import sys; sys.stdout.buffer.write(open(sys.argv[1], 'rb').read())"
-    with open(capture, "w", encoding="utf-8") as f:
-        proc = subprocess.Popen(
-            [sys.executable, "-c", code, str(selection)],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
-        for line in proc.stdout:
-            log_line(line)
-            f.write(line)
-        proc.wait()
+    code = "import sys; sys.stderr.buffer.write(open(sys.argv[1], 'rb').read())"
+    tee = pc._FdTee(str(log_path))
+    try:
+        subprocess.run([sys.executable, "-c", code, str(selection)], check=True)
+    finally:
+        tee.stop()
     selection.unlink(missing_ok=True)
-    return capture
+    return log_path
 
 
 import perf_utils as pc
@@ -237,14 +228,14 @@ def run_simulated_case(case: str) -> int:
 
     if use_real:
         print(f"[sim] real log={new_log}", flush=True)
-        capture = _capture_terminal(case, _select_terminal_lines(new_log), out_dir)
-        series = pc.parse_metrics(capture)
+        _simulate_training(case, _select_terminal_lines(new_log), out_dir, log_path)
+        series = pc.parse_metrics(log_path)
     else:
         scale = 1.20 if mode == "FAIL" else 1.00
         run_metrics = _generate(case, seed=7, steps=steps, scale=scale)
         _write_log(run_metrics, log_path)
-        capture = _capture_terminal(case, _select_terminal_lines(log_path), out_dir)
-        series = pc.parse_metrics(capture)
+        _simulate_training(case, _select_terminal_lines(log_path), out_dir, log_path)
+        series = pc.parse_metrics(log_path)
 
     guard = pc.PerfGuard(
         reporters=(

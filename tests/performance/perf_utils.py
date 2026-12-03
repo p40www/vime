@@ -23,9 +23,11 @@ Environment knobs:
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import sys
+import threading
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from statistics import NormalDist
@@ -670,18 +672,54 @@ class PerfGuard:
 # ---------------------------------------------------------------------------
 
 
-class _Tee:
-    def __init__(self, terminal, file):
-        self.terminal = terminal
-        self.file = file
+class _FdTee:
+    """Mirror fd 1/2 to the terminal and keep only metric lines on disk."""
 
-    def write(self, text):
-        self.terminal.write(text)
-        self.file.write(text)
+    def __init__(self, log_path):
+        self._log = open(log_path, "wb", buffering=0)
+        self._pattern = re.compile("|".join(f"(?:{spec.pattern})" for spec in DEFAULT_METRICS))
+        self._saved_stdout = os.dup(1)
+        self._saved_stderr = os.dup(2)
+        read_fd, write_fd = os.pipe()
+        os.dup2(write_fd, 1)
+        os.dup2(write_fd, 2)
+        os.close(write_fd)
+        self._thread = threading.Thread(target=self._pump, args=(read_fd,), daemon=True)
+        self._thread.start()
 
-    def flush(self):
-        self.terminal.flush()
-        self.file.flush()
+    def _pump(self, read_fd):
+        pending = b""
+        with os.fdopen(read_fd, "rb", buffering=0) as source:
+            while True:
+                chunk = source.read(65536)
+                if not chunk:
+                    break
+                try:
+                    os.write(self._saved_stdout, chunk)
+                except OSError:
+                    pass
+                pending += chunk
+                lines = pending.split(b"\n")
+                pending = lines.pop()
+                for line in lines:
+                    self._write_metric(line)
+        if pending:
+            self._write_metric(pending)
+
+    def _write_metric(self, raw):
+        text = raw.decode("utf-8", errors="ignore")
+        if self._pattern.search(text):
+            self._log.write(raw + b"\n")
+
+    def stop(self):
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os.dup2(self._saved_stdout, 1)
+        os.dup2(self._saved_stderr, 2)
+        self._thread.join(timeout=30)
+        os.close(self._saved_stdout)
+        os.close(self._saved_stderr)
+        self._log.close()
 
 
 def run_guarded_training(
@@ -716,18 +754,16 @@ def run_guarded_training(
     env.update(extra_env or {})
 
     print(f"[perf] case={case} gpus={num_gpus} rollout={num_rollout} log={log_path}")
-    with open(log_path, "w") as log_file:
-        old_stdout = sys.stdout
-        sys.stdout = _Tee(old_stdout, log_file)
-        try:
-            U.execute_train(
-                train_args=train_args,
-                num_gpus_per_node=num_gpus,
-                megatron_model_type=megatron_model_type,
-                extra_env_vars=env,
-            )
-        finally:
-            sys.stdout = old_stdout
+    tee = _FdTee(log_path)
+    try:
+        U.execute_train(
+            train_args=train_args,
+            num_gpus_per_node=num_gpus,
+            megatron_model_type=megatron_model_type,
+            extra_env_vars=env,
+        )
+    finally:
+        tee.stop()
 
     series = parse_metrics(log_path, guard.metrics)
     print(f"[perf] parsed {len(series.get('step_time', []))} steps")
