@@ -265,7 +265,7 @@ class QuadChart(ChartRenderer):
     groups = (
         ("time", ("step_time", "rollout_time", "train_time", "update_weights_time"), 4.2),
         ("throughput", ("tokens_per_gpu_per_sec", "actor_train_tok_per_s"), 4.0),
-        ("quality", ("raw_reward", "abs_diff"), 4.0),
+        ("precision", ("raw_reward", "abs_diff"), 4.0),
     )
 
     def render(self, case, series, baseline, results, out_path):
