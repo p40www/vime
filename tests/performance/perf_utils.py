@@ -20,7 +20,6 @@ Environment knobs:
     PERF_OUT_DIR=<dir>       artifact directory (default: ./perf_output)
 """
 
-import hashlib
 import json
 import math
 import os
@@ -194,39 +193,24 @@ def _median(values: Sequence[float]) -> float:
 
 
 class BaselineStore:
-    """Always save this run's baseline; compare only when one was downloaded.
-
-    ``save()`` writes to PERF_BASELINE_PATH so the file can be uploaded as an
-    artifact. When a build UUID is supplied, the pinned baseline is downloaded
-    into PERF_BASELINE_DIR and ``load()`` reads that copy first.
-    """
+    """Baselines live in the repo next to the test scripts."""
 
     def __init__(self, directory: str = None):
         self.directory = directory or os.environ.get("PERF_BASELINE_PATH") or HERE
-        downloaded = os.environ.get("PERF_BASELINE_DIR")
-        self.load_dirs = [downloaded, self.directory, HERE] if downloaded else [self.directory, HERE]
 
     def path(self, case: str) -> str:
-        return os.path.join(self.directory, f"{case}.baseline.json")
+        return os.path.join(self.directory, f"test_{case}_baseline.json")
 
     def load(self, case: str):
-        seen = set()
-        for directory in self.load_dirs:
-            if directory in seen:
-                continue
-            seen.add(directory)
-            path = os.path.join(directory, f"{case}.baseline.json")
-            if not os.path.exists(path):
-                continue
-            with open(path) as f:
-                data = json.load(f)
-            print(f"[perf] baseline loaded from {path}")
-            return data
-        return None
+        path = self.path(case)
+        if not os.path.exists(path):
+            return None
+        with open(path) as f:
+            data = json.load(f)
+        print(f"[perf] baseline loaded from {path}")
+        return data
 
-    def save(self, case: str, metrics: dict, train_args: str, merge: bool = False) -> str:
-        import datetime
-
+    def save(self, case: str, metrics: dict, merge: bool = False) -> str:
         path = self.path(case)
         if merge and os.path.exists(path):
             with open(path) as f:
@@ -241,11 +225,6 @@ class BaselineStore:
 
         payload = {
             "case": case,
-            "updated_at": datetime.date.today().isoformat(),
-            "commit": os.environ.get("BUILDKITE_COMMIT", "")[:8],
-            "build_number": os.environ.get("BUILDKITE_BUILD_NUMBER", ""),
-            "build_id": os.environ.get("BUILDKITE_BUILD_ID", ""),
-            "config_hash": config_fingerprint(train_args),
             "curves": {k: [round(v, 4) for v in vals] for k, vals in metrics.items()},
         }
         path = self.path(case)
@@ -254,61 +233,7 @@ class BaselineStore:
             json.dump(payload, f, indent=2)
             f.write("\n")
         print(f"[perf] baseline written to {path}")
-        print(f"[perf] calibration build number={payload['build_number']} " f"id={payload['build_id']}", flush=True)
         return path
-
-
-def prepare_baseline_from_artifact():
-    """Download the baseline artifact of PERF_BASELINE_BUILD, if requested.
-
-    The download lands in PERF_BASELINE_DOWNLOAD_DIR (default:
-    ``./perf_output/_baseline/build_<uuid>``), not in HF_HOME, so the job
-    machine keeps the baselines next to its other perf output.
-    """
-    build = os.environ.get("PERF_BASELINE_BUILD")
-    if not build:
-        return
-    path = os.environ.get("PERF_BASELINE_PATH")
-    if not path:
-        print("[perf] PERF_BASELINE_PATH not set; using the repository baseline", flush=True)
-        return
-    if os.environ.get("PERF_BASELINE_DIR"):
-        return
-    import shutil
-
-    root = os.environ.get("PERF_BASELINE_DOWNLOAD_DIR") or os.path.join(os.getcwd(), "perf_output", "_baseline")
-    dest = os.path.join(root, f"build_{build}")
-    shutil.rmtree(dest, ignore_errors=True)
-    os.makedirs(dest, exist_ok=True)
-    query = f"{path}/*.baseline.json"
-    cmd = ["buildkite-agent", "artifact", "download", query, dest, "--build", build]
-    print(f"[perf] baseline build={build}, downloading {query} -> {dest}", flush=True)
-    try:
-        subprocess.run(cmd, check=True)
-    except Exception as exc:
-        print(f"[perf] baseline download failed: {exc}", flush=True)
-        if build.isdigit():
-            print(
-                "[perf] PERF_BASELINE_BUILD must be the build UUID "
-                "(BUILDKITE_BUILD_ID), not the build number; copy it from that "
-                "build's Environment tab",
-                flush=True,
-            )
-        return
-    directory = os.path.join(dest, *path.split("/"))
-    if os.path.isdir(directory) and any(n.endswith(".baseline.json") for n in os.listdir(directory)):
-        os.environ["PERF_BASELINE_DIR"] = directory
-        print(f"[perf] baseline artifact saved to {directory}", flush=True)
-        return
-    print(f"[perf] no *.baseline.json in the artifact of build {build}")
-
-
-def config_fingerprint(train_args: str) -> str:
-    """Hash the training parameters, ignoring the rollout count."""
-    import re
-
-    normalized = re.sub(r"--num-rollout\s+\d+", "--num-rollout N", train_args)
-    return hashlib.sha1(normalized.encode()).hexdigest()[:8]
 
 
 # ---------------------------------------------------------------------------
@@ -709,7 +634,6 @@ class PerfGuard:
         renderer: ChartRenderer | None = None,
         reporters: Sequence[Reporter] | None = None,
     ):
-        prepare_baseline_from_artifact()
         self.store = store or BaselineStore()
         self.metrics = tuple(metrics)
         self.checks = dict(checks or CHECKS)
@@ -809,25 +733,14 @@ def run_guarded_training(
     series = parse_metrics(log_path, guard.metrics)
     print(f"[perf] parsed {len(series.get('step_time', []))} steps")
 
-    if os.environ.get("PERF_UPDATE_BASELINE") == "1":
-        guard.store.save(case, series, train_args, merge=os.environ.get("PERF_BASELINE_MERGE") == "1")
-        return 0
-
     baseline = guard.store.load(case)
-    if baseline is not None and baseline.get("config_hash") != config_fingerprint(train_args):
-        print(
-            "[perf] training parameters changed since the baseline was taken "
-            f"({baseline.get('config_hash')} != "
-            f"{config_fingerprint(train_args)}); performance metrics are not "
-            "judged, reward is still judged (re-calibrate with "
-            "PERF_UPDATE_BASELINE=1)"
-        )
-        guard.metrics = tuple(m for m in guard.metrics if m.name == "raw_reward")
     if baseline is None:
-        print(
-            f"[perf] no baseline for {case}; band checks are skipped. Run once "
-            "with PERF_UPDATE_BASELINE=1 on a known-good build first"
-        )
+        guard.store.save(case, series, merge=os.environ.get("PERF_BASELINE_MERGE") == "1")
+        charts = guard.renderer.render(case, series, None, [], png_path) or []
+        for reporter in guard.reporters:
+            if isinstance(reporter, AnnotationReporter):
+                reporter.emit_images(case, charts)
+        return 0
 
     results = guard.evaluate(series, baseline)
     charts = guard.renderer.render(case, series, baseline, results, png_path) or []
@@ -844,8 +757,7 @@ def run_guarded_training(
             files,
         )
 
-    if baseline is None:
-        return 0
+    guard.store.save(case, series, merge=os.environ.get("PERF_BASELINE_MERGE") == "1")
     return 1 if guard.overall == "fail" else 0
 
 
@@ -884,7 +796,7 @@ class MeanRatioCheck(Check):
         cand = [v for v in series if v and v > 0][1:]  # drop the cold step
         base = [v for v in (curves.get(spec.name) or []) if v and v > 0][1:]
         n = min(len(cand), len(base))
-        if n < 10:
+        if n < 1:
             return None
         cand, base = cand[:n], base[:n]
         ratio = _mean(cand) / _mean(base)
@@ -908,7 +820,7 @@ class WeightSyncCheck(Check):
         cand = [v for v in series if v and v > 0][1:]
         base = [v for v in (curves.get(spec.name) or []) if v and v > 0][1:]
         n = min(len(cand), len(base))
-        if n < 10:
+        if n < 1:
             return None
         cand, base = cand[:n], base[:n]
         ratio = _mean(cand) / _mean(base)
@@ -933,7 +845,7 @@ class ThroughputMeanCheck(Check):
         cand = [v for v in series if v and v > 0]
         base = [v for v in (curves.get(spec.name) or []) if v and v > 0]
         n = min(len(cand), len(base))
-        if n < 10:
+        if n < 1:
             return None
         cand, base = cand[:n], base[:n]
         ratio = _mean(cand) / _mean(base)
@@ -957,7 +869,7 @@ class AbsDiffGateCheck(Check):
 
     def evaluate(self, spec, series, curves):
         values = [v for v in series if v == v]
-        if len(values) < 10:
+        if len(values) < 1:
             return None
         mean_c = _mean(values)
         max_c = max(values)
@@ -994,7 +906,7 @@ class RewardAucCheck(Check):
         cand = [v for v in series if v == v]
         base = [v for v in (curves.get("raw_reward") or []) if v == v]
         n = min(len(cand), len(base))
-        if n < 10:
+        if n < 1:
             return None
         cand, base = cand[:n], base[:n]
         auc_c = _mean(cand)

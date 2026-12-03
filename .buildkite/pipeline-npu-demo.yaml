@@ -20,7 +20,6 @@ env:
   BUILDKITE_BUILD_CHECKOUT_PATH: C:/buildkite-agent/builds/shared/vime-perf-demo
   PERF_LOG_DIR: D:/Projects/WORK/VLLM/logs/perf_real
   # Judging run: build 39's UUID (BUILDKITE_BUILD_ID), not its build number.
-  PERF_BASELINE_BUILD: "01a234d5-5f33-4883-84cd-b41417037010"
 
 steps:
   - group: ":hammer: vime perf demo"
@@ -55,7 +54,7 @@ steps:
           - perf_output/logdemo/console/*.png
           - perf_output/logdemo/console/*.json
           - perf_output/logdemo/console/*.log
-          - perf_output/baseline/qwen3_4B_stream/*.baseline.json
+          - perf_output/baseline/qwen3_4B_stream/test_*_baseline.json
         agents:
           queue: local-demo
 
@@ -72,7 +71,7 @@ steps:
         artifact_paths:
           - perf_output/qwen3_4B/*.png
           - perf_output/qwen3_4B/*.json
-          - perf_output/baseline/qwen3_4B/*.baseline.json
+          - perf_output/baseline/qwen3_4B/test_*_baseline.json
         agents:
           queue: local-demo
 
@@ -89,7 +88,7 @@ steps:
         artifact_paths:
           - perf_output/qwen3_30B_A3B/*.png
           - perf_output/qwen3_30B_A3B/*.json
-          - perf_output/baseline/qwen3_30B_A3B/*.baseline.json
+          - perf_output/baseline/qwen3_30B_A3B/test_*_baseline.json
         agents:
           queue: local-demo
 
@@ -108,7 +107,7 @@ steps:
           - perf_output/qwen3_5_35B_A3B/*.png
           - perf_output/qwen3_5_35B_A3B/*.json
           - perf_output/qwen3_5_35B_A3B/*.log
-          - perf_output/baseline/qwen3_5_35B_A3B/*.baseline.json
+          - perf_output/baseline/qwen3_5_35B_A3B/test_*_baseline.json
         agents:
           queue: local-demo
 
@@ -127,6 +126,6 @@ steps:
           - perf_output/qwen3_5_35B_A3B_degraded/*.png
           - perf_output/qwen3_5_35B_A3B_degraded/*.json
           - perf_output/qwen3_5_35B_A3B_degraded/*.log
-          - perf_output/baseline/qwen3_5_35B_A3B_degraded/*.baseline.json
+          - perf_output/baseline/qwen3_5_35B_A3B_degraded/test_*_baseline.json
         agents:
           queue: local-demo

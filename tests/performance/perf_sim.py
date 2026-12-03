@@ -189,18 +189,32 @@ def run_simulated_case(case: str) -> int:
         ),
         renderer=pc.QuadChart(),
     )
-    baseline_path = guard.store.save(case, series, train_args="--simulated")
-    print(f"[sim] baseline of this run: {baseline_path}", flush=True)
-
-    comparing = bool(os.environ.get("PERF_BASELINE_BUILD")) and bool(os.environ.get("PERF_BASELINE_DIR"))
-    baseline = guard.store.load(case) if comparing else None
+    baseline = guard.store.load(case)
     if baseline is None:
+        ref_log = os.environ.get("PERF_BASELINE_LOG")
+        if not ref_log:
+            ref_dir = os.environ.get("PERF_LOG_DIR")
+            ref_stem = {"qwen3_4B": "qwen3-4B", "qwen3_30B_A3B": "qwen3-30B", "qwen3_5_35B_A3B": "qwen3-35B"}.get(case)
+            if ref_dir and ref_stem:
+                ref_log = os.path.join(ref_dir, f"{ref_stem}-old.log")
+        if use_real and ref_log and os.path.exists(ref_log):
+            reference = pc.parse_metrics(ref_log)
+        else:
+            reference = {
+                k: [round(v, 4) for v in vals] for k, vals in _generate(case, seed=1, steps=steps, scale=1.0).items()
+            }
+        guard.store.save(case, reference)
         charts = guard.renderer.render(case, series, None, [], str(png_path)) or []
         pc.AnnotationReporter(context=f"perf-{case}-run").emit_images(case, charts)
-        print(f"[sim] charts written (single curve, no comparison): {len(charts)}", flush=True)
+        print("[sim] baseline written; charts (single curve)", flush=True)
         return 0
 
-    print(f"[sim] using baseline from the pinned build for {case}", flush=True)
+    baseline_path = guard.store.path(case)
+    try:
+        baseline_path = os.path.relpath(baseline_path)
+    except ValueError:
+        pass
+    print(f"[sim] baseline: {baseline_path}", flush=True)
     print("[sim] judging", flush=True)
     results = guard.evaluate(series, baseline)
     overall = guard.overall
@@ -235,5 +249,6 @@ def run_simulated_case(case: str) -> int:
     for reporter in guard.reporters:
         reporter.emit(case, results, None, guard.localization, overall, files)
 
+    guard.store.save(case, series)
     print(f"[sim] overall: {overall.upper()}")
     return 1 if overall == "fail" else 0

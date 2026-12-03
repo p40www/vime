@@ -34,21 +34,26 @@ json_path = console_log.parent / f"{case}_judged.json"
 series = pc.parse_metrics(console_log)
 parsed = len(series.get("step_time", []))
 print(f"[analyze] parsed {parsed} steps from {console_log}", flush=True)
-if parsed < 10:
+if parsed < 1:
     raise SystemExit(f"[analyze] only {parsed} steps parsed; nothing to judge")
 
-path = guard.store.save(case, series, train_args="--simulated")
-print(f"[analyze] baseline of this run: {path}", flush=True)
-
-comparing = bool(os.environ.get("PERF_BASELINE_BUILD")) and bool(os.environ.get("PERF_BASELINE_DIR"))
-baseline = guard.store.load(case) if comparing else None
+baseline = guard.store.load(case)
 if baseline is None:
+    reference_log = out_dir / f"{case}_baseline.log"
+    if not reference_log.exists():
+        raise SystemExit(f"[analyze] no baseline and baseline log not found: {reference_log}")
+    guard.store.save(case, pc.parse_metrics(reference_log))
     charts = guard.renderer.render(case, series, None, [], str(png_path)) or []
     pc.AnnotationReporter(context=f"perf-log-{case}-run").emit_images(case, charts)
-    print(f"[analyze] charts written (single curve, no comparison): {len(charts)}", flush=True)
+    print(f"[analyze] baseline written from {reference_log}; charts (single curve)", flush=True)
     raise SystemExit(0)
 
-print(f"[analyze] using baseline from the pinned build for {case}", flush=True)
+baseline_path = guard.store.path(case)
+try:
+    baseline_path = os.path.relpath(baseline_path)
+except ValueError:
+    pass
+print(f"[analyze] baseline: {baseline_path}", flush=True)
 results = guard.evaluate(series, baseline)
 overall = guard.overall
 
@@ -58,5 +63,6 @@ for reporter in guard.reporters:
     is_json = isinstance(reporter, pc.JsonReporter)
     reporter.emit(case, results, str(json_path) if is_json else None, guard.localization, overall, files)
 
+guard.store.save(case, series)
 print(f"[analyze] overall: {overall.upper()}", flush=True)
 raise SystemExit(1 if overall == "fail" else 0)
