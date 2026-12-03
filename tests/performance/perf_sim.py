@@ -16,6 +16,8 @@ import json
 import logging
 import os
 import random
+import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -31,6 +33,53 @@ if not _CONSOLE.handlers:
 def log_line(line: str) -> None:
     """Emit one already-formatted training line through the logging stack."""
     _CONSOLE.info(line.rstrip("\n"))
+
+
+_METRIC_LINE = re.compile(
+    r"perf/|rollout/raw_reward|train_rollout_logprob_abs_diff|"
+    r"response_len/mean|train/kl_loss|rollout/entropy|train/entropy_loss"
+)
+
+
+def _select_terminal_lines(source, noise_limit=10):
+    """Keep metric lines and a few unrelated ones, like a noisy terminal."""
+    metrics, noise = [], []
+    with open(source, encoding="utf-8", errors="ignore") as f:
+        for line in f:
+            if _METRIC_LINE.search(line):
+                metrics.append(line)
+            elif len(noise) < noise_limit and line.strip():
+                noise.append(line)
+    selected = []
+    for i, line in enumerate(metrics):
+        selected.append(line)
+        if noise and i % 10 == 9:
+            selected.append(noise.pop(0))
+    selected.extend(noise)
+    return selected
+
+
+def _capture_terminal(case, lines, out_dir):
+    """Replay lines through a child stdout pipe and capture that stream."""
+    capture = out_dir / f"perf_{case}_terminal.log"
+    selection = out_dir / f"perf_{case}_terminal.sel"
+    selection.write_text("".join(lines), encoding="utf-8")
+    code = "import sys; sys.stdout.buffer.write(open(sys.argv[1], 'rb').read())"
+    with open(capture, "w", encoding="utf-8") as f:
+        proc = subprocess.Popen(
+            [sys.executable, "-c", code, str(selection)],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        for line in proc.stdout:
+            log_line(line)
+            f.write(line)
+        proc.wait()
+    selection.unlink(missing_ok=True)
+    return capture
 
 
 import perf_utils as pc
@@ -191,18 +240,14 @@ def run_simulated_case(case: str) -> int:
 
     if use_real:
         print(f"[sim] real log={new_log}", flush=True)
-        with open(new_log, encoding="utf-8", errors="ignore") as f:
-            for line in f:
-                log_line(line)
-        series = pc.parse_metrics(new_log)
+        capture = _capture_terminal(case, _select_terminal_lines(new_log), out_dir)
+        series = pc.parse_metrics(capture)
     else:
         scale = 1.20 if mode == "FAIL" else 1.00
         run_metrics = _generate(case, seed=7, steps=steps, scale=scale)
         _write_log(run_metrics, log_path)
-        with open(log_path, encoding="utf-8", errors="ignore") as f:
-            for line in f:
-                log_line(line)
-        series = pc.parse_metrics(log_path)
+        capture = _capture_terminal(case, _select_terminal_lines(log_path), out_dir)
+        series = pc.parse_metrics(capture)
 
     guard = pc.PerfGuard(
         reporters=(
