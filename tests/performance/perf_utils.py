@@ -109,10 +109,6 @@ DEFAULT_METRICS: tuple[MetricSpec, ...] = (
         direction="higher",
         tolerance=0.05,
     ),
-    # Series used only by the reward joint constraints and the chart.
-    MetricSpec("response_len", r"response_len/mean':\s*([\d.]+)", "response_len (mean)", checks=()),
-    MetricSpec("kl", r"train/kl_loss':\s*([-\d.eE+]+)", "kl_loss", checks=(), panel=False),
-    MetricSpec("entropy", r"rollout/entropy':\s*([-\d.eE+]+)", "entropy", checks=(), panel=False),
 )
 
 METRICS_BY_NAME = {spec.name: spec for spec in DEFAULT_METRICS}

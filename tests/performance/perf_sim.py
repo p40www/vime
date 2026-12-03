@@ -109,9 +109,6 @@ def _generate(case, seed, steps, scale=1.0):
         out["actor_train_tok_per_s"].append(4100 / (k * scale) + rng.uniform(-80, 80) / k)
         out["abs_diff"].append(0.0108 + rng.uniform(-0.0012, 0.0012))
         out["raw_reward"].append(0.09 + 0.0074 * i + rng.uniform(-0.02, 0.02))
-        out["response_len"].append(1500 + rng.uniform(-40, 40))
-        out["kl"].append(abs(0.0021 + rng.uniform(-0.0006, 0.0006)))
-        out["entropy"].append(0.35 - 0.0004 * i + rng.uniform(-0.008, 0.008))
     return out
 
 
@@ -122,7 +119,7 @@ def _iter_log_lines(metrics):
         ts = f"2026-11-04 06:{(i // 60) % 60:02d}:{(i * 7) % 60:02d}"
         req_e2e = 74.3 + (i % 5) * 0.4
         decode = 27.3 - (i % 4) * 0.05
-        resp = metrics["response_len"][i]
+        resp = 1500 + ((i * 37) % 81) - 40
         raw_reward = metrics["raw_reward"][i]
         abs_diff = metrics["abs_diff"][i]
         rollout_time = metrics["rollout_time"][i]
