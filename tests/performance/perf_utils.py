@@ -131,7 +131,7 @@ def parse_metrics(log_path, specs: Sequence[MetricSpec] = DEFAULT_METRICS):
     return {spec.name: [float(m) for m in re.findall(spec.pattern, text)] for spec in specs}
 
 
-MAX_STEPS = int(os.environ.get("PERF_MAX_STEPS", "15"))
+MAX_STEPS = int(os.environ.get("PERF_MAX_STEPS", "20"))
 P95_MIN_SAMPLES = 10
 
 
