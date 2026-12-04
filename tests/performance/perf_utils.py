@@ -514,7 +514,7 @@ class AnnotationReporter(Reporter):
                 continue
             rel = os.path.relpath(artifact).replace("\\", "/")
             url = f"artifact://{rel}"
-            markdown += f'\n\n<a href="{url}"><img src="{url}" ' f'alt="{name}" width="100%"></a>'
+            markdown += f'\n\n<a href="{url}"><img src="{url}" ' f'alt="{name}" width="50%"></a>'
         if overall is None:
             verdicts = [r.result_verdict() for r in results]
             overall = "fail" if "fail" in verdicts else ("inconclusive" if "inconclusive" in verdicts else "pass")
@@ -546,7 +546,7 @@ class AnnotationReporter(Reporter):
                 continue
             rel = os.path.relpath(artifact).replace("\\", "/")
             url = f"artifact://{rel}"
-            markdown += f'\n\n<a href="{url}"><img src="{url}" alt="{name}" width="100%"></a>'
+            markdown += f'\n\n<a href="{url}"><img src="{url}" alt="{name}" width="50%"></a>'
         scopes = ["build", "job"] if self.scope == "both" else [self.scope]
         for scope in scopes:
             _run_agent(
