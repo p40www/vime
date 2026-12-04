@@ -63,11 +63,17 @@ class MetricSpec:
 
 
 DEFAULT_METRICS: tuple[MetricSpec, ...] = (
-    MetricSpec("step_time", r"perf/step_time':\s*([\d.]+)", "step_time (s)", checks=("ratio",), tolerance=0.05),
+    MetricSpec("step_time", r"perf/step_time':\s*([\d.]+)", "step_time (s)", checks=("ratio", "p95"), tolerance=0.05),
     MetricSpec(
-        "rollout_time", r"perf/rollout_time':\s*([\d.]+)", "rollout_time (s)", checks=("ratio",), tolerance=0.05
+        "rollout_time",
+        r"perf/rollout_time':\s*([\d.]+)",
+        "rollout_time (s)",
+        checks=("ratio", "p95"),
+        tolerance=0.05,
     ),
-    MetricSpec("train_time", r"perf/train_time':\s*([\d.]+)", "train_time (s)", checks=("ratio",), tolerance=0.05),
+    MetricSpec(
+        "train_time", r"perf/train_time':\s*([\d.]+)", "train_time (s)", checks=("ratio", "p95"), tolerance=0.05
+    ),
     MetricSpec(
         "update_weights_time",
         r"perf/update_weights_time':\s*([\d.]+)",
@@ -347,6 +353,46 @@ class QuadChart(ChartRenderer):
                 plotted.extend(base_curve[:n])
             ax.plot(range(len(values)), values, color="#c0392b", lw=1.1, ls="--", label="new")
 
+            p95_limit = None
+            if "p95" in spec.checks and base_curve:
+                base_p95_values = [v for v in base_curve[1:] if v and v > 0]
+                new_p95_values = [v for v in values[1:] if v and v > 0]
+                if len(base_p95_values) >= 20 and len(new_p95_values) >= 20:
+                    p95_limit = _quantile(base_p95_values, 0.95) * (1 + spec.tolerance)
+                    plotted.append(p95_limit)
+                    ax.axhline(
+                        p95_limit,
+                        color="#666666",
+                        ls=":",
+                        lw=1.2,
+                        label=f"P95 limit {p95_limit:.1f}",
+                    )
+                    exceed = [(i, v) for i, v in enumerate(values) if i > 0 and v > p95_limit]
+                    if exceed:
+                        ax.scatter(
+                            [i for i, _ in exceed],
+                            [v for _, v in exceed],
+                            color="crimson",
+                            s=18,
+                            zorder=5,
+                            label=f"over limit ({len(exceed)})",
+                        )
+                    new_p95 = _quantile(new_p95_values, 0.95)
+                    coverage = sum(1 for v in new_p95_values if v <= p95_limit) / len(new_p95_values)
+                    passed = new_p95 <= p95_limit
+                    ax.text(
+                        0.01,
+                        0.97,
+                        f"P95 {new_p95:.1f} / {p95_limit:.1f}  "
+                        f"({coverage * 100:.1f}% <= limit)  "
+                        f"{'PASS' if passed else 'FAIL'}",
+                        transform=ax.transAxes,
+                        ha="left",
+                        va="top",
+                        fontsize=8,
+                        color="#2e7d32" if passed else "#c62828",
+                    )
+
             lo, hi = min(plotted), max(plotted)
             span = hi - lo
             if span <= 0:
@@ -539,11 +585,16 @@ class JsonReporter(Reporter):
 
 def _display_metric(metric: str) -> str:
     """Use the human label in tables; keep unknown (derived) names as-is."""
-    trend = metric.endswith("_trend")
-    base = metric[:-6] if trend else metric
+    suffix = None
+    if metric.endswith("_trend"):
+        suffix, base = "trend", metric[:-6]
+    elif metric.endswith("_p95"):
+        suffix, base = "P95", metric[:-4]
+    else:
+        base = metric
     spec = METRICS_BY_NAME.get(base)
     label = spec.label if spec else base
-    return f"{label} (trend)" if trend else label
+    return f"{label} ({suffix})" if suffix else label
 
 
 def _fmt(value) -> str:
@@ -559,6 +610,31 @@ def _fmt(value) -> str:
     return f"{value:.4f}"
 
 
+def _delta_html(metric, ratio):
+    if not isinstance(ratio, (int, float)):
+        return "—"
+    pct = (ratio - 1) * 100
+    if abs(pct) < 0.05:
+        return "0.0%"
+    if metric.endswith("_trend"):
+        base = metric[:-6]
+    elif metric.endswith("_p95"):
+        base = metric[:-4]
+    else:
+        base = metric
+    spec = METRICS_BY_NAME.get(base)
+    direction = spec.direction if spec else "lower"
+    improved = (direction == "lower" and pct < 0) or (direction == "higher" and pct > 0)
+    css = "bg-green" if improved else "bg-red"
+    return f'<span class="{css} white px1">{pct:+.1f}%</span>'
+
+
+def _verdict_html(row):
+    label = row.result_verdict().upper()
+    css = {"PASS": "bg-green white", "FAIL": "bg-red white", "INCONCLUSIVE": "bg-yellow black"}.get(label)
+    return f'<span class="{css} px1">{label}</span>' if css else label
+
+
 def markdown_table(
     case, results: Iterable[CheckResult], localization: Iterable[CheckResult] = (), overall: str | None = None
 ) -> str:
@@ -566,6 +642,8 @@ def markdown_table(
     if overall is None:
         verdicts = [r.result_verdict() for r in results]
         overall = "fail" if "fail" in verdicts else ("inconclusive" if "inconclusive" in verdicts else "pass")
+    p95_by_metric = {row.metric[:-4]: row for row in results if row.metric.endswith("_p95")}
+    mean_rows = [row for row in results if not row.metric.endswith("_p95")]
     lines = [
         f"**Performance guard: `{case}`**",
         "",
@@ -573,35 +651,36 @@ def markdown_table(
     ]
     lines += [
         "",
-        "| metric | new | baseline | vs baseline | verdict |",
-        "|---|---|---|---|---|",
+        "| metric | mean new / base (Δ) | mean | P95 new / base (limit, Δ) | coverage | tail |",
+        "|---|---|---|---|---|---|",
     ]
-    for row in results:
+    for row in mean_rows:
         detail = row.detail or {}
-        ratio = detail.get("ratio")
-        if isinstance(ratio, (int, float)):
-            pct = (ratio - 1) * 100
-            if abs(pct) < 0.05:
-                delta = "0.0%"
-            else:
-                base_name = row.metric[:-6] if row.metric.endswith("_trend") else row.metric
-                spec = METRICS_BY_NAME.get(base_name)
-                direction = spec.direction if spec else "lower"
-                improved = (direction == "lower" and pct < 0) or (direction == "higher" and pct > 0)
-                css = "bg-green" if improved else "bg-red"
-                delta = f'<span class="{css} white px1">' f"{pct:+.1f}%</span>"
+        mean_cell = (
+            f"{_fmt(detail.get('candidate'))} / {_fmt(detail.get('baseline'))} "
+            f"({_delta_html(row.metric, detail.get('ratio'))})"
+        )
+        p95 = p95_by_metric.get(row.metric)
+        if p95 is None:
+            p95_cell = coverage = tail = "—"
         else:
-            delta = "—"
-        raw_verdict = row.result_verdict().upper()
-        label = raw_verdict
-        css = {"PASS": "bg-green white", "FAIL": "bg-red white", "INCONCLUSIVE": "bg-yellow black"}.get(raw_verdict)
-        verdict = f'<span class="{css} px1">{label}</span>' if css else label
+            p95_detail = p95.detail or {}
+            p95_cell = (
+                f"{_fmt(p95_detail.get('candidate'))} / {_fmt(p95_detail.get('baseline'))} "
+                f"(limit {_fmt(p95_detail.get('limit'))}, "
+                f"{_delta_html(p95.metric, p95_detail.get('ratio'))})"
+            )
+            n = p95_detail.get("n") or 0
+            coverage = f"{n - (p95_detail.get('exceed_count') or 0)}/{n} "
+            coverage += f"({(p95_detail.get('coverage') or 0) * 100:.1f}%)"
+            tail = _verdict_html(p95)
         lines.append(
             f"| {_display_metric(row.metric)} "
-            f"| {_fmt(detail.get('candidate'))} "
-            f"| {_fmt(detail.get('baseline'))} "
-            f"| {delta} "
-            f"| {verdict} |"
+            f"| {mean_cell} "
+            f"| {_verdict_html(row)} "
+            f"| {p95_cell} "
+            f"| {coverage} "
+            f"| {tail} |"
         )
     notes = [
         (row, (row.detail or {}).get("extra"))
@@ -846,6 +925,44 @@ class MeanRatioCheck(Check):
         return _ratio_result(spec, cand, base, ratio, verdict, extra, noise=noise, n=n)
 
 
+class P95RatioCheck(Check):
+    """Time metrics: P95(c)/P95(b) <= 1 + tolerance."""
+
+    name = "p95"
+    min_samples = 20
+
+    def evaluate(self, spec, series, curves):
+        cand = [v for v in series if v and v > 0][1:]  # drop the cold step
+        base = [v for v in (curves.get(spec.name) or []) if v and v > 0][1:]
+        n = min(len(cand), len(base))
+        if n < self.min_samples:
+            return None
+        cand, base = cand[:n], base[:n]
+        p95_c = _quantile(cand, 0.95)
+        p95_b = _quantile(base, 0.95)
+        ratio = p95_c / p95_b if p95_b else 0.0
+        limit = 1 + spec.tolerance
+        verdict = "pass" if ratio <= limit else "fail"
+        extra = f"P95 ratio={ratio:.3f} (limit {limit:.2f})"
+        return CheckResult(
+            metric=f"{spec.name}_p95",
+            actual=f"P95={p95_c:.3f}",
+            limit=f"P95<={p95_b * limit:.3f}",
+            passed=verdict == "pass",
+            verdict=verdict,
+            detail={
+                "candidate": round(p95_c, 4),
+                "baseline": round(p95_b, 4),
+                "limit": round(p95_b * limit, 4),
+                "ratio": round(ratio, 4),
+                "coverage": round(sum(1 for v in cand if v <= p95_b * limit) / n, 4),
+                "exceed_count": sum(1 for v in cand if v > p95_b * limit),
+                "extra": extra,
+                "n": n,
+            },
+        )
+
+
 class WeightSyncCheck(Check):
     """update_weights: mean(c)/mean(b) <= 1.05, +/-1% noise."""
 
@@ -960,6 +1077,7 @@ class RewardAucCheck(Check):
 
 CHECKS = {
     "ratio": MeanRatioCheck(),
+    "p95": P95RatioCheck(),
     "weight": WeightSyncCheck(),
     "mean_ratio": ThroughputMeanCheck(),
     "gate": AbsDiffGateCheck(),
