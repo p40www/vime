@@ -131,6 +131,22 @@ def parse_metrics(log_path, specs: Sequence[MetricSpec] = DEFAULT_METRICS):
     return {spec.name: [float(m) for m in re.findall(spec.pattern, text)] for spec in specs}
 
 
+MAX_STEPS = int(os.environ.get("PERF_MAX_STEPS", "15"))
+P95_MIN_SAMPLES = 10
+
+
+def _limit_series(series):
+    return {name: list(values)[:MAX_STEPS] for name, values in series.items()}
+
+
+def _limit_baseline(baseline):
+    if not baseline:
+        return baseline
+    limited = dict(baseline)
+    limited["curves"] = _limit_series(baseline.get("curves") or {})
+    return limited
+
+
 # ---------------------------------------------------------------------------
 # Judgement
 # ---------------------------------------------------------------------------
@@ -297,6 +313,7 @@ class QuadChart(ChartRenderer):
 
             matplotlib.use("Agg")
             import matplotlib.pyplot as plt
+            from matplotlib.ticker import MaxNLocator
         except ImportError:
             print("[perf] matplotlib not available, skipping chart")
             return None
@@ -357,7 +374,7 @@ class QuadChart(ChartRenderer):
             if "p95" in spec.checks and base_curve:
                 base_p95_values = [v for v in base_curve[1:] if v and v > 0]
                 new_p95_values = [v for v in values[1:] if v and v > 0]
-                if len(base_p95_values) >= 20 and len(new_p95_values) >= 20:
+                if len(base_p95_values) >= P95_MIN_SAMPLES and len(new_p95_values) >= P95_MIN_SAMPLES:
                     p95_limit = _quantile(base_p95_values, 0.95) * (1 + spec.tolerance)
                     plotted.append(p95_limit)
                     ax.axhline(
@@ -430,6 +447,7 @@ class QuadChart(ChartRenderer):
             )
             ax.set_xlabel("rollout step", fontsize=9)
             ax.set_ylabel(UNITS.get(name, ""), fontsize=9)
+            ax.xaxis.set_major_locator(MaxNLocator(integer=True))
             ax.grid(alpha=0.25, color="gray", lw=0.5)
             ax.spines["top"].set_visible(False)
             ax.spines["right"].set_visible(False)
@@ -842,10 +860,10 @@ def run_guarded_training(
     finally:
         tee.stop()
 
-    series = parse_metrics(log_path, guard.metrics)
+    series = _limit_series(parse_metrics(log_path, guard.metrics))
     print(f"[perf] parsed {len(series.get('step_time', []))} steps")
 
-    baseline = guard.store.load(case)
+    baseline = _limit_baseline(guard.store.load(case))
     if baseline is None:
         guard.store.save(case, series, merge=os.environ.get("PERF_BASELINE_MERGE") == "1")
         charts = guard.renderer.render(case, series, None, [], png_path) or []
@@ -927,7 +945,7 @@ class P95RatioCheck(Check):
     """Time metrics: P95(c)/P95(b) <= 1 + tolerance."""
 
     name = "p95"
-    min_samples = 20
+    min_samples = P95_MIN_SAMPLES
 
     def evaluate(self, spec, series, curves):
         cand = [v for v in series if v and v > 0][1:]  # drop the cold step

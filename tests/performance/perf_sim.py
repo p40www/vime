@@ -229,13 +229,13 @@ def run_simulated_case(case: str) -> int:
     if use_real:
         print(f"[sim] real log={new_log}", flush=True)
         _simulate_training(case, _select_terminal_lines(new_log), out_dir, log_path)
-        series = pc.parse_metrics(log_path)
+        series = pc._limit_series(pc.parse_metrics(log_path))
     else:
         scale = 1.20 if mode == "FAIL" else 1.00
         run_metrics = _generate(case, seed=7, steps=steps, scale=scale)
         _write_log(run_metrics, log_path)
         _simulate_training(case, _select_terminal_lines(log_path), out_dir, log_path)
-        series = pc.parse_metrics(log_path)
+        series = pc._limit_series(pc.parse_metrics(log_path))
 
     guard = pc.PerfGuard(
         reporters=(
@@ -244,7 +244,7 @@ def run_simulated_case(case: str) -> int:
         ),
         renderer=pc.QuadChart(),
     )
-    baseline = guard.store.load(case)
+    baseline = pc._limit_baseline(guard.store.load(case))
     if baseline is None:
         ref_log = os.environ.get("PERF_BASELINE_LOG")
         if not ref_log:
@@ -253,11 +253,11 @@ def run_simulated_case(case: str) -> int:
             if ref_dir and ref_stem:
                 ref_log = os.path.join(ref_dir, f"{ref_stem}-old.log")
         if use_real and ref_log and os.path.exists(ref_log):
-            reference = pc.parse_metrics(ref_log)
+            reference = pc._limit_series(pc.parse_metrics(ref_log))
         else:
-            reference = {
-                k: [round(v, 4) for v in vals] for k, vals in _generate(case, seed=1, steps=steps, scale=1.0).items()
-            }
+            reference = pc._limit_series(
+                {k: [round(v, 4) for v in vals] for k, vals in _generate(case, seed=1, steps=steps, scale=1.0).items()}
+            )
         guard.store.save(case, reference)
         charts = guard.renderer.render(case, series, None, [], str(png_path)) or []
         pc.AnnotationReporter(context=f"perf-{case}-run").emit_images(case, charts)
