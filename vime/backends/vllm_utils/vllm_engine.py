@@ -27,7 +27,6 @@ from vime.backends.vllm_utils.weight_checker import (
     expected_rank_prefixes,
     unpack_native_checksums,
 )
-from vime.platforms import current_platform
 from vime.ray.ray_actor import RayActor
 from vime.utils import accelerator, device_env
 from vime.utils.http_utils import _wrap_ipv6, get_host_info
@@ -902,7 +901,7 @@ def _compute_server_args(
 
     if (
         getattr(args, "check_weight_update_equal", False)
-        and current_platform().is_npu
+        and accelerator.is_npu_environment()
         and not args.rollout_external
         and worker_type != "encoder"
         and kwargs.get("worker_cls") in (None, "auto")
