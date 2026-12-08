@@ -1,0 +1,210 @@
+diff --git a/vime/backends/megatron_utils/update_weight/update_weight_from_sparse_hccl.py b/vime/backends/megatron_utils/update_weight/update_weight_from_sparse_hccl.py
+index 02518f9b..8e5a0d7c 100644
+--- a/vime/backends/megatron_utils/update_weight/update_weight_from_sparse_hccl.py
++++ b/vime/backends/megatron_utils/update_weight/update_weight_from_sparse_hccl.py
+@@ -281,7 +281,7 @@ class UpdateWeightFromSparseHCCL:
+         ray.get([engine.flush_cache.remote() for engine in self.rollout_engines])
+         self._client.start_weight_update()
+ 
+-    def _finish_update(self) -> None:
++    def _finish_update(self, *, resume_generation: bool) -> None:
+         if dist.get_rank() != 0:
+             return
+         assert self._client is not None
+@@ -291,7 +291,8 @@ class UpdateWeightFromSparseHCCL:
+             if not versions or any(version != str(self.weight_version) for version in versions):
+                 raise RuntimeError("Sparse full-seed recovery did not confirm every receiver version")
+         torch.accelerator.synchronize()
+-        ray.get([engine.continue_generation.remote() for engine in self.rollout_engines])
++        if resume_generation:
++            ray.get([engine.continue_generation.remote() for engine in self.rollout_engines])
+ 
+     def _sync_update_state(self, error: BaseException | None) -> tuple[bool, bool]:
+         """Replace the existing phase barrier with synchronized failure state."""
+@@ -302,7 +303,7 @@ class UpdateWeightFromSparseHCCL:
+         dist.all_reduce(state, op=dist.ReduceOp.MAX, group=get_gloo_group())
+         return bool(state[0].item()), bool(state[1].item())
+ 
+-    def _recover_before_payload(self) -> None:
++    def _recover_before_payload(self, *, resume_generation: bool) -> None:
+         """Restore a no-payload session; reconnect before a new dense baseline."""
+         cleanup_error = None
+         if dist.get_rank() == 0:
+@@ -316,7 +317,7 @@ class UpdateWeightFromSparseHCCL:
+                     exc_info=True,
+                 )
+             try:
+-                if cleanup_error is None and not self._requires_full_seed:
++                if resume_generation and cleanup_error is None and not self._requires_full_seed:
+                     ray.get([engine.continue_generation.remote() for engine in self.rollout_engines])
+             except Exception as error:
+                 cleanup_error = error
+@@ -408,7 +409,7 @@ class UpdateWeightFromSparseHCCL:
+                 bucket.flush()
+ 
+     @torch.no_grad()
+-    def update_weights(self) -> None:
++    def update_weights(self, *, resume_generation: bool = True) -> None:
+         if self._client is None:
+             raise RuntimeError("Sparse HCCL updater is not connected")
+         if self._failed:
+@@ -426,7 +427,7 @@ class UpdateWeightFromSparseHCCL:
+             begin_error = error
+         failed, _ = self._sync_update_state(begin_error)
+         if failed:
+-            self._recover_before_payload()
++            self._recover_before_payload(resume_generation=resume_generation)
+             dist.barrier(group=get_gloo_group())
+             self._raise_synchronized_error(begin_error, "begin")
+ 
+@@ -456,13 +457,13 @@ class UpdateWeightFromSparseHCCL:
+                         "Sparse HCCL update failed after payload transmission began; generation remains paused"
+                     )
+             else:
+-                self._recover_before_payload()
++                self._recover_before_payload(resume_generation=resume_generation)
+             dist.barrier(group=get_gloo_group())
+             self._raise_synchronized_error(phase_error, "prepare/publish")
+ 
+         finish_error: BaseException | None = None
+         try:
+-            self._finish_update()
++            self._finish_update(resume_generation=resume_generation)
+         except BaseException as error:
+             finish_error = error
+         failed, _ = self._sync_update_state(finish_error)
+diff --git a/tests/test_qwen3_30B_A3B_sparse_hccl_npu.py b/tests/test_qwen3_30B_A3B_sparse_hccl_npu.py
+index 79f66c26..41ebca46 100644
+--- a/tests/test_qwen3_30B_A3B_sparse_hccl_npu.py
++++ b/tests/test_qwen3_30B_A3B_sparse_hccl_npu.py
+@@ -236,7 +236,7 @@ def run_e2e(args):
+                 self._seed_baseline = self._baseline_state()
+             super().sleep()
+ 
+-        def update_weights(self):
++        def update_weights(self, *, resume_generation: bool = True):
+             updater = self.weight_updater
+             root = self._rank == 0
+             publish = updater._publish_flush
+@@ -272,7 +272,7 @@ def run_e2e(args):
+             updater._publish_flush = observe
+             updater._send_seed = observe_seed
+             try:
+-                super().update_weights()
++                super().update_weights(resume_generation=resume_generation)
+             finally:
+                 updater._publish_flush = publish
+                 updater._send_seed = send_seed
+diff --git a/tests/test_sparse_hccl.py b/tests/test_sparse_hccl.py
+index 59e73a26..ec3852b4 100644
+--- a/tests/test_sparse_hccl.py
++++ b/tests/test_sparse_hccl.py
+@@ -475,7 +475,7 @@ def test_suspend_connect_update_preserves_only_verified_baseline(
+     sent = []
+     updater._send_sparse_delta = lambda: sent.append("delta")
+     updater._send_seed = lambda: sent.append("seed")
+-    updater._finish_update = lambda: None
++    updater._finish_update = lambda **_: None
+     updater.update_weights()
+     assert sent == [expected_send]
+ 
+@@ -597,8 +597,8 @@ def _run_publish_failure_regression():
+                 )
+                 instance._begin_update = instance._ensure_export_index = lambda: None
+                 recovered, finished, visited, sent = [], [], [], []
+-                instance._recover_before_payload = lambda recovered=recovered: recovered.append(True)
+-                instance._finish_update = lambda finished=finished: finished.append(True)
++                instance._recover_before_payload = lambda recovered=recovered, **_: recovered.append(True)
++                instance._finish_update = lambda finished=finished, **_: finished.append(True)
+ 
+                 def send(patches, sent=sent, failure=failure):
+                     sent.extend(patches)
+@@ -1027,7 +1027,7 @@ def test_sparse_updates_do_not_replay_seed(updater):
+     finishes = []
+     updater._send_sparse_delta = lambda: None
+     updater._send_seed = lambda: pytest.fail("steady updates must not replay seed")
+-    updater._finish_update = lambda: finishes.append(updater.weight_version)
++    updater._finish_update = lambda **_: finishes.append(updater.weight_version)
+     for _ in range(3):
+         updater.update_weights()
+     assert finishes == [2, 3, 4]
+@@ -1051,7 +1051,7 @@ def test_nan_guard_precedes_payload_and_snapshots(updater, monkeypatch, local_na
+ 
+     monkeypatch.setattr(torch.distributed, "all_reduce", reduce)
+     recovered = []
+-    updater._recover_before_payload = lambda: recovered.append(True)
++    updater._recover_before_payload = lambda **_: recovered.append(True)
+     if local_nan or remote_nan:
+         updater._send_seed = lambda **kwargs: pytest.fail("NaN seed must not be sent")
+         updater._send_sparse_delta = lambda **kwargs: pytest.fail("NaN delta must not be sent")
+@@ -1061,7 +1061,7 @@ def test_nan_guard_precedes_payload_and_snapshots(updater, monkeypatch, local_na
+         assert recovered == [True] and not updater._payload_started
+     else:
+         updater._send_sparse_delta = lambda **kwargs: None
+-        updater._finish_update = lambda: None
++        updater._finish_update = lambda **_: None
+         updater.update_weights()
+         assert not recovered
+     assert calls == [int(local_nan)]
+@@ -1073,7 +1073,7 @@ def test_update_failure_preserves_safe_state(updater, phase):
+     """Recover before transmission; partial apply or failed finish must reject reuse."""
+     recovered = []
+ 
+-    def fail():
++    def fail(**_):
+         raise RuntimeError(f"{phase} failed")
+ 
+     def send():
+@@ -1084,9 +1084,9 @@ def test_update_failure_preserves_safe_state(updater, phase):
+ 
+     updater._send_sparse_delta = send
+     updater._ensure_export_index = fail if phase == "prepare" else lambda: None
+-    updater._recover_before_payload = lambda: recovered.append(True)
++    updater._recover_before_payload = lambda **_: recovered.append(True)
+     updater._finish_update = (
+-        fail if phase == "finish" else lambda: pytest.fail("failed update must not resume generation")
++        fail if phase == "finish" else lambda **_: pytest.fail("failed update must not resume generation")
+     )
+     with pytest.raises(RuntimeError, match=f"{phase} failed"):
+         updater.update_weights()
+@@ -1576,7 +1576,8 @@ def test_sparse_update_restores_actor_before_seed_and_snapshot(
+     )
+     sent = []
+ 
+-    def send():
++    def send(*, resume_generation):
++        assert resume_generation is True
+         events.append("send")
+         if fail_update:
+             raise RuntimeError("sparse update failed")
+@@ -1716,8 +1717,9 @@ def test_seed_publication_result_precedes_next_export_collective(tmp_path, cpu_g
+ 
+ 
+ @pytest.mark.unit
++@pytest.mark.parametrize("resume_generation", [False, True], ids=["deferred-resume", "resume"])
+ @pytest.mark.parametrize("retry_failure", [None, "cleanup", "seed", "finish", "version"])
+-def test_partial_update_reconnect_stays_paused_until_full_seed(tmp_path, cpu_gather, retry_failure):
++def test_partial_update_reconnect_stays_paused_until_full_seed(cpu_gather, retry_failure, resume_generation):
+     # Run the production recovery state machine with a receiver session double.
+     # Tensor writes and comparisons are real; no NPU/bootstrap dependencies.
+     import logging
+@@ -1857,13 +1859,14 @@ def test_partial_update_reconnect_stays_paused_until_full_seed(tmp_path, cpu_gat
+                     updater.update_weights()
+                 assert updater._requires_full_seed and state["resumes"] == 0
+                 updater.connect_rollout_engines([engine], None)
+-            updater.update_weights()
+-            assert not updater._requires_full_seed and state["resumes"] == 1
++            updater.update_weights(resume_generation=resume_generation)
++            assert not updater._requires_full_seed and state["resumes"] == int(resume_generation)
+             assert torch.equal(receiver, expected)
+         else:
+-            updater.update_weights()
+-            assert events[-2:] == ["seed", "resume"]
+-            assert not updater._requires_full_seed and state["resumes"] == 1
++            updater.update_weights(resume_generation=resume_generation)
++            expected_events = ["seed", "resume"] if resume_generation else ["seed"]
++            assert events[-len(expected_events) :] == expected_events
++            assert not updater._requires_full_seed and state["resumes"] == int(resume_generation)
+             assert state["version"] == str(updater.weight_version)
+             assert torch.equal(receiver, expected)
+     finally:
