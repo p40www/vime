@@ -143,7 +143,19 @@ def add_vllm_arguments(parser):
     parser.add_argument = _wrap_add_argument(old_add_argument)
     parser.add_argument_group = patched_add_argument_group
     AsyncEngineArgs.add_cli_args(parser)
-    parser.set_defaults(vllm_watchdog_config={"abort_on_timeout": True})
+    try:
+        import inspect
+
+        from vllm.config.watchdog_config import WatchdogConfig
+
+        _watchdog_default = (
+            {"abort_on_timeout": True}
+            if "abort_on_timeout" in inspect.signature(WatchdogConfig).parameters
+            else {}
+        )
+    except Exception:
+        _watchdog_default = {}
+    parser.set_defaults(vllm_watchdog_config=_watchdog_default)
     from vllm.entrypoints.common.cli_args import FrontendArgs
 
     FrontendArgs.add_cli_args(parser)
