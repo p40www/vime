@@ -84,6 +84,51 @@ CASE_SCALE = {
     "qwen3_5_35B_A3B": 6.2,
 }
 
+CASE_PARAMS = {
+    "qwen3_4B": [
+        ("Platform", "A3"),
+        ("NPU", "8"),
+        ("Model", "Qwen3-4B"),
+        ("TP / PP / CP / EP / ETP", "4 / 1 / 1 / 1 / 1"),
+        ("Actor / Rollout GPUs", "4 + 4"),
+        ("Colocate", "no"),
+        ("Engines", "1 x 4 GPUs"),
+        ("vLLM DP / EP", "1 / off"),
+        ("Rollout batch", "32 x 8"),
+        ("Global batch", "256"),
+        ("Max response len", "2048"),
+        ("Max tokens / GPU", "8192"),
+    ],
+    "qwen3_30B_A3B": [
+        ("Platform", "A3"),
+        ("NPU", "8"),
+        ("Model", "Qwen3-30B-A3B"),
+        ("TP / PP / CP / EP / ETP", "4 / 1 / 1 / 8 / 1"),
+        ("Actor / Rollout GPUs", "8 + 8"),
+        ("Colocate", "yes"),
+        ("Engines", "2 x 4 GPUs"),
+        ("vLLM DP / EP", "1 / on"),
+        ("Rollout batch", "32 x 8"),
+        ("Global batch", "256"),
+        ("Max response len", "8192"),
+        ("Max tokens / GPU", "20480"),
+    ],
+    "qwen3_5_35B_A3B": [
+        ("Platform", "A3"),
+        ("NPU", "16"),
+        ("Model", "Qwen3.5-35B-A3B"),
+        ("TP / PP / CP / EP / ETP", "2 / 1 / 1 / 8 / 1"),
+        ("Actor / Rollout GPUs", "8 + 8"),
+        ("Colocate", "no"),
+        ("Engines", "2 x 4 GPUs"),
+        ("vLLM DP / EP", "1 / on"),
+        ("Rollout batch", "8 x 8"),
+        ("Global batch", "64"),
+        ("Max response len", "8192"),
+        ("Max tokens / GPU", "9216"),
+    ],
+}
+
 
 def _generate(case, seed, steps, scale=1.0):
     k = CASE_SCALE.get(case, 1.0)
@@ -240,7 +285,7 @@ def run_simulated_case(case: str) -> int:
     guard = pc.PerfGuard(
         reporters=(
             pc.ConsoleReporter(),
-            pc.AnnotationReporter(context=f"perf-{case}-{mode.lower()}"),
+            pc.AnnotationReporter(context=f"perf-{case}-{mode.lower()}", params=CASE_PARAMS.get(case)),
         ),
         renderer=pc.QuadChart(),
     )

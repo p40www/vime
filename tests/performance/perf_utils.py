@@ -20,6 +20,7 @@ Environment knobs:
     PERF_OUT_DIR=<dir>       artifact directory (default: ./perf_output)
 """
 
+import html
 import json
 import math
 import os
@@ -493,6 +494,26 @@ class ConsoleReporter(Reporter):
         print("\n" + markdown_table(case, results, localization, overall) + "\n")
 
 
+def _params_table_html(params):
+    rows = [
+        '<tr><th colspan="2" class="left-align">Run parameters</th></tr>',
+    ]
+    for key, value in params:
+        rows.append(f'<tr><td class="pr2">{html.escape(str(key))}</td>' f"<td>{html.escape(str(value))}</td></tr>")
+    return "<table>\n" + "\n".join(rows) + "\n</table>"
+
+
+def _two_column_html(images, params):
+    left = "\n".join(f"<div>{image}</div>" for image in images) or "no chart"
+    right = _params_table_html(params)
+    return (
+        "<table>\n<tr>\n"
+        f'<td class="col-6 align-top">\n{left}\n</td>\n'
+        f'<td class="col-6 align-top">\n{right}\n</td>\n'
+        "</tr>\n</table>"
+    )
+
+
 class AnnotationReporter(Reporter):
     """Post the result table plus any chart images to the build page.
 
@@ -500,9 +521,16 @@ class AnnotationReporter(Reporter):
     links resolve as soon as the annotation renders.
     """
 
-    def __init__(self, context: str = "performance-guard", artifacts: Sequence[str] = (), scope: str | None = None):
+    def __init__(
+        self,
+        context: str = "performance-guard",
+        artifacts: Sequence[str] = (),
+        scope: str | None = None,
+        params: Sequence[tuple[str, str]] | None = None,
+    ):
         self.context = context
         self.artifacts = tuple(artifacts)
+        self.params = list(params or ())
         # "job" posts one panel per step: it shows on the step page and in the
         # build's Annotations tab (labelled by job), so there is no duplicate.
         # "build" keeps it only on the build page; "both" posts two copies.
@@ -521,7 +549,8 @@ class AnnotationReporter(Reporter):
         # Artifacts are published by the step's artifact_paths. The annotation
         # embeds the chart images via artifact:// links, which Buildkite
         # resolves when the annotation is viewed.
-        markdown = markdown_table(case, results, localization, overall)
+        table = markdown_table(case, results, localization, overall)
+        images = []
         for artifact in artifacts or self.artifacts:
             if not os.path.exists(artifact):
                 continue
@@ -530,7 +559,12 @@ class AnnotationReporter(Reporter):
                 continue
             rel = os.path.relpath(artifact).replace("\\", "/")
             url = f"artifact://{rel}"
-            markdown += f'\n\n<a href="{url}"><img src="{url}" ' f'alt="{name}" width="50%"></a>'
+            width = "100%" if self.params else "50%"
+            images.append(f'<a href="{url}"><img src="{url}" alt="{name}" width="{width}"></a>')
+        if self.params:
+            markdown = table + "\n\n" + _two_column_html(images, self.params)
+        else:
+            markdown = table + "".join(f"\n\n{image}" for image in images)
         if overall is None:
             verdicts = [r.result_verdict() for r in results]
             overall = "fail" if "fail" in verdicts else ("inconclusive" if "inconclusive" in verdicts else "pass")
