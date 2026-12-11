@@ -21,7 +21,13 @@ class bdist_wheel(_bdist_wheel):
         abi_tag = f"{python_version}"
 
         if platform.system() == "Linux":
-            platform_tag = "manylinux1_x86_64" if platform.machine() == "x86_64" else _bdist_wheel.get_tag(self)[2]
+            machine = platform.machine()
+            if machine == "x86_64":
+                platform_tag = "manylinux1_x86_64"
+            elif machine in ("aarch64", "arm64"):
+                platform_tag = "manylinux_2_28_aarch64"
+            else:
+                platform_tag = _bdist_wheel.get_tag(self)[2]
         else:
             platform_tag = platform.system().lower()
 
