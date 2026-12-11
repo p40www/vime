@@ -615,7 +615,7 @@ def _display_metric(metric: str) -> str:
 
 def _fmt(value) -> str:
     if value is None:
-        return "—"
+        return "-"
     if isinstance(value, str):
         return value
     magnitude = abs(value)
@@ -628,7 +628,7 @@ def _fmt(value) -> str:
 
 def _delta_html(metric, ratio):
     if not isinstance(ratio, (int, float)):
-        return "—"
+        return "-"
     pct = (ratio - 1) * 100
     if abs(pct) < 0.05:
         return "0.0%"
@@ -667,7 +667,7 @@ def markdown_table(
     ]
     lines += [
         "",
-        "| metric | mean new / base (Δ) | mean | P95 new / base (limit, Δ) | coverage | tail |",
+        "| metric | mean new / base (delta) | mean | P95 new / base (limit, delta) | coverage | tail |",
         "|---|---|---|---|---|---|",
     ]
     for row in mean_rows:
@@ -678,7 +678,7 @@ def markdown_table(
         )
         p95 = p95_by_metric.get(row.metric)
         if p95 is None:
-            p95_cell = coverage = tail = "—"
+            p95_cell = coverage = tail = "-"
         else:
             p95_detail = p95.detail or {}
             p95_cell = (
