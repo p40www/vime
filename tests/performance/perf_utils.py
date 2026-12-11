@@ -63,16 +63,16 @@ class MetricSpec:
 
 
 DEFAULT_METRICS: tuple[MetricSpec, ...] = (
-    MetricSpec("step_time", r"perf/step_time':\s*([\d.]+)", "step_time (s)", checks=("ratio",), tolerance=0.05),
+    MetricSpec("step_time", r"perf/step_time':\s*([\d.]+)", "step_time (s)", checks=("ratio", "p95"), tolerance=0.05),
     MetricSpec(
         "rollout_time",
         r"perf/rollout_time':\s*([\d.]+)",
         "rollout_time (s)",
-        checks=("ratio",),
+        checks=("ratio", "p95"),
         tolerance=0.05,
     ),
     MetricSpec(
-        "train_time", r"perf/train_time':\s*([\d.]+)", "train_time (s)", checks=("ratio",), tolerance=0.05
+        "train_time", r"perf/train_time':\s*([\d.]+)", "train_time (s)", checks=("ratio", "p95"), tolerance=0.05
     ),
     MetricSpec(
         "update_weights_time",
@@ -667,17 +667,36 @@ def markdown_table(
     ]
     lines += [
         "",
-        "| metric | new | baseline | vs baseline | verdict |",
-        "|---|---|---|---|---|",
+        "| metric | mean new / base (Δ) | mean | P95 new / base (limit, Δ) | coverage | tail |",
+        "|---|---|---|---|---|---|",
     ]
     for row in mean_rows:
         detail = row.detail or {}
+        mean_cell = (
+            f"{_fmt(detail.get('candidate'))} / {_fmt(detail.get('baseline'))} "
+            f"({_delta_html(row.metric, detail.get('ratio'))})"
+        )
+        p95 = p95_by_metric.get(row.metric)
+        if p95 is None:
+            p95_cell = coverage = tail = "—"
+        else:
+            p95_detail = p95.detail or {}
+            p95_cell = (
+                f"{_fmt(p95_detail.get('candidate'))} / {_fmt(p95_detail.get('baseline'))} "
+                f"(limit {_fmt(p95_detail.get('limit'))}, "
+                f"{_delta_html(p95.metric, p95_detail.get('ratio'))})"
+            )
+            n = p95_detail.get("n") or 0
+            coverage = f"{n - (p95_detail.get('exceed_count') or 0)}/{n} "
+            coverage += f"({(p95_detail.get('coverage') or 0) * 100:.1f}%)"
+            tail = _verdict_html(p95)
         lines.append(
             f"| {_display_metric(row.metric)} "
-            f"| {_fmt(detail.get('candidate'))} "
-            f"| {_fmt(detail.get('baseline'))} "
-            f"| {_delta_html(row.metric, detail.get('ratio'))} "
-            f"| {_verdict_html(row)} |"
+            f"| {mean_cell} "
+            f"| {_verdict_html(row)} "
+            f"| {p95_cell} "
+            f"| {coverage} "
+            f"| {tail} |"
         )
     notes = [
         (row, (row.detail or {}).get("extra"))
