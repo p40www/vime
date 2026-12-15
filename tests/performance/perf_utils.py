@@ -102,6 +102,14 @@ DEFAULT_METRICS: tuple[MetricSpec, ...] = (
         flat=True,
     ),
     MetricSpec(
+        "raw_reward",
+        r"rollout/raw_reward':\s*([\d.]+)",
+        "raw_reward",
+        checks=("mean_ratio", "p5"),
+        direction="higher",
+        tolerance=0.05,
+    ),
+    MetricSpec(
         "abs_diff",
         r"train_rollout_logprob_abs_diff':\s*([\d.]+)",
         "train_rollout_logprob_abs_diff",
@@ -109,14 +117,6 @@ DEFAULT_METRICS: tuple[MetricSpec, ...] = (
         absolute=0.1,
         tolerance=0.10,
         flat=True,
-    ),
-    MetricSpec(
-        "raw_reward",
-        r"rollout/raw_reward':\s*([\d.]+)",
-        "raw_reward",
-        checks=("mean_ratio", "p5"),
-        direction="higher",
-        tolerance=0.05,
     ),
 )
 
