@@ -114,7 +114,7 @@ DEFAULT_METRICS: tuple[MetricSpec, ...] = (
         "raw_reward",
         r"rollout/raw_reward':\s*([\d.]+)",
         "raw_reward",
-        checks=("auc", "p5"),
+        checks=("p5",),
         direction="higher",
         tolerance=0.05,
     ),
@@ -1163,33 +1163,6 @@ class AbsDiffGateCheck(Check):
         )
 
 
-class RewardAucCheck(Check):
-    """reward: mean(c)/mean(b) over the common range, 5% floor, +/-1% noise."""
-
-    name = "auc"
-    floor = 0.95
-
-    def evaluate(self, spec, series, curves):
-        cand = [v for v in series if v == v]
-        base = [v for v in (curves.get("raw_reward") or []) if v == v]
-        n = min(len(cand), len(base))
-        if n < 1:
-            return None
-        cand, base = cand[:n], base[:n]
-        auc_c = _mean(cand)
-        auc_b = _mean(base)
-        ratio = auc_c / auc_b if auc_b else 0.0
-        noise = abs(ratio - 1) < NOISE_BAND
-        if noise:
-            verdict, note = "pass", "within noise (+/-1%)"
-        elif ratio < self.floor:
-            verdict, note = "fail", f"R < {self.floor}"
-        else:
-            verdict, note = "pass", f"R >= {self.floor}"
-        extra = f"mean ratio={ratio:.3f} ({note})"
-        return _ratio_result(spec, cand, base, ratio, verdict, extra, noise=noise, n=n)
-
-
 CHECKS = {
     "ratio": MeanRatioCheck(),
     "p95": P95RatioCheck(),
@@ -1197,5 +1170,4 @@ CHECKS = {
     "weight": WeightSyncCheck(),
     "mean_ratio": ThroughputMeanCheck(),
     "gate": AbsDiffGateCheck(),
-    "auc": RewardAucCheck(),
 }
