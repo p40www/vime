@@ -114,7 +114,7 @@ DEFAULT_METRICS: tuple[MetricSpec, ...] = (
         "raw_reward",
         r"rollout/raw_reward':\s*([\d.]+)",
         "raw_reward",
-        checks=("p5",),
+        checks=("mean_ratio", "p5"),
         direction="higher",
         tolerance=0.05,
     ),
@@ -717,7 +717,8 @@ def markdown_table(
         verdicts = [r.result_verdict() for r in results]
         overall = "fail" if "fail" in verdicts else ("inconclusive" if "inconclusive" in verdicts else "pass")
     p95_by_metric = {row.metric[:-4]: row for row in results if row.metric.endswith("_p95")}
-    mean_rows = [row for row in results if not row.metric.endswith("_p95")]
+    p5_by_metric = {row.metric[:-3]: row for row in results if row.metric.endswith("_p5")}
+    mean_rows = [row for row in results if not row.metric.endswith(("_p95", "_p5"))]
     lines = [
         f"**Performance guard: `{case}`**",
         "",
@@ -725,7 +726,7 @@ def markdown_table(
     ]
     lines += [
         "",
-        "| metric | mean new / base (delta) | mean | P95 new / base (limit, delta) | coverage | tail |",
+        "| metric | mean new / base (delta) | mean | P95/P5 new / base (limit, delta) | coverage | tail |",
         "|---|---|---|---|---|---|",
     ]
     for row in mean_rows:
@@ -734,20 +735,23 @@ def markdown_table(
             f"{_fmt(detail.get('candidate'))} / {_fmt(detail.get('baseline'))} "
             f"({_delta_html(row.metric, detail.get('ratio'))})"
         )
-        p95 = p95_by_metric.get(row.metric)
-        if p95 is None:
+        tail_row = p95_by_metric.get(row.metric) or p5_by_metric.get(row.metric)
+        if tail_row is None:
             p95_cell = coverage = tail = "-"
         else:
-            p95_detail = p95.detail or {}
+            tail_detail = tail_row.detail or {}
             p95_cell = (
-                f"{_fmt(p95_detail.get('candidate'))} / {_fmt(p95_detail.get('baseline'))} "
-                f"(limit {_fmt(p95_detail.get('limit'))}, "
-                f"{_delta_html(p95.metric, p95_detail.get('ratio'))})"
+                f"{_fmt(tail_detail.get('candidate'))} / {_fmt(tail_detail.get('baseline'))} "
+                f"(limit {_fmt(tail_detail.get('limit'))}, "
+                f"{_delta_html(tail_row.metric, tail_detail.get('ratio'))})"
             )
-            n = p95_detail.get("n") or 0
-            coverage = f"{n - (p95_detail.get('exceed_count') or 0)}/{n} "
-            coverage += f"({(p95_detail.get('coverage') or 0) * 100:.1f}%)"
-            tail = _verdict_html(p95)
+            n = tail_detail.get("n") or 0
+            if tail_row.metric.endswith("_p95"):
+                count = n - (tail_detail.get("exceed_count") or 0)
+            else:
+                count = tail_detail.get("pass_count", round((tail_detail.get("coverage") or 0) * n))
+            coverage = f"{count}/{n} ({(tail_detail.get('coverage') or 0) * 100:.1f}%)"
+            tail = _verdict_html(tail_row)
         lines.append(
             f"| {_display_metric(row.metric)} "
             f"| {mean_cell} "
@@ -1072,6 +1076,8 @@ class P5RatioCheck(Check):
                 "baseline": round(p5_b, 4),
                 "limit": round(limit, 4),
                 "ratio": ratio_out,
+                "coverage": round(sum(1 for v in cand if v >= limit) / n, 4),
+                "pass_count": sum(1 for v in cand if v >= limit),
                 "extra": extra,
                 "n": n,
             },
