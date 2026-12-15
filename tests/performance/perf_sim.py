@@ -89,7 +89,6 @@ CASE_PARAMS = {
         ("Platform", "A3"),
         ("NPU", "8"),
         ("Model", "Qwen3-4B"),
-        ("TP / PP / CP / EP / ETP", "4 / 1 / 1 / 1 / 1"),
         ("Actor / Rollout GPUs", "4 + 4"),
         ("Colocate", "no"),
         ("Engines", "1 x 4 GPUs"),
@@ -103,7 +102,6 @@ CASE_PARAMS = {
         ("Platform", "A3"),
         ("NPU", "8"),
         ("Model", "Qwen3-30B-A3B"),
-        ("TP / PP / CP / EP / ETP", "4 / 1 / 1 / 8 / 1"),
         ("Actor / Rollout GPUs", "8 + 8"),
         ("Colocate", "yes"),
         ("Engines", "2 x 4 GPUs"),
@@ -117,7 +115,6 @@ CASE_PARAMS = {
         ("Platform", "A3"),
         ("NPU", "16"),
         ("Model", "Qwen3.5-35B-A3B"),
-        ("TP / PP / CP / EP / ETP", "2 / 1 / 1 / 8 / 1"),
         ("Actor / Rollout GPUs", "8 + 8"),
         ("Colocate", "no"),
         ("Engines", "2 x 4 GPUs"),
@@ -126,6 +123,36 @@ CASE_PARAMS = {
         ("Global batch", "64"),
         ("Max response len", "8192"),
         ("Max tokens / GPU", "9216"),
+    ],
+}
+
+CASE_PARALLEL_PARAMS = {
+    "qwen3_4B": [
+        ("TP", "4 (--tensor-model-parallel-size)", "4 (--vllm-tensor-parallel-size)", "yes"),
+        ("PP", "1 (--pipeline-model-parallel-size)", "1 (--vllm-pipeline-parallel-size)", "yes"),
+        ("CP", "1 (--context-parallel-size)", "1 (--vllm-prefill-context-parallel-size)", "yes"),
+        ("EP", "1 (--expert-model-parallel-size)", "off (--vllm-enable-expert-parallel)", "yes"),
+        ("ETP", "1 (--expert-tensor-parallel-size)", "n/a", "training only"),
+        ("SP", "off (--sequence-parallel)", "n/a", "training only"),
+        ("DP", "derived from actor GPUs", "1 (--vllm-data-parallel-size)", "yes"),
+    ],
+    "qwen3_30B_A3B": [
+        ("TP", "4 (--tensor-model-parallel-size)", "4 (--vllm-tensor-parallel-size)", "yes"),
+        ("PP", "1 (--pipeline-model-parallel-size)", "1 (--vllm-pipeline-parallel-size)", "yes"),
+        ("CP", "1 (--context-parallel-size)", "1 (--vllm-prefill-context-parallel-size)", "yes"),
+        ("EP", "8 (--expert-model-parallel-size)", "on (--vllm-enable-expert-parallel)", "yes"),
+        ("ETP", "1 (--expert-tensor-parallel-size)", "n/a", "training only"),
+        ("SP", "on (--sequence-parallel)", "n/a", "training only"),
+        ("DP", "derived from actor GPUs", "1 (--vllm-data-parallel-size)", "yes"),
+    ],
+    "qwen3_5_35B_A3B": [
+        ("TP", "2 (--tensor-model-parallel-size)", "4 (--vllm-tensor-parallel-size)", "yes"),
+        ("PP", "1 (--pipeline-model-parallel-size)", "1 (--vllm-pipeline-parallel-size)", "yes"),
+        ("CP", "1 (--context-parallel-size)", "1 (--vllm-prefill-context-parallel-size)", "yes"),
+        ("EP", "8 (--expert-model-parallel-size)", "on (--vllm-enable-expert-parallel)", "yes"),
+        ("ETP", "1 (--expert-tensor-parallel-size)", "n/a", "training only"),
+        ("SP", "on (--sequence-parallel)", "n/a", "training only"),
+        ("DP", "derived from actor GPUs", "1 (--vllm-data-parallel-size)", "yes"),
     ],
 }
 
@@ -285,7 +312,11 @@ def run_simulated_case(case: str) -> int:
     guard = pc.PerfGuard(
         reporters=(
             pc.ConsoleReporter(),
-            pc.AnnotationReporter(context=f"perf-{case}-{mode.lower()}", params=CASE_PARAMS.get(case)),
+            pc.AnnotationReporter(
+                context=f"perf-{case}-{mode.lower()}",
+                params=CASE_PARAMS.get(case),
+                parallel_params=CASE_PARALLEL_PARAMS.get(case),
+            ),
         ),
         renderer=pc.QuadChart(),
     )

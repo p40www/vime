@@ -503,9 +503,27 @@ def _params_table_html(params):
     return "<table>\n" + "\n".join(rows) + "\n</table>"
 
 
-def _two_column_html(images, params):
+def _parallel_table_html(params):
+    rows = [
+        '<tr><th colspan="4" class="left-align">Parallelism (training vs rollout)</th></tr>',
+        '<tr><th class="left-align">Dim</th><th class="left-align">Training</th>'
+        '<th class="left-align">Rollout</th><th class="left-align">Can differ</th></tr>',
+    ]
+    for dim, training, rollout, can_differ in params:
+        rows.append(
+            f"<tr><td>{html.escape(str(dim))}</td>"
+            f"<td>{html.escape(str(training))}</td>"
+            f"<td>{html.escape(str(rollout))}</td>"
+            f"<td>{html.escape(str(can_differ))}</td></tr>"
+        )
+    return "<table>\n" + "\n".join(rows) + "\n</table>"
+
+
+def _two_column_html(images, params, parallel_params=()):
     left = "\n".join(f"<div>{image}</div>" for image in images) or "no chart"
     right = _params_table_html(params)
+    if parallel_params:
+        right += '\n<div class="mt2">\n' + _parallel_table_html(parallel_params) + "\n</div>"
     return (
         "<table>\n<tr>\n"
         f'<td class="col-6 align-top">\n{left}\n</td>\n'
@@ -527,10 +545,12 @@ class AnnotationReporter(Reporter):
         artifacts: Sequence[str] = (),
         scope: str | None = None,
         params: Sequence[tuple[str, str]] | None = None,
+        parallel_params: Sequence[tuple[str, str, str, str]] | None = None,
     ):
         self.context = context
         self.artifacts = tuple(artifacts)
         self.params = list(params or ())
+        self.parallel_params = list(parallel_params or ())
         # "job" posts one panel per step: it shows on the step page and in the
         # build's Annotations tab (labelled by job), so there is no duplicate.
         # "build" keeps it only on the build page; "both" posts two copies.
@@ -559,10 +579,10 @@ class AnnotationReporter(Reporter):
                 continue
             rel = os.path.relpath(artifact).replace("\\", "/")
             url = f"artifact://{rel}"
-            width = "100%" if self.params else "50%"
+            width = "100%" if self.params or self.parallel_params else "50%"
             images.append(f'<a href="{url}"><img src="{url}" alt="{name}" width="{width}"></a>')
-        if self.params:
-            markdown = table + "\n\n" + _two_column_html(images, self.params)
+        if self.params or self.parallel_params:
+            markdown = table + "\n\n" + _two_column_html(images, self.params, self.parallel_params)
         else:
             markdown = table + "".join(f"\n\n{image}" for image in images)
         if overall is None:
