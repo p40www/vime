@@ -109,3 +109,21 @@ steps:
           - perf_output/qwen3_5_35B_A3B_degraded/*.log
         agents:
           queue: local-demo
+
+      - label: ":sparkles: qwen3_5_35B_A3B great (simulated -20% faster)"
+        key: perf-qwen3-35b-great
+        depends_on: checkout
+        env:
+          BUILDKITE_SKIP_CHECKOUT: "true"
+          PERF_SIM: "1"
+          DEMO_MODE: GREAT
+          DEMO_STEPS: "100"
+          PERF_OUT_DIR: perf_output/qwen3_5_35B_A3B_great
+        command: python tests/performance/test_qwen3_5_35B_A3B.py
+        artifact_paths:
+          - tests/performance/test_qwen3_5_35B_A3B_baseline.json
+          - perf_output/qwen3_5_35B_A3B_great/*.png
+          - perf_output/qwen3_5_35B_A3B_great/*.json
+          - perf_output/qwen3_5_35B_A3B_great/*.log
+        agents:
+          queue: local-demo

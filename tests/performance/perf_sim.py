@@ -273,6 +273,41 @@ def _write_log(metrics, path):
             f.write(line)
 
 
+def _notify_improvement(case, results):
+    best = 0.0
+    for row in results:
+        detail = row.detail or {}
+        ratio = detail.get("ratio")
+        if row.result_verdict() != "pass" or not isinstance(ratio, (int, float)):
+            continue
+        base = row.metric[:-4] if row.metric.endswith("_p95") else row.metric
+        spec = pc.METRICS_BY_NAME.get(base)
+        direction = spec.direction if spec else "lower"
+        improvement = (1.0 - ratio) if direction == "lower" else (ratio - 1.0)
+        best = max(best, improvement)
+    if best < 0.10:
+        return
+    message = f"Performance improvement detected for {case}"
+    print(f"[notify] {message}", flush=True)
+
+    url = os.environ.get("PERF_NOTIFY_WEBHOOK_URL")
+    if url:
+        import urllib.request
+
+        payload = json.dumps(
+            {
+                "case": case,
+                "message": message,
+                "build_url": os.environ.get("BUILDKITE_BUILD_URL", ""),
+            }
+        ).encode("utf-8")
+        request = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
+        try:
+            urllib.request.urlopen(request, timeout=10).close()
+        except Exception as exc:
+            print(f"[notify] webhook failed: {exc}", flush=True)
+
+
 def run_simulated_case(case: str) -> int:
     """Fabricate a run for ``case``, judge it against its simulated baseline."""
     mode = os.environ.get("DEMO_MODE", "PASS").upper()
@@ -300,7 +335,7 @@ def run_simulated_case(case: str) -> int:
         _simulate_training(case, _select_terminal_lines(new_log), out_dir, log_path)
         series = pc._limit_series(pc.parse_metrics(log_path))
     else:
-        scale = 1.20 if mode == "FAIL" else 1.00
+        scale = 1.20 if mode == "FAIL" else 0.80 if mode == "GREAT" else 1.00
         run_metrics = _generate(case, seed=7, steps=steps, scale=scale)
         _write_log(run_metrics, log_path)
         _simulate_training(case, _select_terminal_lines(log_path), out_dir, log_path)
@@ -346,6 +381,7 @@ def run_simulated_case(case: str) -> int:
     print("[sim] judging", flush=True)
     results = guard.evaluate(series, baseline)
     overall = guard.overall
+    _notify_improvement(case, results)
 
     print(f"[sim] case={case} mode={mode} steps={steps}")
     print("[sim] rendering charts", flush=True)
