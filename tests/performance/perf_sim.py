@@ -280,7 +280,12 @@ def _notify_improvement(case, results):
         ratio = detail.get("ratio")
         if row.result_verdict() != "pass" or not isinstance(ratio, (int, float)):
             continue
-        base = row.metric[:-4] if row.metric.endswith("_p95") else row.metric
+        if row.metric.endswith("_p95"):
+            base = row.metric[:-4]
+        elif row.metric.endswith("_p5"):
+            base = row.metric[:-3]
+        else:
+            base = row.metric
         spec = pc.METRICS_BY_NAME.get(base)
         direction = spec.direction if spec else "lower"
         improvement = (1.0 - ratio) if direction == "lower" else (ratio - 1.0)

@@ -114,7 +114,7 @@ DEFAULT_METRICS: tuple[MetricSpec, ...] = (
         "raw_reward",
         r"rollout/raw_reward':\s*([\d.]+)",
         "raw_reward",
-        checks=("auc",),
+        checks=("auc", "p5"),
         direction="higher",
         tolerance=0.05,
     ),
@@ -660,6 +660,8 @@ def _display_metric(metric: str) -> str:
         suffix, base = "trend", metric[:-6]
     elif metric.endswith("_p95"):
         suffix, base = "P95", metric[:-4]
+    elif metric.endswith("_p5"):
+        suffix, base = "P5", metric[:-3]
     else:
         base = metric
     spec = METRICS_BY_NAME.get(base)
@@ -690,6 +692,8 @@ def _delta_html(metric, ratio):
         base = metric[:-6]
     elif metric.endswith("_p95"):
         base = metric[:-4]
+    elif metric.endswith("_p5"):
+        base = metric[:-3]
     else:
         base = metric
     spec = METRICS_BY_NAME.get(base)
@@ -1033,6 +1037,47 @@ class P95RatioCheck(Check):
         )
 
 
+class P5RatioCheck(Check):
+    """Reward: P5(candidate) >= P5(baseline) * (1 - tolerance)."""
+
+    name = "p5"
+    min_samples = P95_MIN_SAMPLES
+
+    def evaluate(self, spec, series, curves):
+        cand = [v for v in series if v == v][1:]  # drop the cold step
+        base = [v for v in (curves.get(spec.name) or []) if v == v][1:]
+        n = min(len(cand), len(base))
+        if n < self.min_samples:
+            return None
+        cand, base = cand[:n], base[:n]
+        p5_c = _quantile(cand, 0.05)
+        p5_b = _quantile(base, 0.05)
+        limit = p5_b * (1 - spec.tolerance)
+        if p5_b > 0:
+            ratio = p5_c / p5_b
+            verdict = "pass" if ratio >= 1 - spec.tolerance else "fail"
+            ratio_out = round(ratio, 4)
+        else:
+            verdict = "pass" if p5_c >= p5_b else "fail"
+            ratio_out = None
+        extra = f"P5 candidate={p5_c:.3f}, limit={limit:.3f}"
+        return CheckResult(
+            metric=f"{spec.name}_p5",
+            actual=f"P5={p5_c:.3f}",
+            limit=f"P5>={limit:.3f}",
+            passed=verdict == "pass",
+            verdict=verdict,
+            detail={
+                "candidate": round(p5_c, 4),
+                "baseline": round(p5_b, 4),
+                "limit": round(limit, 4),
+                "ratio": ratio_out,
+                "extra": extra,
+                "n": n,
+            },
+        )
+
+
 class WeightSyncCheck(Check):
     """update_weights: mean(c)/mean(b) <= 1.05, +/-1% noise."""
 
@@ -1148,6 +1193,7 @@ class RewardAucCheck(Check):
 CHECKS = {
     "ratio": MeanRatioCheck(),
     "p95": P95RatioCheck(),
+    "p5": P5RatioCheck(),
     "weight": WeightSyncCheck(),
     "mean_ratio": ThroughputMeanCheck(),
     "gate": AbsDiffGateCheck(),
