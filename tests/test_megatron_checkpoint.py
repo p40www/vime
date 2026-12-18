@@ -39,6 +39,7 @@ def test_optimizer_step_returns_scalar_norm_and_skips_invalid_gradients(norm_typ
         check_for_nan_in_loss_and_grad=False,
         ci_test=False,
         clear_memory_per_step=clear_memory_per_step,
+        clear_memory_per_microbatch=False,
         enable_mtp_training=False,
         seq_length=64,
         micro_batch_size=1,
@@ -61,6 +62,7 @@ def test_optimizer_step_returns_scalar_norm_and_skips_invalid_gradients(norm_typ
         "clear_memory": lambda: cache_clears.append(True),
         "get_forward_backward_func": lambda: lambda **kwargs: [],
         "_wrap_forward_step_with_microbatch_pbar": lambda forward, progress: forward,
+        "_wrap_forward_step_with_memory_cleanup": lambda forward, args: forward,
         "mpu": types.SimpleNamespace(
             is_pipeline_last_stage=lambda **kwargs: True,
             get_context_parallel_world_size=lambda: 1,

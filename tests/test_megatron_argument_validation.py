@@ -181,6 +181,14 @@ def test_native_async_checkpoint_default_preserves_explicit_strategy(monkeypatch
     assert parser.parse_args(command).async_strategy == (strategy or "mcore")
 
 
+def test_clear_memory_per_microbatch_argument_defaults_off(monkeypatch):
+    module = load_vime_arguments_module(monkeypatch)
+    parser = module.get_vime_extra_args_provider()(argparse.ArgumentParser())
+    base = ["--rollout-batch-size", "1"]
+    assert parser.parse_args(base).clear_memory_per_microbatch is False
+    assert parser.parse_args([*base, "--clear-memory-per-microbatch"]).clear_memory_per_microbatch is True
+
+
 def test_nvrx_only_megatron_parser_keeps_nvrx_default(monkeypatch):
     module = load_vime_arguments_module(monkeypatch)
     parser = argparse.ArgumentParser()

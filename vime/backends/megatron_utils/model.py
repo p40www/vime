@@ -86,6 +86,31 @@ def _wrap_forward_step_with_microbatch_pbar(forward_step_func, pbar):
     return wrapped_forward_step
 
 
+def _wrap_forward_step_with_memory_cleanup(forward_step_func, args: Namespace):
+    if not getattr(args, "clear_memory_per_microbatch", False):
+        return forward_step_func
+
+    def wrapped_forward_step(*f_args, **f_kwargs):
+        device = accelerator.current_device()
+        free_before, _ = accelerator.mem_get_info(device)
+        allocated_before = accelerator.memory_allocated(device)
+        reserved_before = accelerator.memory_reserved(device)
+        clear_memory()
+        free_after, _ = accelerator.mem_get_info(device)
+        reserved_after = accelerator.memory_reserved(device)
+        logger.info(
+            "clear-memory-per-microbatch: free %.2f -> %.2f GiB, allocated %.2f GiB, reserved %.2f -> %.2f GiB",
+            free_before / 1024**3,
+            free_after / 1024**3,
+            allocated_before / 1024**3,
+            reserved_before / 1024**3,
+            reserved_after / 1024**3,
+        )
+        return forward_step_func(*f_args, **f_kwargs)
+
+    return wrapped_forward_step
+
+
 def _with_rollout_top_p_token_keys(args: Namespace, keys: Sequence[str]) -> list[str]:
     if args.rollout_top_p == 1.0:
         return list(keys)
@@ -709,8 +734,10 @@ def train_one_step(
 
     # Forward pass.
     forward_backward_func = get_forward_backward_func()
+    forward_step_func = _wrap_forward_step_with_microbatch_pbar(forward_step, microbatch_pbar)
+    forward_step_func = _wrap_forward_step_with_memory_cleanup(forward_step_func, args)
     losses_reduced = forward_backward_func(
-        forward_step_func=_wrap_forward_step_with_microbatch_pbar(forward_step, microbatch_pbar),
+        forward_step_func=forward_step_func,
         data_iterator=data_iterator,
         model=model,
         num_microbatches=num_microbatches,

@@ -183,6 +183,15 @@ def get_vime_extra_args_provider(add_custom_arguments=None):
                 help="Synchronize and release unused cached memory after each training step (disabled by default).",
             )
             parser.add_argument(
+                "--clear-memory-per-microbatch",
+                action="store_true",
+                help=(
+                    "Synchronize and release unused cached memory before each training microbatch "
+                    "(disabled by default). Helps with allocator fragmentation from variable-length "
+                    "dynamic batches; applies to training only."
+                ),
+            )
+            parser.add_argument(
                 "--update-weight-disk-dir",
                 type=str,
                 default=None,
