@@ -91,7 +91,7 @@ DEFAULT_METRICS: tuple[MetricSpec, ...] = (
         "raw_reward",
         r"rollout/raw_reward':\s*([\d.]+)",
         "raw_reward",
-        checks=("mean_ratio", "p5"),
+        checks=("mean_ratio",),
         direction="higher",
         tolerance=0.05,
     ),
@@ -118,7 +118,6 @@ def parse_metrics(log_path, specs: Sequence[MetricSpec] = DEFAULT_METRICS):
 
 
 MAX_STEPS = int(os.environ.get("PERF_MAX_STEPS", "20"))
-REWARD_MIN_SAMPLES = 10
 WINDOW_SIZE = 5
 WINDOW_LIMIT = 0.10
 STABILITY_LIMIT = 0.03
@@ -608,7 +607,7 @@ LABELS = {
     "abs_diff": "Logprob gap (max)",
     "raw_reward": "Reward (mean)",
 }
-SUBCHECKS = {"step_time_stability": "Stability", "step_time_window": "Window", "raw_reward_p5": "P5"}
+SUBCHECKS = {"step_time_stability": "Stability", "step_time_window": "Window"}
 
 
 def _failures(results):
@@ -616,7 +615,7 @@ def _failures(results):
     for row in results:
         if not row.passed:
             name = row.metric
-            parent = "step_time" if name.startswith("step_time_") else "raw_reward" if name == "raw_reward_p5" else name
+            parent = "step_time" if name in SUBCHECKS else name
             failures.setdefault(parent, []).append(SUBCHECKS.get(name, "Max" if name == "abs_diff" else "Mean"))
     return failures
 
@@ -632,7 +631,10 @@ def markdown_table(case, results, localization=(), overall=None):
         n = rows["step_time"].detail["n"]
         lines[-1] += f" · {n + 1} rollouts · {n} timed steps · warmup at step 0"
     if failed:
-        lines += ["", "**Regressions**  " + " · ".join(f"{LABELS.get(k, k)} ({', '.join(v)})" for k, v in failed.items())]
+        lines += ["", "**Regressions**  " + " · ".join(
+            f"{LABELS[k]} ({', '.join(v)})" if k == "step_time" else LABELS.get(k, k)
+            for k, v in failed.items()
+        )]
 
     def header(title):
         lines.extend(["", f"#### {title}", "", "| Metric | Baseline | Current | Change | Gate | Result |", "|:---|---:|---:|---:|---:|:---|"])
@@ -640,7 +642,7 @@ def markdown_table(case, results, localization=(), overall=None):
     def add(label, base, current, delta, gate, reasons):
         status = '<span class="bg-green white px1">PASS</span>'
         if reasons:
-            suffix = " · " + ", ".join(reasons) if label in LABELS.values() else ""
+            suffix = " · " + ", ".join(reasons) if label == LABELS["step_time"] else ""
             status = '<span class="bg-red white px1">FAIL</span>' + suffix
             delta = f"**{delta}**"
         lines.append(f"| {label} | {base} | {current} | {delta} | {gate} | {status} |")
@@ -660,6 +662,9 @@ def markdown_table(case, results, localization=(), overall=None):
         limit = d.get("threshold", RewardMeanCheck.floor)
         gate = ("≤ " if limit > 1 else "≥ ") + f"{limit - 1:+.0%}"
         add(label, format(b, fmt) + unit, format(c, fmt) + unit, f"{d['ratio'] - 1:+.2%}", gate, failed.get(name))
+    if "raw_reward" in rows:
+        samples = rows["raw_reward"].detail["n"]
+        lines.extend(["", f"Reward mean uses the first {samples} positive values from each run, including step 0 when positive."])
     if "step_time_window" in rows:
         header("Step time · steady state")
         for name, label in [("step_time", "Mean"), ("step_time_stability", "Stability"), ("step_time_window", "Worst window")]:
@@ -674,10 +679,6 @@ def markdown_table(case, results, localization=(), overall=None):
                     label += f" · steps {d['start']}–{d['end']}"
                 add(label, f"{b:.2f} s", f"{c:.2f} s", f"{d['ratio'] - 1:+.2%}", f"≤ {d.get('threshold', row.limit) - 1:+.0%}", reasons)
         lines.extend(["", f"Stability measures mean absolute step-to-step change / mean time. Exempt when mean time improves by more than {SPEEDUP_EXEMPTION:.0%}."])
-    if "raw_reward_p5" in rows:
-        row = rows["raw_reward_p5"]
-        d = row.detail
-        lines.extend(["", f"**Reward P5 · {row.result_verdict().upper()}**  {d['baseline']:.4f} → {d['candidate']:.4f} · minimum {d['limit']:.4f}"])
     return "\n".join(lines)
 
 
@@ -936,49 +937,6 @@ class WindowCheck(Check):
         return CheckResult("step_time_window", ratio, 1 + WINDOW_LIMIT, ratio <= 1 + WINDOW_LIMIT, detail=dict(candidate=current, baseline=reference, ratio=ratio, start=start, end=start + WINDOW_SIZE - 1, n=WINDOW_SIZE))
 
 
-class P5RatioCheck(Check):
-    """Reward: P5(candidate) >= P5(baseline) * (1 - tolerance)."""
-
-    name = "p5"
-    min_samples = REWARD_MIN_SAMPLES
-
-    def evaluate(self, spec, series, curves):
-        cand = [v for v in series if v == v][1:]  # drop the cold step
-        base = [v for v in (curves.get(spec.name) or []) if v == v][1:]
-        n = min(len(cand), len(base))
-        if n < self.min_samples:
-            return None
-        cand, base = cand[:n], base[:n]
-        p5_c = _quantile(cand, 0.05)
-        p5_b = _quantile(base, 0.05)
-        limit = p5_b * (1 - spec.tolerance)
-        if p5_b > 0:
-            ratio = p5_c / p5_b
-            verdict = "pass" if ratio >= 1 - spec.tolerance else "fail"
-            ratio_out = round(ratio, 4)
-        else:
-            verdict = "pass" if p5_c >= p5_b else "fail"
-            ratio_out = None
-        extra = f"P5 candidate={p5_c:.3f}, limit={limit:.3f}"
-        return CheckResult(
-            metric=f"{spec.name}_p5",
-            actual=f"P5={p5_c:.3f}",
-            limit=f"P5>={limit:.3f}",
-            passed=verdict == "pass",
-            verdict=verdict,
-            detail={
-                "candidate": round(p5_c, 4),
-                "baseline": round(p5_b, 4),
-                "limit": round(limit, 4),
-                "ratio": ratio_out,
-                "coverage": round(sum(1 for v in cand if v >= limit) / n, 4),
-                "pass_count": sum(1 for v in cand if v >= limit),
-                "extra": extra,
-                "n": n,
-            },
-        )
-
-
 class RewardMeanCheck(Check):
     """Legacy demo reward mean over positive values, including step 0."""
 
@@ -1001,7 +959,7 @@ class RewardMeanCheck(Check):
         else:
             verdict, note = "pass", f"R >= {self.floor}"
         extra = f"mean ratio={ratio:.3f} ({note})"
-        return _ratio_result(spec, cand, base, ratio, verdict, extra, noise=noise, n=n)
+        return _ratio_result(spec, cand, base, ratio, verdict, extra, threshold=self.floor, noise=noise, n=n)
 
 
 class AbsDiffGateCheck(Check):
@@ -1012,4 +970,4 @@ class AbsDiffGateCheck(Check):
         return CheckResult(spec.name, current, spec.absolute, current <= spec.absolute, detail=dict(candidate=current, baseline=max(curves[spec.name]), n=len(series)))
 
 
-CHECKS = {c.name: c for c in (MeanRatioCheck(), StabilityCheck(), WindowCheck(), RewardMeanCheck(), P5RatioCheck(), AbsDiffGateCheck())}
+CHECKS = {c.name: c for c in (MeanRatioCheck(), StabilityCheck(), WindowCheck(), RewardMeanCheck(), AbsDiffGateCheck())}

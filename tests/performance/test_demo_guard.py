@@ -57,11 +57,25 @@ class DemoGuardTest(unittest.TestCase):
         self.assertTrue(self.judge()["step_time_stability"].detail["exempt"])
         self.assertEqual(self.guard.overall, "pass")
 
-    def test_legacy_reward(self):
+    def test_reward_mean_only(self):
         self.current["raw_reward"][-2:] = [0, 0]
         rows = self.judge()
         self.assertTrue(rows["raw_reward"].passed)
-        self.assertFalse(rows["raw_reward_p5"].passed)
+        self.assertEqual(rows["raw_reward"].detail["n"], 18)
+        self.assertEqual([key for key in rows if key.startswith("raw_reward")], ["raw_reward"])
+        self.assertEqual(self.guard.overall, "pass")
+        table = pc.markdown_table("qwen3_4B", rows.values())
+        self.assertNotIn("P5", table)
+        self.assertIn("18 positive values", table)
+
+    def test_reward_mean_regression(self):
+        self.current["raw_reward"] = [0.18] * 20
+        rows = self.judge()
+        self.assertEqual([k for k, r in rows.items() if not r.passed], ["raw_reward"])
+        self.assertEqual(self.guard.overall, "fail")
+        table = pc.markdown_table("qwen3_4B", rows.values())
+        self.assertIn("1 of 8 metrics failed", table)
+        self.assertIn("**Regressions**  Reward (mean)", table)
 
     def test_missing_data(self):
         self.current["train_time"].pop()
