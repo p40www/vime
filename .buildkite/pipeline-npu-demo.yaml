@@ -2,8 +2,7 @@
 #
 # 4B and 30B use REAL logs copied to D:/Projects/WORK/VLLM/files/logs/perf_real
 # (baseline *_old, candidate *_new). 35B has no logs yet and falls back to
-# simulated data. One step per model, so one build shows three separate
-# annotation panels (one per case) plus their charts.
+# simulated data. Six additional jobs replay independent baseline runs.
 #
 # The repository is checked out ONCE by the "checkout" step into a fixed
 # working directory; every later step sets BUILDKITE_SKIP_CHECKOUT=true and
@@ -17,9 +16,10 @@
 #   buildkite-agent.exe start --token <TOKEN> --tags "queue=local-demo"
 
 env:
+  PYTHONUTF8: "1"
   BUILDKITE_BUILD_CHECKOUT_PATH: C:/buildkite-agent/builds/shared/vime-perf-demo
   PERF_LOG_DIR: D:/Projects/WORK/VLLM/files/logs/perf_real
-  # Judging run: build 39's UUID (BUILDKITE_BUILD_ID), not its build number.
+  PERF_HISTORY_DIR: D:/Projects/WORK/VLLM/files/基线
 
 steps:
   - group: ":hammer: vime perf demo"
@@ -53,6 +53,7 @@ steps:
           - tests/performance/test_qwen3_4B_baseline.json
           - perf_output/qwen3_4B/*.png
           - perf_output/qwen3_4B/*.json
+          - perf_output/qwen3_4B/*.md
         agents:
           queue: local-demo
 
@@ -63,13 +64,14 @@ steps:
           BUILDKITE_SKIP_CHECKOUT: "true"
           PERF_SIM: "1"
           PERF_OUT_DIR: perf_output/qwen3_30B_A3B
-          PERF_MAX_STEPS: "15"
+          PERF_MAX_STEPS: "20"
           PERF_NEW_LOG: D:/Projects/WORK/VLLM/files/logs/perf_real/qwen3-30B-new.log
         command: python tests/performance/test_qwen3_30B_A3B.py
         artifact_paths:
           - tests/performance/test_qwen3_30B_A3B_baseline.json
           - perf_output/qwen3_30B_A3B/*.png
           - perf_output/qwen3_30B_A3B/*.json
+          - perf_output/qwen3_30B_A3B/*.md
         agents:
           queue: local-demo
 
@@ -80,13 +82,15 @@ steps:
           BUILDKITE_SKIP_CHECKOUT: "true"
           PERF_SIM: "1"
           DEMO_MODE: PASS
-          DEMO_STEPS: "100"
+          DEMO_STEPS: "20"
+          PERF_MAX_STEPS: "20"
           PERF_OUT_DIR: perf_output/qwen3_5_35B_A3B
         command: python tests/performance/test_qwen3_5_35B_A3B.py
         artifact_paths:
           - tests/performance/test_qwen3_5_35B_A3B_baseline.json
           - perf_output/qwen3_5_35B_A3B/*.png
           - perf_output/qwen3_5_35B_A3B/*.json
+          - perf_output/qwen3_5_35B_A3B/*.md
           - perf_output/qwen3_5_35B_A3B/*.log
         agents:
           queue: local-demo
@@ -98,7 +102,8 @@ steps:
           BUILDKITE_SKIP_CHECKOUT: "true"
           PERF_SIM: "1"
           DEMO_MODE: FAIL
-          DEMO_STEPS: "100"
+          DEMO_STEPS: "20"
+          PERF_MAX_STEPS: "20"
           PERF_OUT_DIR: perf_output/qwen3_5_35B_A3B_degraded
           PERF_BASELINE_NAME: test_qwen3_5_35B_A3B_degraded_baseline.json
         command: python tests/performance/test_qwen3_5_35B_A3B.py
@@ -106,6 +111,7 @@ steps:
           - tests/performance/test_qwen3_5_35B_A3B_degraded_baseline.json
           - perf_output/qwen3_5_35B_A3B_degraded/*.png
           - perf_output/qwen3_5_35B_A3B_degraded/*.json
+          - perf_output/qwen3_5_35B_A3B_degraded/*.md
           - perf_output/qwen3_5_35B_A3B_degraded/*.log
         agents:
           queue: local-demo
@@ -117,13 +123,117 @@ steps:
           BUILDKITE_SKIP_CHECKOUT: "true"
           PERF_SIM: "1"
           DEMO_MODE: GREAT
-          DEMO_STEPS: "100"
+          DEMO_STEPS: "20"
+          PERF_MAX_STEPS: "20"
           PERF_OUT_DIR: perf_output/qwen3_5_35B_A3B_great
         command: python tests/performance/test_qwen3_5_35B_A3B.py
         artifact_paths:
           - tests/performance/test_qwen3_5_35B_A3B_baseline.json
           - perf_output/qwen3_5_35B_A3B_great/*.png
           - perf_output/qwen3_5_35B_A3B_great/*.json
+          - perf_output/qwen3_5_35B_A3B_great/*.md
           - perf_output/qwen3_5_35B_A3B_great/*.log
+        agents:
+          queue: local-demo
+
+      - label: ":bar_chart: 4B | baseline 2 vs run 1 (30 steps)"
+        key: perf-history-4b-2-vs-1
+        depends_on: checkout
+        env:
+          BUILDKITE_SKIP_CHECKOUT: "true"
+          PERF_SIM: "1"
+          PERF_HISTORY_RUN: "1"
+          PERF_MAX_STEPS: "30"
+          PERF_OUT_DIR: perf_output/history-4b-2-vs-1
+        command: python tests/performance/test_qwen3_4B.py
+        artifact_paths:
+          - perf_output/history-4b-2-vs-1/*.png
+          - perf_output/history-4b-2-vs-1/*.json
+          - perf_output/history-4b-2-vs-1/*.md
+        agents:
+          queue: local-demo
+
+      - label: ":bar_chart: 4B | baseline 2 vs run 3 (30 steps)"
+        key: perf-history-4b-2-vs-3
+        depends_on: checkout
+        env:
+          BUILDKITE_SKIP_CHECKOUT: "true"
+          PERF_SIM: "1"
+          PERF_HISTORY_RUN: "3"
+          PERF_MAX_STEPS: "30"
+          PERF_OUT_DIR: perf_output/history-4b-2-vs-3
+        command: python tests/performance/test_qwen3_4B.py
+        artifact_paths:
+          - perf_output/history-4b-2-vs-3/*.png
+          - perf_output/history-4b-2-vs-3/*.json
+          - perf_output/history-4b-2-vs-3/*.md
+        agents:
+          queue: local-demo
+
+      - label: ":bar_chart: 30B | baseline 2 vs run 1 (20 steps)"
+        key: perf-history-30b-2-vs-1
+        depends_on: checkout
+        env:
+          BUILDKITE_SKIP_CHECKOUT: "true"
+          PERF_SIM: "1"
+          PERF_HISTORY_RUN: "1"
+          PERF_MAX_STEPS: "20"
+          PERF_OUT_DIR: perf_output/history-30b-2-vs-1
+        command: python tests/performance/test_qwen3_30B_A3B.py
+        artifact_paths:
+          - perf_output/history-30b-2-vs-1/*.png
+          - perf_output/history-30b-2-vs-1/*.json
+          - perf_output/history-30b-2-vs-1/*.md
+        agents:
+          queue: local-demo
+
+      - label: ":bar_chart: 30B | baseline 2 vs run 3 (20 steps)"
+        key: perf-history-30b-2-vs-3
+        depends_on: checkout
+        env:
+          BUILDKITE_SKIP_CHECKOUT: "true"
+          PERF_SIM: "1"
+          PERF_HISTORY_RUN: "3"
+          PERF_MAX_STEPS: "20"
+          PERF_OUT_DIR: perf_output/history-30b-2-vs-3
+        command: python tests/performance/test_qwen3_30B_A3B.py
+        artifact_paths:
+          - perf_output/history-30b-2-vs-3/*.png
+          - perf_output/history-30b-2-vs-3/*.json
+          - perf_output/history-30b-2-vs-3/*.md
+        agents:
+          queue: local-demo
+
+      - label: ":bar_chart: 35B-EP | baseline 2 vs run 1 (20 steps)"
+        key: perf-history-35b-ep-2-vs-1
+        depends_on: checkout
+        env:
+          BUILDKITE_SKIP_CHECKOUT: "true"
+          PERF_SIM: "1"
+          PERF_HISTORY_RUN: "1"
+          PERF_MAX_STEPS: "20"
+          PERF_OUT_DIR: perf_output/history-35b-ep-2-vs-1
+        command: python tests/performance/test_qwen3_5_35B_A3B.py
+        artifact_paths:
+          - perf_output/history-35b-ep-2-vs-1/*.png
+          - perf_output/history-35b-ep-2-vs-1/*.json
+          - perf_output/history-35b-ep-2-vs-1/*.md
+        agents:
+          queue: local-demo
+
+      - label: ":bar_chart: 35B-EP | baseline 2 vs run 3 (20 steps)"
+        key: perf-history-35b-ep-2-vs-3
+        depends_on: checkout
+        env:
+          BUILDKITE_SKIP_CHECKOUT: "true"
+          PERF_SIM: "1"
+          PERF_HISTORY_RUN: "3"
+          PERF_MAX_STEPS: "20"
+          PERF_OUT_DIR: perf_output/history-35b-ep-2-vs-3
+        command: python tests/performance/test_qwen3_5_35B_A3B.py
+        artifact_paths:
+          - perf_output/history-35b-ep-2-vs-3/*.png
+          - perf_output/history-35b-ep-2-vs-3/*.json
+          - perf_output/history-35b-ep-2-vs-3/*.md
         agents:
           queue: local-demo

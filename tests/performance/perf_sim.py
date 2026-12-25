@@ -190,11 +190,7 @@ def _iter_log_lines(metrics):
         update_weights = metrics["update_weights_time"][i]
         train_tok = metrics["actor_train_tok_per_s"][i]
 
-        yield (
-            "\x1b[36m(MegatronTrainRayActor pid=1091410)\x1b[0m "
-            f"[{ts}] memory_utils.py:79 - [Rank 0] Memory-Usage after "
-            "{'total_GB': 61.28, 'free_GB': 36.77, 'used_GB': 24.51}\n"
-        )
+        yield (f"\x1b[36m(MegatronTrainRayActor pid=1091410)\x1b[0m [{ts}] memory_utils.py:79 - [Rank 0] Memory-Usage after {{'total_GB': 61.28, 'free_GB': 36.77, 'used_GB': 24.51}}\n")
         yield (
             "\x1b[36m(RolloutManager pid=1091156)\x1b[0m "
             f"[{ts}] rollout_metrics.py:280 - perf {i}: "
@@ -225,10 +221,7 @@ def _iter_log_lines(metrics):
             "'perf/decode/throughput/max': " + repr(decode + 2.7) + ", "
             "'perf/decode/throughput/min': " + repr(decode - 0.2) + "}\n"
         )
-        yield (
-            "\x1b[36m(ServingCluster pid=48131)\x1b[0m "
-            f"[{ts}] health_monitor.py:67 - RolloutHealthMonitor check ok\n"
-        )
+        yield (f"\x1b[36m(ServingCluster pid=48131)\x1b[0m [{ts}] health_monitor.py:67 - RolloutHealthMonitor check ok\n")
         yield (
             "\x1b[36m(MegatronTrainRayActor pid=1091410)\x1b[0m "
             f"[{ts}] train_metric_utils.py:135 - rollout {i}: "
@@ -280,12 +273,9 @@ def _notify_improvement(case, results):
         ratio = detail.get("ratio")
         if row.result_verdict() != "pass" or not isinstance(ratio, (int, float)):
             continue
-        if row.metric.endswith("_p95"):
-            base = row.metric[:-4]
-        elif row.metric.endswith("_p5"):
-            base = row.metric[:-3]
-        else:
-            base = row.metric
+        if row.metric not in pc.METRICS_BY_NAME:
+            continue
+        base = row.metric
         spec = pc.METRICS_BY_NAME.get(base)
         direction = spec.direction if spec else "lower"
         improvement = (1.0 - ratio) if direction == "lower" else (ratio - 1.0)
@@ -313,8 +303,30 @@ def _notify_improvement(case, results):
             print(f"[notify] webhook failed: {exc}", flush=True)
 
 
+def _history_pair(case, run):
+    """Load the selected reference and another run without changing either file."""
+    if run not in ("1", "3"):
+        raise ValueError(f"Unexpected history run {run}")
+    directory = Path(os.environ["PERF_HISTORY_DIR"])
+    # The underscore-numbered 35B files are the old non-EP configuration.
+    def load(number):
+        suffix = f" ({number})" if case == "qwen3_5_35B_A3B" else f"_{number}"
+        path = directory / f"test_{case}_baseline{suffix}.json"
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+        if data.get("case") != case:
+            raise ValueError(f"Wrong model in {path}")
+        for key in pc.METRICS_BY_NAME:
+            if len(data["curves"].get(key, [])) != pc.MAX_STEPS:
+                raise ValueError(f"Expected {pc.MAX_STEPS} values for {key} in {path}")
+        return path, data
+
+    reference, baseline = load("2")
+    current, candidate = load(run)
+    return reference, baseline, current, candidate["curves"]
+
+
 def run_simulated_case(case: str) -> int:
-    """Fabricate a run for ``case``, judge it against its simulated baseline."""
+    """Replay archived experiments, real logs or generated demo metrics."""
     mode = os.environ.get("DEMO_MODE", "PASS").upper()
     steps = int(os.environ.get("DEMO_STEPS", "100"))
     out_dir = Path(os.environ.get("PERF_OUT_DIR", REPO_ROOT / "perf_output"))
@@ -323,41 +335,61 @@ def run_simulated_case(case: str) -> int:
     png_path = out_dir / f"perf_{case}.png"
     json_path = out_dir / f"perf_{case}.json"
 
-    new_log = os.environ.get("PERF_NEW_LOG")
-    if not new_log:
-        # Fallback: PERF_LOG_DIR/<stem>-new.log
-        log_dir = os.environ.get("PERF_LOG_DIR")
-        stems = {"qwen3_4B": "qwen3-4B", "qwen3_30B_A3B": "qwen3-30B", "qwen3_5_35B_A3B": "qwen3-35B"}
-        stem = stems.get(case)
-        if log_dir and stem:
-            new_log = os.path.join(log_dir, f"{stem}-new.log")
-    use_real = bool(new_log and os.path.exists(new_log))
-    source = "real" if use_real else "simulated"
-    print(f"[sim] source={source} case={case} mode={mode}", flush=True)
-
-    if use_real:
-        print(f"[sim] real log={new_log}", flush=True)
-        _simulate_training(case, _select_terminal_lines(new_log), out_dir, log_path)
-        series = pc._limit_series(pc.parse_metrics(log_path))
+    history_run = os.environ.get("PERF_HISTORY_RUN")
+    params = CASE_PARAMS.get(case)
+    parallel = CASE_PARALLEL_PARAMS.get(case)
+    comparison = {}
+    if history_run is not None:
+        reference, baseline, current, series = _history_pair(case, history_run)
+        mode = f"HISTORY-2-VS-{history_run}"
+        source = "history"
+        comparison = {"baseline": reference.name, "candidate": current.name}
+        params = [("Source", "Archived runs"), ("Baseline", reference.name), ("Current", current.name),
+                  ("Rollouts", str(pc.MAX_STEPS))]
+        parallel = ()
+        print(f"[sim] {reference.name} vs {current.name}", flush=True)
     else:
-        scale = 1.20 if mode == "FAIL" else 0.80 if mode == "GREAT" else 1.00
-        run_metrics = _generate(case, seed=7, steps=steps, scale=scale)
-        _write_log(run_metrics, log_path)
-        _simulate_training(case, _select_terminal_lines(log_path), out_dir, log_path)
-        series = pc._limit_series(pc.parse_metrics(log_path))
+        new_log = os.environ.get("PERF_NEW_LOG")
+        if new_log and not os.path.isfile(new_log):
+            raise FileNotFoundError(new_log)
+        if not new_log and "DEMO_MODE" not in os.environ:
+            # Fallback: PERF_LOG_DIR/<stem>-new.log
+            log_dir = os.environ.get("PERF_LOG_DIR")
+            stems = {"qwen3_4B": "qwen3-4B", "qwen3_30B_A3B": "qwen3-30B", "qwen3_5_35B_A3B": "qwen3-35B"}
+            stem = stems.get(case)
+            if log_dir and stem:
+                new_log = os.path.join(log_dir, f"{stem}-new.log")
+        use_real = bool(new_log and os.path.exists(new_log))
+        source = "real" if use_real else "simulated"
+        print(f"[sim] source={source} case={case} mode={mode}", flush=True)
+
+        if use_real:
+            print(f"[sim] real log={new_log}", flush=True)
+            _simulate_training(case, _select_terminal_lines(new_log), out_dir, log_path)
+            series = pc._limit_series(pc.parse_metrics(log_path))
+        else:
+            scale = 1.20 if mode == "FAIL" else 0.80 if mode == "GREAT" else 1.00
+            run_metrics = _generate(case, seed=7, steps=steps, scale=scale)
+            _write_log(run_metrics, log_path)
+            _simulate_training(case, _select_terminal_lines(log_path), out_dir, log_path)
+            series = pc._limit_series(pc.parse_metrics(log_path))
 
     guard = pc.PerfGuard(
         reporters=(
             pc.ConsoleReporter(),
             pc.AnnotationReporter(
                 context=f"perf-{case}-{mode.lower()}",
-                params=CASE_PARAMS.get(case),
-                parallel_params=CASE_PARALLEL_PARAMS.get(case),
+                params=params,
+                parallel_params=parallel,
             ),
         ),
         renderer=pc.QuadChart(),
     )
-    baseline = pc._limit_baseline(guard.store.load(case))
+    steps = len(series["step_time"])
+    if steps != pc.MAX_STEPS:
+        raise ValueError(f"Expected {pc.MAX_STEPS} rollouts, found {steps}")
+    if history_run is None:
+        baseline = pc._limit_baseline(guard.store.load(case))
     if baseline is None:
         ref_log = os.environ.get("PERF_BASELINE_LOG")
         if not ref_log:
@@ -368,16 +400,14 @@ def run_simulated_case(case: str) -> int:
         if use_real and ref_log and os.path.exists(ref_log):
             reference = pc._limit_series(pc.parse_metrics(ref_log))
         else:
-            reference = pc._limit_series(
-                {k: [round(v, 4) for v in vals] for k, vals in _generate(case, seed=1, steps=steps, scale=1.0).items()}
-            )
+            reference = pc._limit_series({k: [round(v, 4) for v in vals] for k, vals in _generate(case, seed=1, steps=steps, scale=1.0).items()})
         guard.store.save(case, reference)
         charts = guard.renderer.render(case, series, None, [], str(png_path)) or []
         pc.AnnotationReporter(context=f"perf-{case}-run").emit_images(case, charts)
         print("[sim] baseline written; charts (single curve)", flush=True)
         return 0
 
-    baseline_path = guard.store.path(case)
+    baseline_path = reference if history_run is not None else guard.store.path(case)
     try:
         baseline_path = os.path.relpath(baseline_path)
     except ValueError:
@@ -386,7 +416,8 @@ def run_simulated_case(case: str) -> int:
     print("[sim] judging", flush=True)
     results = guard.evaluate(series, baseline)
     overall = guard.overall
-    _notify_improvement(case, results)
+    if history_run is None and overall == "pass":
+        _notify_improvement(case, results)
 
     print(f"[sim] case={case} mode={mode} steps={steps}")
     print("[sim] rendering charts", flush=True)
@@ -400,6 +431,7 @@ def run_simulated_case(case: str) -> int:
                 "mode": mode,
                 "steps": steps,
                 "source": source,
+                **comparison,
                 "overall": overall,
                 "curves": {k: [round(v, 4) for v in vals] for k, vals in series.items()},
                 "results": [r.as_dict() for r in results],
@@ -412,12 +444,13 @@ def run_simulated_case(case: str) -> int:
     print(f"[perf] metrics written to {json_path}")
 
     files = list(charts) + [str(json_path)]
-    if log_path.exists():
+    if history_run is None and log_path.exists():
         files.append(str(log_path))
+    report = pc.markdown_table(case, results, guard.localization, overall)
+    json_path.with_suffix(".md").write_text(report, encoding="utf-8")
     print("[sim] reporting", flush=True)
     for reporter in guard.reporters:
         reporter.emit(case, results, None, guard.localization, overall, files)
 
-    guard.store.save(case, series)
     print(f"[sim] overall: {overall.upper()}")
     return 1 if overall == "fail" else 0

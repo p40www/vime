@@ -1,0 +1,69 @@
+"""Offline tests for the NPU demo. Run with unittest discover in tests/performance."""
+
+import os
+import unittest
+from unittest.mock import patch
+
+import perf_utils as pc
+
+
+class DemoGuardTest(unittest.TestCase):
+    def setUp(self):
+        self.base = {key: [100.0] * 20 for key in pc.METRICS_BY_NAME}
+        self.base["abs_diff"] = [0.01] * 20
+        self.base["raw_reward"] = [0.2] * 20
+        self.current = {key: values.copy() for key, values in self.base.items()}
+        self.guard = pc.PerfGuard()
+
+    def judge(self, case="qwen3_4B"):
+        results = self.guard.evaluate(self.current, {"case": case, "curves": self.base})
+        return {row.metric: row for row in results}
+
+    def test_limits_and_warmup(self):
+        self.current["update_weights_time"] = [900] + [110] * 19
+        self.current["actor_train_tok_per_s"][0] = 1
+        self.assertTrue(all(row.passed for row in self.judge().values()))
+        for case in ("qwen3_30B_A3B", "qwen3_5_35B_A3B"):
+            self.assertFalse(self.judge(case)["update_weights_time"].passed)
+        self.current["abs_diff"][0] = 0.101
+        self.assertFalse(self.judge()["abs_diff"].passed)
+
+    def test_window_only(self):
+        self.current["step_time"][8:11] = [120] * 3
+        rows = self.judge()
+        self.assertEqual([k for k, r in rows.items() if not r.passed], ["step_time_window"])
+        self.assertAlmostEqual(rows["step_time_window"].detail["ratio"], 1.12)
+        self.assertEqual(self.guard.overall, "fail")
+
+    def test_annotation_groups_failures(self):
+        self.current["step_time"] = [95, 105] * 10
+        rows = self.judge()
+        self.assertEqual([k for k, r in rows.items() if not r.passed], ["step_time_stability"])
+        reporter = pc.AnnotationReporter(scope="job")
+        with (
+            patch.dict(os.environ, BUILDKITE="true"),
+            patch.object(reporter, "_agent", return_value="agent"),
+            patch.object(pc, "_run_agent") as agent,
+        ):
+            reporter.emit("qwen3_4B", list(rows.values()), None, overall=self.guard.overall)
+        args = agent.call_args
+        self.assertIn("job", args.args[0])
+        self.assertIn("error", args.args[0])
+        self.assertIn("1 of 8 metrics failed", args.kwargs["input"])
+        self.assertIn("Step time (Stability)", args.kwargs["input"])
+
+    def test_speedup_exemption(self):
+        self.current["step_time"] = [75, 85] * 10
+        self.assertTrue(self.judge()["step_time_stability"].detail["exempt"])
+        self.assertEqual(self.guard.overall, "pass")
+
+    def test_legacy_reward(self):
+        self.current["raw_reward"][-2:] = [0, 0]
+        rows = self.judge()
+        self.assertTrue(rows["raw_reward"].passed)
+        self.assertFalse(rows["raw_reward_p5"].passed)
+
+    def test_missing_data(self):
+        self.current["train_time"].pop()
+        with self.assertRaisesRegex(ValueError, "train_time"):
+            self.judge()

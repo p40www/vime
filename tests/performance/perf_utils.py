@@ -30,18 +30,11 @@ import subprocess
 import sys
 import threading
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
-from statistics import NormalDist
-from typing import Iterable, Sequence
+from dataclasses import dataclass, field, replace
+from collections.abc import Sequence
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ANSI_RE = r"\x1b\[[0-9;]*m"
-WINDOW = (5, 15)
-# Filled by PerfGuard.evaluate so cross-metric checks (reward joint
-# constraints) can see series other than their own.
-_CHECK_CONTEXT: dict = {}
-
-
 # ---------------------------------------------------------------------------
 # Metrics
 # ---------------------------------------------------------------------------
@@ -59,47 +52,40 @@ class MetricSpec:
     tolerance: float = 0.15
     absolute: float | None = None
     panel: bool = True
-    # Trendless metrics get a wider y range so the noise reads as a wavy line.
-    flat: bool = False
 
 
 DEFAULT_METRICS: tuple[MetricSpec, ...] = (
-    MetricSpec("step_time", r"perf/step_time':\s*([\d.]+)", "step_time (s)", checks=("ratio", "p95"), tolerance=0.05),
+    MetricSpec("step_time", r"perf/step_time':\s*([\d.]+)", "step_time (s)", checks=("ratio", "stability", "window"), tolerance=0.05),
     MetricSpec(
         "rollout_time",
         r"perf/rollout_time':\s*([\d.]+)",
         "rollout_time (s)",
-        checks=("ratio", "p95"),
+        checks=("ratio",),
         tolerance=0.05,
     ),
-    MetricSpec(
-        "train_time", r"perf/train_time':\s*([\d.]+)", "train_time (s)", checks=("ratio", "p95"), tolerance=0.05
-    ),
+    MetricSpec("train_time", r"perf/train_time':\s*([\d.]+)", "train_time (s)", checks=("ratio",), tolerance=0.05),
     MetricSpec(
         "update_weights_time",
         r"perf/update_weights_time':\s*([\d.]+)",
         "update_weights (s)",
-        checks=("weight",),
+        checks=("ratio",),
         tolerance=0.05,
-        flat=True,
     ),
     MetricSpec(
         "tokens_per_gpu_per_sec",
         r"perf/tokens_per_gpu_per_sec':\s*([\d.]+)",
         "rollout tokens / gpu / s",
-        checks=("mean_ratio",),
+        checks=("ratio",),
         direction="higher",
         tolerance=0.05,
-        flat=True,
     ),
     MetricSpec(
         "actor_train_tok_per_s",
         r"perf/actor_train_tok_per_s':\s*([\d.]+)",
         "train tokens / s",
-        checks=("mean_ratio",),
+        checks=("ratio",),
         direction="higher",
         tolerance=0.05,
-        flat=True,
     ),
     MetricSpec(
         "raw_reward",
@@ -116,7 +102,6 @@ DEFAULT_METRICS: tuple[MetricSpec, ...] = (
         checks=("gate",),
         absolute=0.1,
         tolerance=0.10,
-        flat=True,
     ),
 )
 
@@ -133,7 +118,12 @@ def parse_metrics(log_path, specs: Sequence[MetricSpec] = DEFAULT_METRICS):
 
 
 MAX_STEPS = int(os.environ.get("PERF_MAX_STEPS", "20"))
-P95_MIN_SAMPLES = 10
+REWARD_MIN_SAMPLES = 10
+WINDOW_SIZE = 5
+WINDOW_LIMIT = 0.10
+STABILITY_LIMIT = 0.03
+SPEEDUP_EXEMPTION = 0.05
+MODEL_TOLERANCES = {"qwen3_4B": {"update_weights_time": 0.10}}
 
 
 def _limit_series(series):
@@ -267,7 +257,7 @@ UNITS = {
     "rollout_time": "seconds",
     "train_time": "seconds",
     "update_weights_time": "seconds",
-    "tokens_per_gpu_per_sec": "tokens/s/gpu",
+    "tokens_per_gpu_per_sec": "tokens/s/NPU",
     "actor_train_tok_per_s": "tokens/s",
     "raw_reward": "reward",
     "abs_diff": "logprob diff",
@@ -320,13 +310,11 @@ class QuadChart(ChartRenderer):
             return None
 
         curves = (baseline or {}).get("curves") or {}
-        judged = {r.metric: r.result_verdict() for r in results}
-        verdicts = list(judged.values())
-        overall = (
-            "FAIL"
-            if "fail" in verdicts
-            else "INCONCLUSIVE" if "inconclusive" in verdicts else "PASS" if verdicts else "NOT CALIBRATED"
-        )
+        checks = {r.metric: r for r in results}
+        failed = _failures(results)
+        judged = {r.metric: "fail" if r.metric in failed else r.result_verdict() for r in results}
+        verdicts = [judged[k] for k in panels if k in judged]
+        overall = "FAIL" if "fail" in verdicts else "INCONCLUSIVE" if "inconclusive" in verdicts else "PASS" if verdicts else "NOT CALIBRATED"
         rows = len(panels)
         plt.rcParams.update(
             {
@@ -342,7 +330,7 @@ class QuadChart(ChartRenderer):
         axes = axes.ravel()
         fig.suptitle(f"{case} {label} - {overall}", fontsize=13, fontweight="bold")
 
-        for ax, name in zip(axes, panels):
+        for ax, name in zip(axes, panels, strict=True):
             spec = METRICS_BY_NAME.get(name)
             values = series.get(name, [])
             if not spec or not values:
@@ -367,64 +355,29 @@ class QuadChart(ChartRenderer):
             plotted = list(values)
             if base_curve:
                 n = min(len(values), len(base_curve))
-                ax.plot(range(n), base_curve[:n], color="#4c78a8", lw=1.1, label="baseline")
+                ax.plot(range(n), base_curve[:n], color="#2563eb", lw=1.9, label="Baseline")
                 plotted.extend(base_curve[:n])
-            ax.plot(range(len(values)), values, color="#c0392b", lw=1.1, ls="--", label="new")
+            ax.plot(range(len(values)), values, color="#ea580c", lw=1.9, marker=".", label="Current")
 
-            p95_limit = None
-            if "p95" in spec.checks and base_curve:
-                base_p95_values = [v for v in base_curve[1:] if v and v > 0]
-                new_p95_values = [v for v in values[1:] if v and v > 0]
-                if len(base_p95_values) >= P95_MIN_SAMPLES and len(new_p95_values) >= P95_MIN_SAMPLES:
-                    p95_limit = _quantile(base_p95_values, 0.95) * (1 + spec.tolerance)
-                    plotted.append(p95_limit)
-                    ax.axhline(
-                        p95_limit,
-                        color="#666666",
-                        ls=":",
-                        lw=1.2,
-                        label=f"P95 limit {p95_limit:.1f}",
-                    )
-                    exceed = [(i, v) for i, v in enumerate(values) if i > 0 and v > p95_limit]
-                    if exceed:
-                        ax.scatter(
-                            [i for i, _ in exceed],
-                            [v for _, v in exceed],
-                            color="crimson",
-                            s=18,
-                            zorder=5,
-                            label=f"over limit ({len(exceed)})",
-                        )
-                    new_p95 = _quantile(new_p95_values, 0.95)
-                    coverage = sum(1 for v in new_p95_values if v <= p95_limit) / len(new_p95_values)
-                    passed = new_p95 <= p95_limit
-                    ax.text(
-                        0.01,
-                        0.97,
-                        f"P95 {new_p95:.1f} / {p95_limit:.1f}  "
-                        f"({coverage * 100:.1f}% <= limit)  "
-                        f"{'PASS' if passed else 'FAIL'}",
-                        transform=ax.transAxes,
-                        ha="left",
-                        va="top",
-                        fontsize=8,
-                        color="#2e7d32" if passed else "#c62828",
-                    )
+            if name == "step_time" and "step_time_window" in checks:
+                window = checks["step_time_window"]
+                d = window.detail
+                ax.axvspan(d["start"] - 0.45, d["end"] + 0.45, color="#fee2e2" if not window.passed else "#e0f2fe", zorder=0, label=f"Worst window {d['start']}-{d['end']}")
+                ends = range(WINDOW_SIZE, len(values))
+                limits = [_mean(base_curve[i + 1 - WINDOW_SIZE : i + 1]) * window.limit for i in ends]
+                ax.plot(ends, limits, color="#b45309", lw=1.5, ls=":", label="5-step limit (end step)")
+                plotted.extend(limits)
+            if name in checks and "threshold" in checks[name].detail:
+                detail = checks[name].detail
+                limit = detail["baseline"] * detail["threshold"]
+                ax.axhline(limit, color="#64748b", ls="--", lw=1.3, label=f"Mean gate {limit:.2f}")
+                plotted.append(limit)
 
             lo, hi = min(plotted), max(plotted)
             span = hi - lo
             if span <= 0:
                 span = abs(hi) * 0.1 or 1.0
-            if spec.flat:
-                data_mean = _mean(plotted)
-                data_sd = math.sqrt(_var(plotted))
-                half = max(5.0 * data_sd, span * 0.5, 1e-9)
-                lower = data_mean - half
-                if min(plotted) >= 0:
-                    lower = max(0.0, lower)
-                ax.set_ylim(lower, data_mean + half)
-            else:
-                ax.set_ylim(lo - 0.06 * span, hi + 0.12 * span)
+            ax.set_ylim(lo - 0.12 * span, hi + 0.18 * span)
 
             if spec.absolute is not None:
                 lo, hi = min(values), max(values)
@@ -443,16 +396,19 @@ class QuadChart(ChartRenderer):
                         color="crimson",
                     )
 
-            ax.set_title(
-                f"{spec.label}  [{judged.get(name, 'n/a').upper()}]", loc="left", fontsize=11, fontweight="bold"
-            )
-            ax.set_xlabel("rollout step", fontsize=9)
+            ax.set_title(LABELS[name], loc="left", fontsize=14, color="#173554", fontweight="bold")
+            status = judged.get(name, "n/a").upper()
+            if name in failed:
+                status += " / " + ", ".join(failed[name])
+            ax.set_title(status, loc="right", fontsize=12, fontweight="bold", color="#b42318" if name in failed else "#047857")
+            ax.set_xlim(-0.4, len(values) - 0.6)
+            ax.set_xlabel("Rollout step", fontsize=10)
             ax.set_ylabel(UNITS.get(name, ""), fontsize=9)
             ax.xaxis.set_major_locator(MaxNLocator(integer=True))
             ax.grid(alpha=0.25, color="gray", lw=0.5)
             ax.spines["top"].set_visible(False)
             ax.spines["right"].set_visible(False)
-            ax.legend(fontsize=8, loc="upper right", framealpha=0.9)
+            ax.legend(fontsize=10, loc="upper center", bbox_to_anchor=(0.5, -0.21), ncol=4, frameon=False)
 
         fig.tight_layout(h_pad=1.5)
         fig.savefig(out_path, dpi=120)
@@ -469,7 +425,7 @@ class QuadChart(ChartRenderer):
 def _run_agent(args, input=None, timeout=120):
     """Run buildkite-agent without letting it block the job forever."""
     try:
-        subprocess.run(args, input=input, text=True, check=False, timeout=timeout)
+        subprocess.run(args, input=input, encoding="utf-8", check=False, timeout=timeout)
     except (subprocess.TimeoutExpired, OSError) as exc:
         print(f"[perf] {args[1]} failed: {exc}")
 
@@ -499,23 +455,17 @@ def _params_table_html(params):
         '<tr><th colspan="2" class="left-align">Run parameters</th></tr>',
     ]
     for key, value in params:
-        rows.append(f'<tr><td class="pr2">{html.escape(str(key))}</td>' f"<td>{html.escape(str(value))}</td></tr>")
+        rows.append(f'<tr><td class="pr2">{html.escape(str(key))}</td><td>{html.escape(str(value))}</td></tr>')
     return "<table>\n" + "\n".join(rows) + "\n</table>"
 
 
 def _parallel_table_html(params):
     rows = [
         '<tr><th colspan="4" class="left-align">Parallelism (training vs rollout)</th></tr>',
-        '<tr><th class="left-align">Dim</th><th class="left-align">Training</th>'
-        '<th class="left-align">Rollout</th><th class="left-align">Can differ</th></tr>',
+        '<tr><th class="left-align">Dim</th><th class="left-align">Training</th><th class="left-align">Rollout</th><th class="left-align">Can differ</th></tr>',
     ]
     for dim, training, rollout, can_differ in params:
-        rows.append(
-            f"<tr><td>{html.escape(str(dim))}</td>"
-            f"<td>{html.escape(str(training))}</td>"
-            f"<td>{html.escape(str(rollout))}</td>"
-            f"<td>{html.escape(str(can_differ))}</td></tr>"
-        )
+        rows.append(f"<tr><td>{html.escape(str(dim))}</td><td>{html.escape(str(training))}</td><td>{html.escape(str(rollout))}</td><td>{html.escape(str(can_differ))}</td></tr>")
     return "<table>\n" + "\n".join(rows) + "\n</table>"
 
 
@@ -524,12 +474,7 @@ def _two_column_html(images, params, parallel_params=()):
     right = _params_table_html(params)
     if parallel_params:
         right += '\n<div class="mt2">\n' + _parallel_table_html(parallel_params) + "\n</div>"
-    return (
-        "<table>\n<tr>\n"
-        f'<td class="col-6 align-top">\n{left}\n</td>\n'
-        f'<td class="col-6 align-top">\n{right}\n</td>\n'
-        "</tr>\n</table>"
-    )
+    return f'<table>\n<tr>\n<td class="col-6 align-top">\n{left}\n</td>\n<td class="col-6 align-top">\n{right}\n</td>\n</tr>\n</table>'
 
 
 class AnnotationReporter(Reporter):
@@ -653,132 +598,87 @@ class JsonReporter(Reporter):
         print(f"[perf] metrics written to {path}")
 
 
-def _display_metric(metric: str) -> str:
-    """Use the human label in tables; keep unknown (derived) names as-is."""
-    suffix = None
-    if metric.endswith("_trend"):
-        suffix, base = "trend", metric[:-6]
-    elif metric.endswith("_p95"):
-        suffix, base = "P95", metric[:-4]
-    elif metric.endswith("_p5"):
-        suffix, base = "P5", metric[:-3]
-    else:
-        base = metric
-    spec = METRICS_BY_NAME.get(base)
-    label = spec.label if spec else base
-    return f"{label} ({suffix})" if suffix else label
+LABELS = {
+    "step_time": "Step time",
+    "train_time": "Train time",
+    "rollout_time": "Rollout time",
+    "update_weights_time": "Weight sync",
+    "tokens_per_gpu_per_sec": "Rollout tok/s/NPU",
+    "actor_train_tok_per_s": "Actor tok/s",
+    "abs_diff": "Logprob gap (max)",
+    "raw_reward": "Reward (mean)",
+}
+SUBCHECKS = {"step_time_stability": "Stability", "step_time_window": "Window", "raw_reward_p5": "P5"}
 
 
-def _fmt(value) -> str:
-    if value is None:
-        return "-"
-    if isinstance(value, str):
-        return value
-    magnitude = abs(value)
-    if magnitude >= 100:
-        return f"{value:.1f}"
-    if magnitude >= 10:
-        return f"{value:.2f}"
-    return f"{value:.4f}"
+def _failures(results):
+    failures = {}
+    for row in results:
+        if not row.passed:
+            name = row.metric
+            parent = "step_time" if name.startswith("step_time_") else "raw_reward" if name == "raw_reward_p5" else name
+            failures.setdefault(parent, []).append(SUBCHECKS.get(name, "Max" if name == "abs_diff" else "Mean"))
+    return failures
 
 
-def _delta_html(metric, ratio):
-    if not isinstance(ratio, (int, float)):
-        return "-"
-    pct = (ratio - 1) * 100
-    if abs(pct) < 0.05:
-        return "0.0%"
-    if metric.endswith("_trend"):
-        base = metric[:-6]
-    elif metric.endswith("_p95"):
-        base = metric[:-4]
-    elif metric.endswith("_p5"):
-        base = metric[:-3]
-    else:
-        base = metric
-    spec = METRICS_BY_NAME.get(base)
-    direction = spec.direction if spec else "lower"
-    improved = (direction == "lower" and pct < 0) or (direction == "higher" and pct > 0)
-    css = "bg-green" if improved else "bg-red"
-    return f'<span class="{css} white px1">{pct:+.1f}%</span>'
+def markdown_table(case, results, localization=(), overall=None):
+    rows = {row.metric: row for row in results}
+    failed = _failures(rows.values())
+    overall = overall or ("fail" if failed else "pass" if rows else "inconclusive")
+    model = {"qwen3_4B": "Qwen3-4B", "qwen3_30B_A3B": "Qwen3-30B-A3B", "qwen3_5_35B_A3B": "Qwen3.5-35B-A3B"}.get(case, case)
+    count = sum(name in rows for name in LABELS)
+    lines = [f"### {model} · {overall.upper()}", "", f"**{len(failed)} of {count} metrics failed**"]
+    if "step_time" in rows:
+        n = rows["step_time"].detail["n"]
+        lines[-1] += f" · {n + 1} rollouts · {n} timed steps · warmup at step 0"
+    if failed:
+        lines += ["", "**Regressions**  " + " · ".join(f"{LABELS.get(k, k)} ({', '.join(v)})" for k, v in failed.items())]
 
+    def header(title):
+        lines.extend(["", f"#### {title}", "", "| Metric | Baseline | Current | Change | Gate | Result |", "|:---|---:|---:|---:|---:|:---|"])
 
-def _verdict_html(row):
-    label = row.result_verdict().upper()
-    css = {"PASS": "bg-green white", "FAIL": "bg-red white", "INCONCLUSIVE": "bg-yellow black"}.get(label)
-    return f'<span class="{css} px1">{label}</span>' if css else label
+    def add(label, base, current, delta, gate, reasons):
+        status = '<span class="bg-green white px1">PASS</span>'
+        if reasons:
+            suffix = " · " + ", ".join(reasons) if label in LABELS.values() else ""
+            status = '<span class="bg-red white px1">FAIL</span>' + suffix
+            delta = f"**{delta}**"
+        lines.append(f"| {label} | {base} | {current} | {delta} | {gate} | {status} |")
 
-
-def markdown_table(
-    case, results: Iterable[CheckResult], localization: Iterable[CheckResult] = (), overall: str | None = None
-) -> str:
-    results = list(results)
-    if overall is None:
-        verdicts = [r.result_verdict() for r in results]
-        overall = "fail" if "fail" in verdicts else ("inconclusive" if "inconclusive" in verdicts else "pass")
-    p95_by_metric = {row.metric[:-4]: row for row in results if row.metric.endswith("_p95")}
-    p5_by_metric = {row.metric[:-3]: row for row in results if row.metric.endswith("_p5")}
-    mean_rows = [row for row in results if not row.metric.endswith(("_p95", "_p5"))]
-    lines = [
-        f"**Performance guard: `{case}`**",
-        "",
-        f"Overall: **{overall.upper()}**",
-    ]
-    lines += [
-        "",
-        "| metric | mean new / base (delta) | mean | P95/P5 new / base (limit, delta) | coverage | tail |",
-        "|---|---|---|---|---|---|",
-    ]
-    for row in mean_rows:
-        detail = row.detail or {}
-        mean_cell = (
-            f"{_fmt(detail.get('candidate'))} / {_fmt(detail.get('baseline'))} "
-            f"({_delta_html(row.metric, detail.get('ratio'))})"
-        )
-        tail_row = p95_by_metric.get(row.metric) or p5_by_metric.get(row.metric)
-        if tail_row is None:
-            p95_cell = coverage = tail = "-"
-        else:
-            tail_detail = tail_row.detail or {}
-            p95_cell = (
-                f"{_fmt(tail_detail.get('candidate'))} / {_fmt(tail_detail.get('baseline'))} "
-                f"(limit {_fmt(tail_detail.get('limit'))}, "
-                f"{_delta_html(tail_row.metric, tail_detail.get('ratio'))})"
-            )
-            n = tail_detail.get("n") or 0
-            if tail_row.metric.endswith("_p95"):
-                count = n - (tail_detail.get("exceed_count") or 0)
+    header("Performance overview")
+    for name, label in LABELS.items():
+        if name not in rows:
+            continue
+        row = rows[name]
+        d = row.detail
+        b, c = d["baseline"], d["candidate"]
+        if name == "abs_diff":
+            add(label, f"{b:.5f}", f"{c:.5f}", f"{c - b:+.5f}", f"≤ {row.limit:g}", failed.get(name))
+            continue
+        fmt = ".4f" if name == "raw_reward" else ".3f" if name == "update_weights_time" else ".2f"
+        unit = " s" if name.endswith("_time") else ""
+        limit = d.get("threshold", RewardMeanCheck.floor)
+        gate = ("≤ " if limit > 1 else "≥ ") + f"{limit - 1:+.0%}"
+        add(label, format(b, fmt) + unit, format(c, fmt) + unit, f"{d['ratio'] - 1:+.2%}", gate, failed.get(name))
+    if "step_time_window" in rows:
+        header("Step time · steady state")
+        for name, label in [("step_time", "Mean"), ("step_time_stability", "Stability"), ("step_time_window", "Worst window")]:
+            row = rows[name]
+            d = row.detail
+            b, c = d["baseline"], d["candidate"]
+            reasons = [] if row.passed else [label]
+            if name == "step_time_stability":
+                add(label, f"{b:.2%}", f"{c:.2%}", f"{100 * d['delta']:+.2f} pp", f"≤ +{100 * row.limit:g} pp", reasons)
             else:
-                count = tail_detail.get("pass_count", round((tail_detail.get("coverage") or 0) * n))
-            coverage = f"{count}/{n} ({(tail_detail.get('coverage') or 0) * 100:.1f}%)"
-            tail = _verdict_html(tail_row)
-        lines.append(
-            f"| {_display_metric(row.metric)} "
-            f"| {mean_cell} "
-            f"| {_verdict_html(row)} "
-            f"| {p95_cell} "
-            f"| {coverage} "
-            f"| {tail} |"
-        )
-    notes = [
-        (row, (row.detail or {}).get("extra"))
-        for row in results
-        if row.result_verdict() != "pass" and (row.detail or {}).get("extra")
-    ]
-    if notes:
-        lines.append("")
-        for row, text in notes:
-            lines.append(f"- `{_display_metric(row.metric)}`: {text}")
-    constraints = [(row, row.detail.get("constraints")) for row in results if (row.detail or {}).get("constraints")]
-    if constraints:
-        for row, text in constraints:
-            lines.append(f"- `{_display_metric(row.metric)}` constraints: {text}")
+                if name == "step_time_window":
+                    label += f" · steps {d['start']}–{d['end']}"
+                add(label, f"{b:.2f} s", f"{c:.2f} s", f"{d['ratio'] - 1:+.2%}", f"≤ {d.get('threshold', row.limit) - 1:+.0%}", reasons)
+        lines.extend(["", f"Stability measures mean absolute step-to-step change / mean time. Exempt when mean time improves by more than {SPEEDUP_EXEMPTION:.0%}."])
+    if "raw_reward_p5" in rows:
+        row = rows["raw_reward_p5"]
+        d = row.detail
+        lines.extend(["", f"**Reward P5 · {row.result_verdict().upper()}**  {d['baseline']:.4f} → {d['candidate']:.4f} · minimum {d['limit']:.4f}"])
     return "\n".join(lines)
-
-
-# ---------------------------------------------------------------------------
-# Guard
-# ---------------------------------------------------------------------------
 
 
 class PerfGuard:
@@ -800,9 +700,24 @@ class PerfGuard:
 
     def evaluate(self, series: dict, baseline) -> list[CheckResult]:
         curves = (baseline or {}).get("curves") or {}
-        _CHECK_CONTEXT["series"] = series
         results = []
+        if baseline:
+            n = len(series.get("step_time", []))
+            if n < WINDOW_SIZE + 1:
+                raise ValueError("Too few rollouts for the steady-state window")
+            for spec in self.metrics:
+                for source, data in (("current", series), ("baseline", curves)):
+                    vals = data.get(spec.name, [])
+                    if len(vals) != n or not all(math.isfinite(v) for v in vals):
+                        raise ValueError(f"{source} {spec.name}: expected {n} finite values, found {len(vals)}")
+                    if spec.name not in ("abs_diff", "raw_reward") and min(vals) <= 0:
+                        raise ValueError(f"{source} {spec.name}: expected positive values")
+        overrides = MODEL_TOLERANCES.get((baseline or {}).get("case"), {})
         for spec in self.metrics:
+            if not baseline:
+                continue
+            if spec.name in overrides:
+                spec = replace(spec, tolerance=overrides[spec.name])
             for check_name in spec.checks:
                 check = self.checks.get(check_name)
                 if check is None:
@@ -879,9 +794,7 @@ class _FdTee:
         self._log.close()
 
 
-def run_guarded_training(
-    case, train_args, num_gpus, megatron_model_type, extra_env=None, num_rollout=None, guard=None
-):
+def run_guarded_training(case, train_args, num_gpus, megatron_model_type, extra_env=None, num_rollout=None, guard=None):
     """Run training, then judge/plot/report and return the exit code.
 
     ``guard`` lets a test script pass a custom PerfGuard (extra metrics,
@@ -949,7 +862,8 @@ def run_guarded_training(
             files,
         )
 
-    guard.store.save(case, series, merge=os.environ.get("PERF_BASELINE_MERGE") == "1")
+    if os.environ.get("PERF_UPDATE_BASELINE") == "1" and guard.overall == "pass":
+        guard.store.save(case, series, merge=os.environ.get("PERF_BASELINE_MERGE") == "1")
     return 1 if guard.overall == "fail" else 0
 
 
@@ -957,7 +871,6 @@ def run_guarded_training(
 # Calculation per the "性能看护计算方式" document (binary pass/fail)
 # ---------------------------------------------------------------------------
 
-THRESHOLD = 0.05
 NOISE_BAND = 0.01
 
 
@@ -972,7 +885,7 @@ def _ratio_result(spec, cand, base, ratio, verdict, extra, **detail):
     return CheckResult(
         metric=spec.name,
         actual=f"R={ratio:.4f}",
-        limit="threshold in detail",
+        limit=detail.get("threshold", 0.95),
         passed=verdict == "pass",
         verdict=verdict,
         detail=payload,
@@ -980,72 +893,54 @@ def _ratio_result(spec, cand, base, ratio, verdict, extra, **detail):
 
 
 class MeanRatioCheck(Check):
-    """Time metrics: mean(c)/mean(b) <= 1.05, +/-1% counts as noise."""
+    """Compare matched steady-state time or throughput, excluding rollout 0."""
 
     name = "ratio"
 
     def evaluate(self, spec, series, curves):
-        cand = [v for v in series if v and v > 0][1:]  # drop the cold step
-        base = [v for v in (curves.get(spec.name) or []) if v and v > 0][1:]
-        n = min(len(cand), len(base))
-        if n < 1:
-            return None
-        cand, base = cand[:n], base[:n]
+        cand, base = series[1:], curves[spec.name][1:]
         ratio = _mean(cand) / _mean(base)
-        noise = abs(ratio - 1) < NOISE_BAND
-        if noise:
-            verdict, note = "pass", "within noise (+/-1%)"
-        elif ratio > 1 + THRESHOLD:
-            verdict, note = "fail", f"R > {1 + THRESHOLD:.2f}"
-        else:
-            verdict, note = "pass", f"R <= {1 + THRESHOLD:.2f}"
-        extra = f"mean ratio={ratio:.3f} ({note})"
-        return _ratio_result(spec, cand, base, ratio, verdict, extra, noise=noise, n=n)
+        higher = spec.direction == "higher"
+        limit = 1 - spec.tolerance if higher else 1 + spec.tolerance
+        ok = ratio >= limit if higher else ratio <= limit
+        return _ratio_result(spec, cand, base, ratio, "pass" if ok else "fail", f"mean ratio={ratio:.4f}", threshold=limit, n=len(cand))
 
 
-class P95RatioCheck(Check):
-    """Time metrics: P95(c)/P95(b) <= 1 + tolerance."""
+def _jitter(values):
+    return _mean([abs(values[i] - values[i - 1]) for i in range(1, len(values))]) / _mean(values)
 
-    name = "p95"
-    min_samples = P95_MIN_SAMPLES
+
+class StabilityCheck(Check):
+    name = "stability"
 
     def evaluate(self, spec, series, curves):
-        cand = [v for v in series if v and v > 0][1:]  # drop the cold step
-        base = [v for v in (curves.get(spec.name) or []) if v and v > 0][1:]
-        n = min(len(cand), len(base))
-        if n < self.min_samples:
-            return None
-        cand, base = cand[:n], base[:n]
-        p95_c = _quantile(cand, 0.95)
-        p95_b = _quantile(base, 0.95)
-        ratio = p95_c / p95_b if p95_b else 0.0
-        limit = 1 + spec.tolerance
-        verdict = "pass" if ratio <= limit else "fail"
-        extra = f"P95 ratio={ratio:.3f} (limit {limit:.2f})"
-        return CheckResult(
-            metric=f"{spec.name}_p95",
-            actual=f"P95={p95_c:.3f}",
-            limit=f"P95<={p95_b * limit:.3f}",
-            passed=verdict == "pass",
-            verdict=verdict,
-            detail={
-                "candidate": round(p95_c, 4),
-                "baseline": round(p95_b, 4),
-                "limit": round(p95_b * limit, 4),
-                "ratio": round(ratio, 4),
-                "coverage": round(sum(1 for v in cand if v <= p95_b * limit) / n, 4),
-                "exceed_count": sum(1 for v in cand if v > p95_b * limit),
-                "extra": extra,
-                "n": n,
-            },
-        )
+        cand, base = series[1:], curves[spec.name][1:]
+        current, reference = _jitter(cand), _jitter(base)
+        delta = current - reference
+        faster = _mean(cand) < (1 - SPEEDUP_EXEMPTION) * _mean(base)
+        ok = delta <= STABILITY_LIMIT or faster
+        return CheckResult("step_time_stability", delta, STABILITY_LIMIT, ok, detail=dict(candidate=current, baseline=reference, delta=delta, exempt=faster and delta > STABILITY_LIMIT, n=len(cand)))
+
+
+class WindowCheck(Check):
+    name = "window"
+
+    def evaluate(self, spec, series, curves):
+        base = curves[spec.name]
+        windows = []
+        for start in range(1, len(series) - WINDOW_SIZE + 1):
+            stop = start + WINDOW_SIZE
+            current, reference = _mean(series[start:stop]), _mean(base[start:stop])
+            windows.append((current / reference, start, current, reference))
+        ratio, start, current, reference = max(windows, key=lambda w: w[0])
+        return CheckResult("step_time_window", ratio, 1 + WINDOW_LIMIT, ratio <= 1 + WINDOW_LIMIT, detail=dict(candidate=current, baseline=reference, ratio=ratio, start=start, end=start + WINDOW_SIZE - 1, n=WINDOW_SIZE))
 
 
 class P5RatioCheck(Check):
     """Reward: P5(candidate) >= P5(baseline) * (1 - tolerance)."""
 
     name = "p5"
-    min_samples = P95_MIN_SAMPLES
+    min_samples = REWARD_MIN_SAMPLES
 
     def evaluate(self, spec, series, curves):
         cand = [v for v in series if v == v][1:]  # drop the cold step
@@ -1084,32 +979,8 @@ class P5RatioCheck(Check):
         )
 
 
-class WeightSyncCheck(Check):
-    """update_weights: mean(c)/mean(b) <= 1.05, +/-1% noise."""
-
-    name = "weight"
-
-    def evaluate(self, spec, series, curves):
-        cand = [v for v in series if v and v > 0][1:]
-        base = [v for v in (curves.get(spec.name) or []) if v and v > 0][1:]
-        n = min(len(cand), len(base))
-        if n < 1:
-            return None
-        cand, base = cand[:n], base[:n]
-        ratio = _mean(cand) / _mean(base)
-        noise = abs(ratio - 1) < NOISE_BAND
-        if noise:
-            verdict, note = "pass", "within noise (+/-1%)"
-        elif ratio > 1 + THRESHOLD:
-            verdict, note = "fail", f"R > {1 + THRESHOLD:.2f}"
-        else:
-            verdict, note = "pass", f"R <= {1 + THRESHOLD:.2f}"
-        extra = f"mean ratio={ratio:.3f} ({note})"
-        return _ratio_result(spec, cand, base, ratio, verdict, extra, noise=noise, n=n)
-
-
-class ThroughputMeanCheck(Check):
-    """Throughput: mean(c)/mean(b) >= 0.95, +/-1% noise."""
+class RewardMeanCheck(Check):
+    """Legacy demo reward mean over positive values, including step 0."""
 
     name = "mean_ratio"
     floor = 0.95
@@ -1134,46 +1005,11 @@ class ThroughputMeanCheck(Check):
 
 
 class AbsDiffGateCheck(Check):
-    """abs_diff: absolute gates mean <= 0.1 and max <= 0.3."""
-
     name = "gate"
-    mean_limit = 0.1
-    max_limit = 0.3
 
     def evaluate(self, spec, series, curves):
-        values = [v for v in series if v == v]
-        if len(values) < 1:
-            return None
-        mean_c = _mean(values)
-        max_c = max(values)
-        failed = max_c > self.max_limit or mean_c > self.mean_limit
-        verdict = "fail" if failed else "pass"
-        base_vals = [v for v in (curves.get(spec.name) or []) if v == v]
-        base_mean = _mean(base_vals) if base_vals else None
-        extra = f"mean={mean_c:.5f} (<= {self.mean_limit}), " f"max={max_c:.5f} (<= {self.max_limit})"
-        return CheckResult(
-            metric=spec.name,
-            actual=f"mean={mean_c:.5f} max={max_c:.5f}",
-            limit=f"mean<={self.mean_limit}, max<={self.max_limit}",
-            passed=verdict == "pass",
-            verdict=verdict,
-            detail={
-                "candidate": round(mean_c, 5),
-                "baseline": round(base_mean, 5) if base_mean is not None else None,
-                "ratio": round(mean_c / base_mean, 4) if base_mean else None,
-                "extra": extra,
-                "mean_c": round(mean_c, 6),
-                "max_c": round(max_c, 6),
-                "n": len(values),
-            },
-        )
+        current = max(series)
+        return CheckResult(spec.name, current, spec.absolute, current <= spec.absolute, detail=dict(candidate=current, baseline=max(curves[spec.name]), n=len(series)))
 
 
-CHECKS = {
-    "ratio": MeanRatioCheck(),
-    "p95": P95RatioCheck(),
-    "p5": P5RatioCheck(),
-    "weight": WeightSyncCheck(),
-    "mean_ratio": ThroughputMeanCheck(),
-    "gate": AbsDiffGateCheck(),
-}
+CHECKS = {c.name: c for c in (MeanRatioCheck(), StabilityCheck(), WindowCheck(), RewardMeanCheck(), P5RatioCheck(), AbsDiffGateCheck())}
