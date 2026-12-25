@@ -279,25 +279,24 @@ class QuadChart(ChartRenderer):
         ("precision", ("raw_reward", "abs_diff"), 4.5),
     )
 
-    # Minimum displayed range relative to the midpoint of the plotted values.
-    min_ranges = {
-        "rollout_time": 0.40,
-        "update_weights_time": 0.40,
-        "tokens_per_gpu_per_sec": 0.40,
-        "actor_train_tok_per_s": 0.40,
-        "abs_diff": 0.75,
-    }
+    # Tune only the display, independently of the performance gates.
+    relative_range = 0.25
+    max_expansion = 2.0
 
     @classmethod
-    def _y_limits(cls, case, name, plotted):
-        lo, hi = min(plotted), max(plotted)
-        span = hi - lo or abs(hi) * 0.1 or 1.0
-        bottom, top = lo - 0.12 * span, hi + 0.18 * span
-        if case == "qwen3_4B" and name == "rollout_time":
-            return bottom, top
-        mid = (lo + hi) / 2
-        radius = cls.min_ranges.get(name, 0) * abs(mid) / 2
-        return min(bottom, mid - radius), max(top, mid + radius)
+    def _y_limits(cls, samples, guides=()):
+        """Use both curves for relative variation. Keep guide lines in view."""
+        low, high = min(samples), max(samples)
+        spread = high - low
+        mean = abs(_mean(samples))
+        # A spread >= 25% of the mean needs no extra space. Cap the
+        # expansion for very quiet curves so small changes stay visible.
+        target = min(cls.max_expansion * spread, cls.relative_range * mean)
+        if guides:
+            low, high = min(low, min(guides)), max(high, max(guides))
+        span = high - low or mean * cls.relative_range or 1.0
+        extra = max(0.0, target - span) / 2
+        return low - extra - 0.12 * span, high + extra + 0.18 * span
 
     def render(self, case, series, baseline, results, out_path):
         stem = os.path.splitext(out_path)[0]
@@ -371,11 +370,12 @@ class QuadChart(ChartRenderer):
                 continue
 
             base_curve = curves.get(name)
-            plotted = list(values)
+            samples = list(values)
+            guides = []
             if base_curve:
                 n = min(len(values), len(base_curve))
                 ax.plot(range(n), base_curve[:n], color="#2563eb", lw=1.9, label="Baseline")
-                plotted.extend(base_curve[:n])
+                samples.extend(base_curve[:n])
             ax.plot(range(len(values)), values, color="#ea580c", lw=1.9, marker=".", label="Current")
 
             if name == "step_time" and "step_time_window" in checks:
@@ -385,14 +385,14 @@ class QuadChart(ChartRenderer):
                 ends = range(WINDOW_SIZE, len(values))
                 limits = [_mean(base_curve[i + 1 - WINDOW_SIZE : i + 1]) * window.limit for i in ends]
                 ax.plot(ends, limits, color="#b45309", lw=1.5, ls=":", label="5-step limit (end step)")
-                plotted.extend(limits)
+                guides.extend(limits)
             if name in checks and "threshold" in checks[name].detail:
                 detail = checks[name].detail
                 limit = detail["baseline"] * detail["threshold"]
                 ax.axhline(limit, color="#64748b", ls="--", lw=1.3, label=f"Mean gate {limit:.2f}")
-                plotted.append(limit)
+                guides.append(limit)
 
-            bottom, top = self._y_limits(case, name, plotted)
+            bottom, top = self._y_limits(samples, guides)
             ax.set_ylim(bottom, top)
 
             if spec.absolute is not None:

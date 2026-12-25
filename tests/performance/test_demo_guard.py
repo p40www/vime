@@ -81,3 +81,30 @@ class DemoGuardTest(unittest.TestCase):
         self.current["train_time"].pop()
         with self.assertRaisesRegex(ValueError, "train_time"):
             self.judge()
+
+
+class ChartLimitsTest(unittest.TestCase):
+    def test_relative_range_and_cap(self):
+        for spread, expected_width in [(4, 9.2), (20, 31), (25, 32.5), (40, 52)]:
+            with self.subTest(spread=spread):
+                low, high = pc.QuadChart._y_limits([100 - spread / 2, 100 + spread / 2])
+                self.assertAlmostEqual(high - low, expected_width)
+
+    def test_same_spread_different_means(self):
+        low, high = pc.QuadChart._y_limits([1, 3])
+        self.assertAlmostEqual(high - low, 2.6)
+        low, high = pc.QuadChart._y_limits([99, 101])
+        self.assertAlmostEqual(high - low, 4.6)
+
+    def test_guides_do_not_bias_sample_mean(self):
+        limits = pc.QuadChart._y_limits
+        self.assertEqual(limits([90, 110]), limits([90, 110], [109] * 20))
+        low, high = limits([99, 101], [80, 120])
+        self.assertAlmostEqual(low, 75.2)
+        self.assertAlmostEqual(high, 127.2)
+
+    def test_flat_and_zero_mean_curves(self):
+        for samples in ([0, 0], [10, 10], [-1, 1]):
+            low, high = pc.QuadChart._y_limits(samples)
+            self.assertLess(low, min(samples))
+            self.assertGreater(high, max(samples))
