@@ -274,10 +274,30 @@ class QuadChart(ChartRenderer):
     """Three charts so each one stays readable in the annotation panel."""
 
     groups = (
-        ("time", ("step_time", "rollout_time", "train_time", "update_weights_time"), 4.2),
-        ("throughput", ("tokens_per_gpu_per_sec", "actor_train_tok_per_s"), 4.0),
-        ("precision", ("raw_reward", "abs_diff"), 4.0),
+        ("time", ("step_time", "rollout_time", "train_time", "update_weights_time"), 4.5),
+        ("throughput", ("tokens_per_gpu_per_sec", "actor_train_tok_per_s"), 4.5),
+        ("precision", ("raw_reward", "abs_diff"), 4.5),
     )
+
+    # Minimum displayed range relative to the midpoint of the plotted values.
+    min_ranges = {
+        "rollout_time": 0.40,
+        "update_weights_time": 0.40,
+        "tokens_per_gpu_per_sec": 0.40,
+        "actor_train_tok_per_s": 0.40,
+        "abs_diff": 0.75,
+    }
+
+    @classmethod
+    def _y_limits(cls, case, name, plotted):
+        lo, hi = min(plotted), max(plotted)
+        span = hi - lo or abs(hi) * 0.1 or 1.0
+        bottom, top = lo - 0.12 * span, hi + 0.18 * span
+        if case == "qwen3_4B" and name == "rollout_time":
+            return bottom, top
+        mid = (lo + hi) / 2
+        radius = cls.min_ranges.get(name, 0) * abs(mid) / 2
+        return min(bottom, mid - radius), max(top, mid + radius)
 
     def render(self, case, series, baseline, results, out_path):
         stem = os.path.splitext(out_path)[0]
@@ -291,10 +311,10 @@ class QuadChart(ChartRenderer):
         # only the three grouped images are kept so the Artifacts tab stays
         # readable; the annotation always embeds the grouped ones.
         if os.environ.get("PERF_CHART_ARTIFACTS") == "all":
-            for _, panels, _ in self.groups:
+            for _, panels, row_height in self.groups:
                 for name in panels:
                     single = f"{stem}_{name}.png"
-                    self._render_group(name, (name,), 3.0, case, series, baseline, results, single)
+                    self._render_group(name, (name,), row_height, case, series, baseline, results, single)
         return paths
 
     def _render_group(self, label, panels, row_height, case, series, baseline, results, out_path):
@@ -325,7 +345,7 @@ class QuadChart(ChartRenderer):
                 "legend.fontsize": 8,
             }
         )
-        fig, axes = plt.subplots(rows, 1, figsize=(12, row_height * rows), squeeze=False)
+        fig, axes = plt.subplots(rows, 1, figsize=(14, row_height * rows), squeeze=False)
         axes = axes.ravel()
         fig.suptitle(f"{case} {label} - {overall}", fontsize=13, fontweight="bold")
 
@@ -372,16 +392,11 @@ class QuadChart(ChartRenderer):
                 ax.axhline(limit, color="#64748b", ls="--", lw=1.3, label=f"Mean gate {limit:.2f}")
                 plotted.append(limit)
 
-            lo, hi = min(plotted), max(plotted)
-            span = hi - lo
-            if span <= 0:
-                span = abs(hi) * 0.1 or 1.0
-            ax.set_ylim(lo - 0.12 * span, hi + 0.18 * span)
+            bottom, top = self._y_limits(case, name, plotted)
+            ax.set_ylim(bottom, top)
 
             if spec.absolute is not None:
-                lo, hi = min(values), max(values)
-                span = max(hi - lo, 1e-12)
-                if spec.absolute <= hi + 3 * span:
+                if bottom <= spec.absolute <= top:
                     ax.axhline(spec.absolute, color="crimson", ls="--", lw=1, label=f"limit {spec.absolute}")
                 else:
                     ax.text(
@@ -395,11 +410,20 @@ class QuadChart(ChartRenderer):
                         color="crimson",
                     )
 
-            ax.set_title(LABELS[name], loc="left", fontsize=14, color="#173554", fontweight="bold")
-            status = judged.get(name, "n/a").upper()
+            title = ax.set_title(LABELS[name], loc="left", fontsize=15, color="#173554", fontweight="bold", pad=10)
+            verdict = judged.get(name, "n/a")
+            status = verdict.upper()
             if name in failed:
                 status += " / " + ", ".join(failed[name])
-            ax.set_title(status, loc="right", fontsize=12, fontweight="bold", color="#b42318" if name in failed else "#047857")
+            color, fill = {
+                "pass": ("#046c4e", "#d1fae5"),
+                "fail": ("#b42318", "#fee2e2"),
+            }.get(verdict, ("#475569", "#e2e8f0"))
+            ax.annotate(
+                status, xy=(1, 0.5), xycoords=title, xytext=(12, 0), textcoords="offset points",
+                va="center", fontsize=12, fontweight="bold", color=color, annotation_clip=False,
+                bbox=dict(boxstyle="round,pad=0.3", fc=fill, ec="none"),
+            )
             ax.set_xlim(-0.4, len(values) - 0.6)
             ax.set_xlabel("Rollout step", fontsize=10)
             ax.set_ylabel(UNITS.get(name, ""), fontsize=9)
