@@ -32,6 +32,7 @@ from vime.observability import logging_utils, train_metric_utils
 from vime.utils import accelerator
 from vime.utils.memory_utils import clear_memory
 
+from . import npu_trace
 from .arguments import use_gloo_process_groups
 from .checkpoint import load_checkpoint, save_checkpoint
 from .data import DataIterator, get_batch
@@ -658,6 +659,7 @@ def train_one_step(
             old_stage = os.environ["ROUTING_REPLAY_STAGE"]
             os.environ["ROUTING_REPLAY_STAGE"] = "replay_forward"
 
+        npu_trace.mark("batch", packed_tokens=batch["tokens"].numel())
         if return_schedule_plan:
             assert not args.enable_mtp_training, "MTP training should not be enabled when using combined 1f1b"
             position_ids = None
@@ -865,7 +867,7 @@ def train(
         config.param_sync_func = [model_chunk.start_param_sync for model_chunk in model]
         if len(model) == 1:
             config.param_sync_func = config.param_sync_func[0]
-    config.finalize_model_grads_func = _finalize_model_grads
+    config.finalize_model_grads_func = npu_trace.wrap(_finalize_model_grads, "finalize")
 
     pre_hook_enabled = False
 
@@ -920,10 +922,11 @@ def train(
     )
 
     # Run training iterations till done.
+    run_step = npu_trace.trace_step(train_one_step)
     for step_id in range(num_steps_per_rollout):
 
         # Run training step.
-        loss_dict, grad_norm = train_one_step(
+        loss_dict, grad_norm = run_step(
             args,
             rollout_id,
             step_id,

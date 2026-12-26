@@ -37,6 +37,7 @@ from vime.utils.routing_replay import RoutingReplay
 from vime.utils.types import RolloutBatch
 
 from ...utils.tensor_backper import TensorBackuper
+from . import npu_trace
 from .checkpoint import load_checkpoint
 from .cp_utils import prepare_routed_experts_for_routing_replay, slice_log_prob_with_cp
 from .data import DataIterator, get_data_iterator
@@ -83,6 +84,8 @@ class MegatronTrainRayActor(ExternalDraftActorMixin, TrainRayActor):
                 logger.info("Default WORLD process-group destruction is disabled")
 
         init(args)
+        if role == "actor" and os.getenv("VIME_NPU_TRACE_DIR"):
+            npu_trace.start(dist.get_rank(), torch.npu)
 
         megatron_lifecycle.current().after_args(args)
         if is_megatron_main_rank():
@@ -180,6 +183,7 @@ class MegatronTrainRayActor(ExternalDraftActorMixin, TrainRayActor):
     @timer
     def sleep(self) -> None:
         assert self.args.offload_train
+        npu_trace.mark("sleep.begin")
 
         clear_memory(clear_host_memory=True)
         print_memory("before offload model")
@@ -199,11 +203,13 @@ class MegatronTrainRayActor(ExternalDraftActorMixin, TrainRayActor):
         reset_cuda_stack_size()
 
         print_memory("after offload model")
+        npu_trace.mark("sleep.end")
 
     @timer
     def wake_up(self) -> None:
         assert self.args.offload_train
         print_memory("before wake_up model")
+        npu_trace.mark("wake_up.begin")
 
         torch_memory_saver.resume()
 
@@ -221,6 +227,7 @@ class MegatronTrainRayActor(ExternalDraftActorMixin, TrainRayActor):
         if self.role == "actor":
             self._switch_model("actor")
         print_memory("after wake_up model")
+        npu_trace.mark("wake_up.end")
 
     def _get_rollout_data(self, rollout_data_ref: Box) -> RolloutBatch:
         # Fetch data through ray on CPU, not sure if this will be performance bottleneck.
@@ -423,6 +430,7 @@ class MegatronTrainRayActor(ExternalDraftActorMixin, TrainRayActor):
                 collector.close()
 
     def train(self, rollout_id: int, rollout_data_ref: Box, external_data=None):
+        npu_trace.rollout(rollout_id)
         if self.args.debug_rollout_only:
             return None
 
@@ -749,6 +757,7 @@ class MegatronTrainRayActor(ExternalDraftActorMixin, TrainRayActor):
                         if ".draft_model." in name:
                             param.data = backup[name].to(param.device)
                 print_memory("before update_weights")
+                npu_trace.mark("update_weights.begin")
                 if getattr(self.args, "enable_external_draft_training", False):
                     self.weight_updater.set_external_draft_weights(
                         self._pending_external_draft_weights,
@@ -760,6 +769,7 @@ class MegatronTrainRayActor(ExternalDraftActorMixin, TrainRayActor):
                     self._pending_external_draft_weights = None
                     self._pending_external_draft_version = None
                 print_memory("after update_weights")
+                npu_trace.mark("update_weights.end")
         finally:
             if wake_actor:
                 self.sleep()
