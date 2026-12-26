@@ -2,17 +2,27 @@
 # From the diagnostic checkout on an idle, dedicated 8-NPU A2 host.
 set -euo pipefail
 mode=${1:-check}
-[[ $mode == check || $mode == run ]] || { echo 'Usage: bash scripts/npu_oom/run.sh check|run'; exit 2; }
+case "$mode" in
+    check|run|restart|cleanup) ;;
+    *) echo 'Usage: bash scripts/npu_oom/run.sh check|run|restart|cleanup'; exit 2 ;;
+esac
 cd "$(dirname "$0")/../.."
 repo=$(pwd -P)
 home=${PSL:?Set PSL to the absolute workspace containing models and datasets}
 [[ $home == /data/data1/* && -d $home ]] || { echo "Expected an existing workspace below /data/data1"; exit 2; }
 image=${IMAGE:-quay.io/ascend/vime:main-a2}
+if [[ $mode == cleanup ]]; then
+    exec python3 scripts/npu_oom/cleanup.py "$repo" "$home"
+fi
 id=$(docker image inspect --format '{{.Id}}' "$image")
 sha=$(git rev-parse HEAD)
 if ! git diff --quiet HEAD -- vime vime_plugins scripts train.py; then
     echo "Use the clean diagnostic branch so the recorded SHA matches the code."
     exit 1
+fi
+if [[ $mode == restart ]]; then
+    python3 scripts/npu_oom/cleanup.py "$repo" "$home"
+    mode=run
 fi
 mkdir -p "$home/logs" "$home/modules"
 out=$(mktemp -d "$home/logs/35b_ep_${sha:0:8}_${mode}_XXXXXXXX")

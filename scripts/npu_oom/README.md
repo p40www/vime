@@ -6,6 +6,8 @@ Use a dedicated idle A2 node with eight devices, Docker, npu-smi, Python 3.8+ an
     bash scripts/npu_oom/run.sh check
     bash scripts/npu_oom/run.sh run
 
+Use `restart` instead of `run` to retire previous runs of this checkout first, or `cleanup` to stop them without starting training. Both verify the local Ray ports and NPU process table. Only matching containers with private PID namespaces are stopped. Other jobs are left untouched.
+
 The check starts a temporary container without Ray. The run starts its own Ray head on ports 6379 and 8265, uses the checked-out tree at /root/vime, and runs five rollouts with rollout EP, fused_tp, CPU optimizer overlap and step-level cache clearing. Use the printed OUTPUT directory for live or postmortem inspection.
 
     python3 scripts/npu_oom/report.py "$OUTPUT"
