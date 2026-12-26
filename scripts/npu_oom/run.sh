@@ -17,7 +17,8 @@ fi
 mkdir -p "$home/logs" "$home/modules"
 out=$(mktemp -d "$home/logs/35b_ep_${sha:0:8}_${mode}_XXXXXXXX")
 echo "OUTPUT=$out"
-mkdir -p "$out"/{ranks,ray,ascend}
+# Pre-create the mount point in the read-only source tree. Each run has its own reports.
+mkdir -p "$repo/runtime" "$out"/{ranks,ray,ascend,runtime}
 printf 'commit=%s\nimage=%s\nid=%s\n' "$sha" "$image" "$id" > "$out/version.txt"
 npu-smi info | tee "$out/before.txt"
 devices=()
@@ -48,7 +49,7 @@ docker run --rm --pull=never --name "vime-$(basename "$out")" \
     -v /usr/local/dcmi:/usr/local/dcmi:ro \
     -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi:ro \
     -v /data/data1:/data/data1:ro -v "$home/modules:$home/modules" -v "$out:$out" \
-    -v "$repo:/root/vime:ro" -w /root/vime \
+    -v "$repo:/root/vime:ro" -v "$out/runtime:/root/vime/runtime:rw" -w /root/vime \
     -v "$out/ray:/tmp/ray" -v "$out/ascend:/root/ascend/log" \
     -e HF_HOME="$home" -e OUT="$out" \
     "$id" bash scripts/npu_oom/train.sh "$mode" 2>&1 | tee "$out/train.log" || rc=$?

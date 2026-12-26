@@ -2,6 +2,12 @@
 # Inside the A2 image. Preserve the 2026-12-23 colocated EP failure's CLI.
 set -eo pipefail
 cd /root/vime
+# vLLM Ascend bootstraps these paths relative to the engine working directory.
+mkdir -p runtime/report runtime/config
+for dir in runtime/report runtime/config; do
+    probe=$(mktemp "$dir/.write-check.XXXXXXXX")
+    unlink "$probe"
+done
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
 source /usr/local/Ascend/nnal/atb/set_env.sh
 unset RAY_ADDRESS RAY_TMPDIR http_proxy https_proxy HTTP_PROXY HTTPS_PROXY
