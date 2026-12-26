@@ -6,7 +6,13 @@ Use a dedicated idle A2 node with eight devices, Docker, npu-smi, Python 3.8+ an
     bash scripts/npu_oom/run.sh check
     bash scripts/npu_oom/run.sh run
 
-Use `restart` instead of `run` to retire previous runs of this checkout first, or `cleanup` to stop them without starting training. Both verify the local Ray ports and NPU process table. Only matching containers with private PID namespaces are stopped. Other jobs are left untouched.
+Training uses Docker init and keeps the container named `vime-35b-ep-oom` after exit. Inspect it before the next restart.
+
+    docker inspect --format '{{json .State}}' vime-35b-ep-oom
+    docker logs --tail 100 vime-35b-ep-oom
+    bash scripts/npu_oom/run.sh restart
+
+Use `cleanup` to retire a run without starting training. Both commands archive Docker state and logs in the original output directory, stop any running Ray job inside the matching container, and verify the local Ray ports and NPU process table before removing the stopped container. Only the matching checkout and private PID namespace qualify. Inspect `docker-exit.json` and `docker-exit.log` afterwards. Running jobs also get a pre-stop snapshot. The temporary preflight container still uses automatic removal.
 
 The check starts a temporary container without Ray. The run starts its own Ray head on ports 6379 and 8265, uses the checked-out tree at /root/vime, and runs five rollouts with rollout EP, fused_tp, CPU optimizer overlap and step-level cache clearing. Use the printed OUTPUT directory for live or postmortem inspection.
 

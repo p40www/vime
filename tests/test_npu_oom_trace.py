@@ -11,6 +11,47 @@ import pytest
 NUM_GPUS = 0
 
 
+@pytest.mark.parametrize("running", [True, False])
+def test_cleanup_archives_before_removal(tmp_path, monkeypatch, running):
+    cleanup = load("scripts/npu_oom/cleanup.py")
+    out = tmp_path / "logs" / "35b_ep_05f1224c_run_BZlcLC6z"
+    out.mkdir(parents=True)
+    repo = tmp_path / "code"
+    info = {
+        "Id": "abc",
+        "Image": "image",
+        "Name": "/vime-35b-ep-oom",
+        "Config": {"Cmd": ["bash", "scripts/npu_oom/train.sh", "run"], "Env": ["SECRET=private"]},
+        "HostConfig": {"PidMode": ""},
+        "Mounts": [
+            {"Type": "bind", "Destination": "/root/vime", "Source": str(repo)},
+            {"Type": "bind", "Destination": "/tmp/ray", "Source": str(out / "ray")},
+        ],
+        "State": {"Running": running, "OOMKilled": False},
+    }
+    assert cleanup.run_directory(info, repo / "other", tmp_path) is None
+    assert cleanup.run_directory(dict(info, HostConfig={"PidMode": "host"}), repo, tmp_path) is None
+    assert cleanup.run_directory(dict(info, Name="/vime-" + out.name), repo, tmp_path) == out
+    events = []
+
+    def docker(cmd, **kwargs):
+        events.append(cmd[1])
+        if cmd[1] == "stop":
+            info["State"]["Running"] = False
+        if cmd[1] == "logs":
+            kwargs["stdout"].write(b"diagnostic output")
+
+    monkeypatch.setattr(cleanup, "candidates", lambda: ["abc"])
+    monkeypatch.setattr(cleanup, "inspect_container", lambda cid: info)
+    monkeypatch.setattr(cleanup, "wait_idle", lambda: events.append("idle"))
+    monkeypatch.setattr(cleanup.subprocess, "run", docker)
+    cleanup.retire(repo, tmp_path)
+    assert events == (["logs", "exec", "stop"] if running else []) + ["logs", "idle", "rm"]
+    assert (out / "docker-exit.log").read_bytes() == b"diagnostic output"
+    state = json.loads((out / "docker-exit.json").read_text())
+    assert not state["State"]["Running"] and "Config" not in state
+
+
 def load(relative):
     path = Path(__file__).resolve().parents[1] / relative
     spec = importlib.util.spec_from_file_location(path.stem, path)

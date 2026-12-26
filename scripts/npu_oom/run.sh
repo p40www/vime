@@ -51,8 +51,16 @@ if [[ $mode == run ]]; then
     trap 'kill "$sampler" 2>/dev/null || true' EXIT
 fi
 
+container=vime-35b-ep-oom
+options=(--init --pull=never)
+if [[ $mode == check ]]; then
+    container="vime-$(basename "$out")"
+    options+=(--rm)
+fi
+echo "CONTAINER=$container"
+echo "$container" > "$out/container.txt"
 rc=0
-docker run --rm --pull=never --name "vime-$(basename "$out")" \
+docker run "${options[@]}" --name "$container" \
     --network host --shm-size=1024g --ulimit memlock=-1:-1 \
     "${devices[@]}" --device=/dev/hisi_hdc --device=/dev/devmm_svm \
     -v /usr/local/Ascend/driver:/usr/local/Ascend/driver:ro \
