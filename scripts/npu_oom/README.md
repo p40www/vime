@@ -18,4 +18,11 @@ The check starts a temporary container without Ray. The run starts its own Ray h
 
     python3 scripts/npu_oom/report.py "$OUTPUT"
 
+During training, compare the Megatron output cast, logits layout and temperature,
+log-probability cast, softmax normalization, in-place exponentiation and normalization,
+and entropy multiplication and reduction. A missing Megatron cast helper produces
+`model.cast_hook_unavailable`. The `fp32_bytes` field estimates one dense FP32 tensor
+of the input shape. It is not an allocation counter. A cast or layout conversion
+can reuse its input. Compare adjacent allocator samples and the device error log.
+
 The report exits nonzero for partial traces. Inspect exit_code for Docker status and train.log for job status. The ranks directory has line-buffered JSONL files keyed by rank and PID. Correlate ns (Unix nanoseconds), PID and device with ascend, ray and npu-smi.log. The last begin event without its end narrows the active host call. Asynchronous device execution may report errors later. All memory values in JSON are bytes. Device used includes other processes, while allocated/reserved and their cumulative peaks describe the actor allocator. Samples do not synchronize, flush memory or reset counters. A native abort can leave the last line incomplete. This diagnostic path targets PP=1 and one step per rollout.

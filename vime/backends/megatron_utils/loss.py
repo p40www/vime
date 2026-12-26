@@ -9,6 +9,7 @@ from megatron.core import mpu
 from torch.utils.checkpoint import checkpoint
 
 from vime.data.tensor import TensorRef
+from vime.utils import npu_trace
 from vime.utils.distributed_utils import distributed_masked_whiten
 from vime.utils.misc import load_function
 from vime.utils.ppo_utils import (
@@ -561,8 +562,10 @@ def get_log_probs_and_entropy(
     # Apply rollout temperature scaling to logits to match rollout-time log-probs.
     rollout_temperature = getattr(args, "rollout_temperature", 1.0)
     if rollout_temperature != 1.0:
-        logits = logits / rollout_temperature
-    logits = logits.contiguous()
+        with npu_trace.operation("logits.temperature", logits):
+            logits = logits / rollout_temperature
+    with npu_trace.operation("logits.contiguous", logits):
+        logits = logits.contiguous()
     T = logits.size(0)
     device = logits.device
     tp_group = mpu.get_tensor_model_parallel_group()

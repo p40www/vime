@@ -11,6 +11,22 @@ def describe(row):
     return f"r{row['rollout']}/s{row['step']}/mb{row['micro']} {row['event']}"
 
 
+def interrupted_span(rows):
+    # Native exits leave a begin record. Python exceptions unwind inner spans first.
+    active = {}
+    for row in rows:
+        name, _, suffix = row["event"].rpartition(".")
+        if row["event"] == "train.begin":
+            active.clear()  # Rollout marker, not a paired span.
+        elif suffix == "begin":
+            active[name] = row
+        elif suffix == "end":
+            active.pop(name, None)
+        elif suffix == "error" and name in active:
+            return active[name]
+    return active[next(reversed(active))] if active else None
+
+
 def report(root):
     ranks = set()
     ok = True
@@ -41,6 +57,12 @@ def report(root):
             low = min(valid, key=lambda r: r["free"])
             print(f"  {describe(low)} min_free={low['free'] / 2**20:.1f} allocated={low['allocated'] / 2**20:.1f} reserved={low['reserved'] / 2**20:.1f} peak_allocated={low['peak_allocated'] / 2**20:.1f} peak_reserved={low['peak_reserved'] / 2**20:.1f}")
         if not complete:
+            op = interrupted_span(rows)
+            if op:
+                print("  interrupted or active:", describe(op), "ns", op["ns"], "free_bytes", op.get("free"))
+                if "fp32_bytes" in op:
+                    print(f"  shape={op['shape']} dtype={op['dtype']} contiguous={op['contiguous']} "
+                          f"one_fp32_tensor_MiB={op['fp32_bytes'] / 2**20:.2f}")
             for r in rows[-6:]:
                 print(" ", describe(r), "free_bytes", r.get("free"), r.get("probe_error", r.get("detail", ""))[:180])
 

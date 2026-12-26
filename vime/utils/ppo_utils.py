@@ -7,6 +7,8 @@ import torch
 import torch.distributed as dist
 import torch.nn.functional as F
 
+from vime.utils import npu_trace
+
 
 def get_pg_loss_type(args):
     """Resolve the PG objective while preserving legacy launch configurations."""
@@ -368,7 +370,8 @@ class _VocabParallelLogProbEntropy(torch.autograd.Function):
         with_entropy_grad: bool,
     ) -> tuple[torch.Tensor, torch.Tensor]:
         with_entropy_grad = with_entropy and with_entropy_grad
-        vocab_parallel_logits = vocab_parallel_logits.float()
+        with npu_trace.operation("logprob.float", vocab_parallel_logits, entropy=with_entropy):
+            vocab_parallel_logits = vocab_parallel_logits.float()
         seq_len, vocab_parallel_size = vocab_parallel_logits.shape
         rank, _world_size = _get_vocab_parallel_rank_size(process_group)
         vocab_start_index = rank * vocab_parallel_size
@@ -388,16 +391,18 @@ class _VocabParallelLogProbEntropy(torch.autograd.Function):
             # Subtract the max for numerical stability. When ``inplace`` is set, the
             # caller passed a scratch buffer it owns, so overwrite it instead of
             # allocating another [seq_len, vocab] tensor.
-            normalized_logits = logits.sub_(logits_max) if inplace else logits - logits_max
+            with npu_trace.operation("softmax.normalize", logits, inplace=inplace):
+                normalized_logits = logits.sub_(logits_max) if inplace else logits - logits_max
             # The normalized logit at the target position is the log-prob numerator;
             # gather it (a small copy) before the in-place ``exp_`` destroys it.
             predicted_logits = normalized_logits.view(-1, vocab_parallel_size)[arange_1d, masked_target_1d]
             # Reuse the ``normalized_logits`` storage for exp and softmax so the whole
             # softmax costs a single [seq_len, vocab] buffer instead of three.
-            exp_logits = normalized_logits.exp_()
-            sum_exp_logits = exp_logits.sum(dim=-1, keepdim=True)
-            _maybe_all_reduce(sum_exp_logits, dist.ReduceOp.SUM, process_group)
-            softmax = exp_logits.div_(sum_exp_logits)
+            with npu_trace.operation("softmax.exp_sum_div", normalized_logits):
+                exp_logits = normalized_logits.exp_()
+                sum_exp_logits = exp_logits.sum(dim=-1, keepdim=True)
+                _maybe_all_reduce(sum_exp_logits, dist.ReduceOp.SUM, process_group)
+                softmax = exp_logits.div_(sum_exp_logits)
             return predicted_logits, sum_exp_logits, softmax, logits_max
 
         entropy = vocab_parallel_logits.new_zeros((0,))
@@ -408,7 +413,10 @@ class _VocabParallelLogProbEntropy(torch.autograd.Function):
             if softmax.is_cuda:
                 # Avoid materializing the full [seq_len, vocab] product buffer.
                 return torch.einsum("ij,ij->i", softmax, logits).unsqueeze(-1)
-            return (softmax * logits).sum(dim=-1, keepdim=True)
+            with npu_trace.operation("entropy.mul", softmax):
+                product = softmax * logits
+            with npu_trace.operation("entropy.sum", product):
+                return product.sum(dim=-1, keepdim=True)
 
         if log_prob_keep_mask is None:
             predicted_logits, log_prob_sum_exp_logits, log_prob_softmax, log_prob_logits_max = vocab_parallel_softmax(

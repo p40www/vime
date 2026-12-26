@@ -29,10 +29,9 @@ try:
 except ImportError:
     from megatron.core.utils import unwrap_model
 from vime.observability import logging_utils, train_metric_utils
-from vime.utils import accelerator
+from vime.utils import accelerator, npu_trace
 from vime.utils.memory_utils import clear_memory
 
-from . import npu_trace
 from .arguments import use_gloo_process_groups
 from .checkpoint import load_checkpoint, save_checkpoint
 from .data import DataIterator, get_batch
@@ -714,7 +713,8 @@ def train_one_step(
                     args.dspark_target_layer_ids,
                 )
             else:
-                output_tensor = model(**forward_kwargs)
+                with npu_trace.span("model_forward"):
+                    output_tensor = model(**forward_kwargs)
 
         if os.environ.get("ENABLE_ROUTING_REPLAY", "0") == "1":
             os.environ["ROUTING_REPLAY_STAGE"] = old_stage

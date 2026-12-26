@@ -61,14 +61,16 @@ def load(relative):
 
 
 def test_disabled():
-    trace = load("vime/backends/megatron_utils/npu_trace.py")
+    trace = load("vime/utils/npu_trace.py")
+    with trace.operation("noop", None):
+        pass
     assert trace.trace_step(len) is len
     assert trace.wrap(len, "forward") is len
 
 
 @pytest.mark.parametrize("fail", [False, True])
 def test_trace(monkeypatch, tmp_path, fail):
-    trace = load("vime/backends/megatron_utils/npu_trace.py")
+    trace = load("vime/utils/npu_trace.py")
     report = load("scripts/npu_oom/report.py")
     dest = tmp_path / "ranks"
     dest.mkdir()
@@ -91,6 +93,13 @@ def test_trace(monkeypatch, tmp_path, fail):
                 raise RuntimeError("simulated failure")
 
     original = Hybrid.step
+    tensor = SimpleNamespace(shape=(8448, 124160), dtype="torch.bfloat16",
+                             numel=lambda: 8448 * 124160, is_contiguous=lambda: True)
+    def convert(val):
+        return val
+
+    module = SimpleNamespace(float16_to_fp32=convert)
+    monkeypatch.setitem(sys.modules, "megatron.core.transformer", SimpleNamespace(module=module))
     schedules = SimpleNamespace(forward_step=lambda: 3, backward_step=lambda: None)
     forward = schedules.forward_step
     monkeypatch.setitem(sys.modules, "megatron.core.pipeline_parallel", SimpleNamespace(schedules=schedules))
@@ -100,6 +109,7 @@ def test_trace(monkeypatch, tmp_path, fail):
     def step(*args):
         for _ in range(2):
             assert schedules.forward_step() == 3
+            assert module.float16_to_fp32(tensor) is tensor
             schedules.backward_step()
         optimizer.step()
         return 42
@@ -119,10 +129,18 @@ def test_trace(monkeypatch, tmp_path, fail):
         finally:
             trace._file.close()
         assert schedules.forward_step is forward and Hybrid.step is original
+        assert module.float16_to_fp32 is convert
 
     rows = [json.loads(line) for line in next(dest.glob("rank6-*.jsonl")).read_text().splitlines()]
     assert [(r["micro"], r["used"]) for r in rows if r["event"] == "backward.end"][:2] == [(1, 100), (2, 100)]
     assert rows[-1]["event"] == ("train_step.error" if fail else "train_step.end")
+    i = next(i for i, row in enumerate(rows) if row["event"] == "model.float16_to_fp32.begin")
+    assert rows[i]["fp32_bytes"] == 4195614720
+    assert report.interrupted_span(rows[:i + 1]) == rows[i]
+    if fail:
+        assert report.interrupted_span(rows)["event"] == "set_sub_optimizer_grads.begin"
+    else:
+        assert report.interrupted_span(rows) is None
     assert report.report(tmp_path) == (not fail)
     with next(dest.glob("rank6-*.jsonl")).open("a") as file:
         file.write('{"partial":')

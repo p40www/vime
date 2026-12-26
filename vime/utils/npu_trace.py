@@ -3,7 +3,7 @@
 import json
 import os
 import time
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, nullcontext
 from functools import wraps
 from pathlib import Path
 from unittest.mock import patch
@@ -55,11 +55,11 @@ def rollout(index):
 
 
 @contextmanager
-def span(name):
+def span(name, **metadata):
     if _file is None:
         yield
         return
-    mark(name + ".begin")
+    mark(name + ".begin", **metadata)
     try:
         yield
     except BaseException as exc:
@@ -67,6 +67,30 @@ def span(name):
         raise
     else:
         mark(name + ".end")
+
+
+def operation(name, tensor, **metadata):
+    # Pass only host metadata to the context manager. Never keep a tensor alive
+    # across reassignment, copy its contents, or reset/synchronize the allocator.
+    if _file is None or _context["step"] is None:
+        return nullcontext()
+    if hasattr(tensor, "numel"):
+        metadata.update(
+            shape=list(tensor.shape),
+            dtype=str(tensor.dtype),
+            contiguous=tensor.is_contiguous(),
+            fp32_bytes=tensor.numel() * 4,
+        )
+    return span(name, **metadata)
+
+
+def _output_cast(fn):
+    @wraps(fn)
+    def cast(val):
+        with operation("model.float16_to_fp32", val):
+            return fn(val)
+
+    return cast
 
 
 def wrap(fn, label):
@@ -87,9 +111,14 @@ def wrap(fn, label):
 def _hooks(optimizer):
     from megatron.core.optimizer.cpu_offloading.hybrid_optimizer import HybridDeviceOptimizer
     from megatron.core.pipeline_parallel import schedules
+    from megatron.core.transformer import module
 
     # Only while this Ray actor runs its local step. No hooks on inference workers.
     with ExitStack() as stack:
+        if hasattr(module, "float16_to_fp32"):
+            stack.enter_context(patch.object(module, "float16_to_fp32", _output_cast(module.float16_to_fp32)))
+        else:
+            mark("model.cast_hook_unavailable")
         for owner, name, label in (
             (schedules, "forward_step", "forward"),
             (schedules, "backward_step", "backward"),

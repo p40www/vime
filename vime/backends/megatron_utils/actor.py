@@ -20,7 +20,7 @@ from vime.observability.profile_utils import TrainProfiler
 from vime.observability.timer import Timer, inverse_timer, timer, with_defer
 from vime.ray.train_actor import TrainRayActor
 from vime.speculative_training.actor import ExternalDraftActorMixin
-from vime.utils import accelerator
+from vime.utils import accelerator, npu_trace
 from vime.utils.data import process_rollout_data
 from vime.utils.distributed_utils import get_gloo_group
 from vime.utils.memory_utils import clear_memory, print_memory, reset_cuda_stack_size
@@ -37,7 +37,6 @@ from vime.utils.routing_replay import RoutingReplay
 from vime.utils.types import RolloutBatch
 
 from ...utils.tensor_backper import TensorBackuper
-from . import npu_trace
 from .checkpoint import load_checkpoint
 from .cp_utils import prepare_routed_experts_for_routing_replay, slice_log_prob_with_cp
 from .data import DataIterator, get_data_iterator

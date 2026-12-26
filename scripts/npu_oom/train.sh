@@ -62,7 +62,8 @@ import sys
 from pathlib import Path
 import vime
 import torch
-from vime.backends.megatron_utils import npu_trace
+import vime.backends.megatron_utils
+from vime.utils import npu_trace
 from megatron.core.optimizer.cpu_offloading.hybrid_optimizer import HybridDeviceOptimizer
 from megatron.core.pipeline_parallel import schedules
 
