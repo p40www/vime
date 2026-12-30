@@ -3,59 +3,158 @@ name: Preview Vime docs
 on:
   push:
     branches: [docs-preview]
+  workflow_call:
+    inputs:
+      operation:
+        type: string
+        default: deploy
+      commit:
+        type: string
+        default: latest
+      protect:
+        type: boolean
+        default: false
+      label:
+        type: string
+      rebuild:
+        type: boolean
+        default: false
 
 permissions: {}
 
+# Serialize state changes, including manual pin/unpin requests during a push.
 concurrency:
   group: vime-docs-preview
-  cancel-in-progress: true
+  queue: max
+
+env:
+  OPERATION: ${{ inputs.operation || 'deploy' }}
+  TARGET: ${{ inputs.commit || 'latest' }}
+  PROTECT: ${{ inputs.protect || false }}
+  LABEL: ${{ inputs.label }}
+  REBUILD: ${{ inputs.rebuild || false }}
 
 jobs:
   build:
-    if: github.repository == 'p40www/vime' && github.ref == 'refs/heads/docs-preview'
+    if: >-
+      github.repository == 'p40www/vime' &&
+      ((github.event_name == 'push' && github.ref == 'refs/heads/docs-preview') ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      controller: ${{ steps.manager.outputs.commit }}
+      target: ${{ steps.plan.outputs.target }}
+      previous: ${{ steps.plan.outputs.previous }}
+      builds: ${{ steps.plan.outputs.builds }}
     steps:
       - uses: actions/checkout@v6
+        id: manager
         with:
+          ref: ${{ github.event_name == 'push' && github.sha || 'docs-preview' }}
           persist-credentials: false
+      - name: Test version policies
+        run: python3 -m unittest discover -s .github/pages
+      - name: Resolve the requested source and the existing archive
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/pages/preview.py plan
       - uses: actions/setup-python@v6
+        if: steps.plan.outputs.builds != ''
         with:
-          python-version: "3.13"
+          python-version: '3.13'
           cache: pip
           cache-dependency-path: docs/requirements.txt
-      - name: Install documentation dependencies
+      - name: Build missing bilingual snapshots in isolated checkouts
+        if: steps.plan.outputs.builds != ''
+        env:
+          BUILDS: ${{ steps.plan.outputs.builds }}
+          VIME_DOC_LAYOUT: root
+          LC_ALL: en_US.UTF-8
+        shell: bash
         run: |
           sudo apt-get update
           sudo apt-get install -y pandoc
-          python -m pip install -r docs/requirements.txt
-      - name: Build English at /vime/ and Chinese at /vime/zh/
-        env:
-          VIME_DOC_LAYOUT: root
-          LC_ALL: en_US.UTF-8
-        run: |
-          bash docs/build.sh en
-          bash docs/build.sh zh
-          mv docs/build/zh docs/build/en/zh
-          test -s docs/build/en/index.html
-          test -s docs/build/en/library.html
-          test -s docs/build/en/zh/index.html
-          test -s docs/build/en/_static/css/experiment.css
-      - uses: actions/upload-pages-artifact@v4
+          for sha in $BUILDS; do
+            [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || exit 1
+            git fetch --depth=1 --no-tags origin "$sha"
+            src="$RUNNER_TEMP/src-$sha"
+            git worktree add --detach "$src" "$sha"
+            (
+              cd "$src"
+              python -m venv "$RUNNER_TEMP/env-$sha"
+              source "$RUNNER_TEMP/env-$sha/bin/activate"
+              python -m pip install -r docs/requirements.txt
+              bash docs/build.sh en
+              bash docs/build.sh zh
+              for lang in en zh; do
+                rm -rf "docs/build/$lang/.doctrees"
+                test -s "docs/build/$lang/index.html"
+              done
+              mkdir -p "$GITHUB_WORKSPACE/staged/$sha"
+              mv docs/build/{en,zh} "$GITHUB_WORKSPACE/staged/$sha/"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        if: steps.plan.outputs.builds != ''
         with:
-          path: docs/build/en
+          name: snapshots-${{ github.run_attempt }}
+          path: staged/
+          retention-days: 1
+          if-no-files-found: error
 
-  deploy:
+  publish:
     needs: build
     runs-on: ubuntu-latest
     permissions:
+      contents: write
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      RESOLVED: ${{ needs.build.outputs.target }}
+      PREVIOUS: ${{ needs.build.outputs.previous }}
     steps:
+      # Use the controller from docs-preview, never a script from the requested revision.
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.build.outputs.controller }}
+          persist-credentials: false
+          sparse-checkout: .github/pages
+      - uses: actions/download-artifact@v4
+        if: needs.build.outputs.builds != ''
+        with:
+          name: snapshots-${{ github.run_attempt }}
+          path: staged
+      - name: Assemble the homepage, version directories and catalog
+        run: python3 .github/pages/preview.py assemble
+      - name: Verify archive write access before publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git -C archive add -f -A -- versions.json snapshots
+          git -C archive -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -s --allow-empty -m "pages: $OPERATION $RESOLVED (run $GITHUB_RUN_ID)"
+          git -C archive -c credential.helper='!gh auth git-credential' push --dry-run origin HEAD:refs/heads/docs-preview-state
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
       - name: Deploy the fork preview
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Persist the successful deployment and its protection flags
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in 1 2 3; do
+            if git -C archive -c credential.helper='!gh auth git-credential' push origin HEAD:refs/heads/docs-preview-state; then
+              cat report.md >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 3
+          done
+          exit 1
