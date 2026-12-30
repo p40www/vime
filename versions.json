@@ -2,6 +2,12 @@
   "current": "6fbf5727da849900d2f4eb346a553fd4ad92ea8b",
   "versions": [
     {
+      "sha": "e1ce8be22a03119a559851d103b01232ff2b79d4",
+      "pinned": true,
+      "label": "Vime · 原始界面基线",
+      "built": "2026-12-30 09:03"
+    },
+    {
       "sha": "6fbf5727da849900d2f4eb346a553fd4ad92ea8b",
       "pinned": false,
       "label": "",
