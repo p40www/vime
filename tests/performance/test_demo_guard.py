@@ -51,6 +51,48 @@ class DemoGuardTest(unittest.TestCase):
         self.assertIn("error", args.args[0])
         self.assertIn("1 of 8 metrics failed", args.kwargs["input"])
         self.assertIn("Step time (Stability)", args.kwargs["input"])
+        summary = args.kwargs["input"].split("</summary>")[0]
+        self.assertIn("1/8 failed", summary)
+        self.assertIn("Step time (Stability)", summary)
+
+    def test_job_title_and_details(self):
+        rows = list(self.judge().values())
+        reporter = pc.AnnotationReporter(params=[("NPU", "8")])
+        label = "30B · 真实训练日志回放（20 步）"
+        with (
+            patch.dict(os.environ, BUILDKITE="true", BUILDKITE_LABEL=label),
+            patch.object(reporter, "_agent", return_value="agent"),
+            patch.object(pc, "_run_agent") as agent,
+            patch("os.path.exists", return_value=True),
+        ):
+            reporter.emit("qwen3_30B_A3B", rows, None, artifacts=["time.png", "throughput.png", "precision.png"])
+        report = agent.call_args.kwargs["input"]
+        self.assertTrue(report.startswith("<details>\n<summary>"))
+        self.assertTrue(report.endswith("</details>"))
+        summary, details = report.split("</summary>\n\n")
+        self.assertIn(label, summary)
+        self.assertIn("0/8 failed", summary)
+        self.assertIn("Step time +0.00%", summary)
+        self.assertIn("Performance overview", details)
+        self.assertIn("Step time · steady state", details)
+        self.assertIn("Run parameters", details)
+        self.assertEqual(details.count("<img "), 3)
+
+    def test_baseline_uses_untranslated_job_label_or_case(self):
+        reporter = pc.AnnotationReporter()
+        script = "nightly [A3 npu-8] performance/test_qwen3_5_35B_A3B.py [run3]"
+        for label, expected in [(script, script), ("A & B <test>", "A &amp; B &lt;test&gt;"), ("", "qwen3_5_35B_A3B")]:
+            with (
+                self.subTest(label=label),
+                patch.dict(os.environ, BUILDKITE="true", BUILDKITE_LABEL=label),
+                patch.object(reporter, "_agent", return_value="agent"),
+                patch.object(pc, "_run_agent") as agent,
+            ):
+                reporter.emit_images("qwen3_5_35B_A3B", [])
+                summary = agent.call_args.kwargs["input"].split("</summary>")[0]
+                self.assertIn(expected, summary)
+                self.assertIn("BASELINE", summary)
+                self.assertNotIn("PASS", summary)
 
     def test_speedup_exemption(self):
         self.current["step_time"] = [75, 85] * 10

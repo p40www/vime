@@ -190,7 +190,9 @@ def _iter_log_lines(metrics):
         update_weights = metrics["update_weights_time"][i]
         train_tok = metrics["actor_train_tok_per_s"][i]
 
-        yield (f"\x1b[36m(MegatronTrainRayActor pid=1091410)\x1b[0m [{ts}] memory_utils.py:79 - [Rank 0] Memory-Usage after {{'total_GB': 61.28, 'free_GB': 36.77, 'used_GB': 24.51}}\n")
+        yield (
+            f"\x1b[36m(MegatronTrainRayActor pid=1091410)\x1b[0m [{ts}] memory_utils.py:79 - [Rank 0] Memory-Usage after {{'total_GB': 61.28, 'free_GB': 36.77, 'used_GB': 24.51}}\n"
+        )
         yield (
             "\x1b[36m(RolloutManager pid=1091156)\x1b[0m "
             f"[{ts}] rollout_metrics.py:280 - perf {i}: "
@@ -221,7 +223,9 @@ def _iter_log_lines(metrics):
             "'perf/decode/throughput/max': " + repr(decode + 2.7) + ", "
             "'perf/decode/throughput/min': " + repr(decode - 0.2) + "}\n"
         )
-        yield (f"\x1b[36m(ServingCluster pid=48131)\x1b[0m [{ts}] health_monitor.py:67 - RolloutHealthMonitor check ok\n")
+        yield (
+            f"\x1b[36m(ServingCluster pid=48131)\x1b[0m [{ts}] health_monitor.py:67 - RolloutHealthMonitor check ok\n"
+        )
         yield (
             "\x1b[36m(MegatronTrainRayActor pid=1091410)\x1b[0m "
             f"[{ts}] train_metric_utils.py:135 - rollout {i}: "
@@ -308,6 +312,7 @@ def _history_pair(case, run):
     if run not in ("1", "3"):
         raise ValueError(f"Unexpected history run {run}")
     directory = Path(os.environ["PERF_HISTORY_DIR"])
+
     # The underscore-numbered 35B files are the old non-EP configuration.
     def load(number):
         suffix = f" ({number})" if case == "qwen3_5_35B_A3B" else f"_{number}"
@@ -344,8 +349,12 @@ def run_simulated_case(case: str) -> int:
         mode = f"HISTORY-2-VS-{history_run}"
         source = "history"
         comparison = {"baseline": reference.name, "candidate": current.name}
-        params = [("Source", "Archived runs"), ("Baseline", reference.name), ("Current", current.name),
-                  ("Rollouts", str(pc.MAX_STEPS))]
+        params = [
+            ("Source", "Archived runs"),
+            ("Baseline", reference.name),
+            ("Current", current.name),
+            ("Rollouts", str(pc.MAX_STEPS)),
+        ]
         parallel = ()
         print(f"[sim] {reference.name} vs {current.name}", flush=True)
     else:
@@ -400,7 +409,9 @@ def run_simulated_case(case: str) -> int:
         if use_real and ref_log and os.path.exists(ref_log):
             reference = pc._limit_series(pc.parse_metrics(ref_log))
         else:
-            reference = pc._limit_series({k: [round(v, 4) for v in vals] for k, vals in _generate(case, seed=1, steps=steps, scale=1.0).items()})
+            reference = pc._limit_series(
+                {k: [round(v, 4) for v in vals] for k, vals in _generate(case, seed=1, steps=steps, scale=1.0).items()}
+            )
         guard.store.save(case, reference)
         charts = guard.renderer.render(case, series, None, [], str(png_path)) or []
         pc.AnnotationReporter(context=f"perf-{case}-run").emit_images(case, charts)

@@ -30,21 +30,20 @@ def prepare():
     dataset_dir = shlex.quote(DATASET_DIR)
     U.exec_command(f"mkdir -p {models_dir} {datasets_dir}")
     U.exec_command(f"hf download Qwen/Qwen3-4B --local-dir {model_dir}")
-    U.exec_command(
-        f"hf download --repo-type dataset zhuzilin/dapo-math-17k "
-        f"--local-dir {dataset_dir}"
-    )
+    U.exec_command(f"hf download --repo-type dataset zhuzilin/dapo-math-17k " f"--local-dir {dataset_dir}")
 
 
 def execute():
     model_dir = shlex.quote(MODEL_DIR)
     prompt_data = shlex.quote(f"{DATASET_DIR}/dapo-math-17k.jsonl")
 
-    checkpoint_args = (
-        f"--hf-checkpoint {model_dir} "
-        f"--ref-load {model_dir} "
-        f"--load {model_dir} "
-        "--no-load-optim "
+    checkpoint_args = "".join(
+        (
+            f"--hf-checkpoint {model_dir} ",
+            f"--ref-load {model_dir} ",
+            f"--load {model_dir} ",
+            "--no-load-optim ",
+        )
     )
 
     rollout_args = (
@@ -68,6 +67,7 @@ def execute():
         "--pipeline-model-parallel-size 1 "
         "--context-parallel-size 1 "
         "--expert-model-parallel-size 1 "
+        "--expert-tensor-parallel-size 1 "
         "--recompute-granularity full "
         "--recompute-method uniform "
         "--recompute-num-layers 1 "
@@ -80,6 +80,7 @@ def execute():
         "--advantage-estimator grpo "
         "--kl-loss-coef 0.0 "
         "--kl-loss-type low_var_kl "
+        "--kl-coef 0.00 "
         "--entropy-coef 0.0 "
         "--eps-clip 0.2 "
         "--eps-clip-high 0.28 "

@@ -30,8 +30,8 @@ import subprocess
 import sys
 import threading
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, field, replace
 from collections.abc import Sequence
+from dataclasses import dataclass, field, replace
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ANSI_RE = r"\x1b\[[0-9;]*m"
@@ -55,7 +55,13 @@ class MetricSpec:
 
 
 DEFAULT_METRICS: tuple[MetricSpec, ...] = (
-    MetricSpec("step_time", r"perf/step_time':\s*([\d.]+)", "step_time (s)", checks=("ratio", "stability", "window"), tolerance=0.05),
+    MetricSpec(
+        "step_time",
+        r"perf/step_time':\s*([\d.]+)",
+        "step_time (s)",
+        checks=("ratio", "stability", "window"),
+        tolerance=0.05,
+    ),
     MetricSpec(
         "rollout_time",
         r"perf/rollout_time':\s*([\d.]+)",
@@ -332,7 +338,11 @@ class QuadChart(ChartRenderer):
         failed = _failures(results)
         judged = {r.metric: "fail" if r.metric in failed else r.result_verdict() for r in results}
         verdicts = [judged[k] for k in panels if k in judged]
-        overall = "FAIL" if "fail" in verdicts else "INCONCLUSIVE" if "inconclusive" in verdicts else "PASS" if verdicts else "NOT CALIBRATED"
+        overall = (
+            "FAIL"
+            if "fail" in verdicts
+            else "INCONCLUSIVE" if "inconclusive" in verdicts else "PASS" if verdicts else "NOT CALIBRATED"
+        )
         rows = len(panels)
         plt.rcParams.update(
             {
@@ -381,7 +391,13 @@ class QuadChart(ChartRenderer):
             if name == "step_time" and "step_time_window" in checks:
                 window = checks["step_time_window"]
                 d = window.detail
-                ax.axvspan(d["start"] - 0.45, d["end"] + 0.45, color="#fee2e2" if not window.passed else "#e0f2fe", zorder=0, label=f"Worst window {d['start']}-{d['end']}")
+                ax.axvspan(
+                    d["start"] - 0.45,
+                    d["end"] + 0.45,
+                    color="#fee2e2" if not window.passed else "#e0f2fe",
+                    zorder=0,
+                    label=f"Worst window {d['start']}-{d['end']}",
+                )
                 ends = range(WINDOW_SIZE, len(values))
                 limits = [_mean(base_curve[i + 1 - WINDOW_SIZE : i + 1]) * window.limit for i in ends]
                 ax.plot(ends, limits, color="#b45309", lw=1.5, ls=":", label="5-step limit (end step)")
@@ -420,8 +436,16 @@ class QuadChart(ChartRenderer):
                 "fail": ("#b42318", "#fee2e2"),
             }.get(verdict, ("#475569", "#e2e8f0"))
             ax.annotate(
-                status, xy=(1, 0.5), xycoords=title, xytext=(12, 0), textcoords="offset points",
-                va="center", fontsize=12, fontweight="bold", color=color, annotation_clip=False,
+                status,
+                xy=(1, 0.5),
+                xycoords=title,
+                xytext=(12, 0),
+                textcoords="offset points",
+                va="center",
+                fontsize=12,
+                fontweight="bold",
+                color=color,
+                annotation_clip=False,
                 bbox=dict(boxstyle="round,pad=0.3", fc=fill, ec="none"),
             )
             ax.set_xlim(-0.4, len(values) - 0.6)
@@ -488,7 +512,9 @@ def _parallel_table_html(params):
         '<tr><th class="left-align">Dim</th><th class="left-align">Training</th><th class="left-align">Rollout</th><th class="left-align">Can differ</th></tr>',
     ]
     for dim, training, rollout, can_differ in params:
-        rows.append(f"<tr><td>{html.escape(str(dim))}</td><td>{html.escape(str(training))}</td><td>{html.escape(str(rollout))}</td><td>{html.escape(str(can_differ))}</td></tr>")
+        rows.append(
+            f"<tr><td>{html.escape(str(dim))}</td><td>{html.escape(str(training))}</td><td>{html.escape(str(rollout))}</td><td>{html.escape(str(can_differ))}</td></tr>"
+        )
     return "<table>\n" + "\n".join(rows) + "\n</table>"
 
 
@@ -500,12 +526,43 @@ def _two_column_html(images, params, parallel_params=()):
     return f'<table>\n<tr>\n<td class="col-6 align-top">\n{left}\n</td>\n<td class="col-6 align-top">\n{right}\n</td>\n</tr>\n</table>'
 
 
-class AnnotationReporter(Reporter):
-    """Post the result table plus any chart images to the build page.
+def _job_details(case, status, summary, body):
+    """Keep the pipeline's job label intact, including script names and run IDs."""
+    label = os.environ.get("BUILDKITE_LABEL", "").strip() or case
+    label = html.escape(" ".join(label.splitlines()))
+    color = {"pass": "green", "fail": "red", "baseline": "blue"}.get(status, "orange")
+    # Blank lines separate the raw HTML blocks from the Markdown tables inside.
+    return (
+        "<details>\n<summary>"
+        f'<span class="bg-{color} white px1 mr2">{html.escape(status.upper())}</span>'
+        f'<span class="inline-block md-col-5 bold pr2">{label}</span> '
+        f"{html.escape(summary)}</summary>\n\n{body}\n\n</details>"
+    )
 
-    ``artifacts`` are uploaded right before annotating so the ``artifact://``
-    links resolve as soon as the annotation renders.
-    """
+
+def _job_metrics(results):
+    rows = {row.metric: row for row in results}
+    failed = _failures(rows.values())
+    count = sum(name in rows for name in LABELS)
+    if not count:
+        return "No metrics"
+    parts = [f"{len(failed)}/{count} failed"]
+    for name, reasons in list(failed.items())[:2]:
+        metric = LABELS.get(name, name)
+        if name == "step_time" and reasons != ["Mean"]:
+            metric += f" ({', '.join(reasons)})"
+        elif name in rows and "ratio" in rows[name].detail:
+            metric += f" {rows[name].detail['ratio'] - 1:+.2%}"
+        parts.append(metric)
+    if len(failed) > 2:
+        parts.append(f"+{len(failed) - 2} more")
+    if not failed and "step_time" in rows:
+        parts.append(f"Step time {rows['step_time'].detail['ratio'] - 1:+.2%}")
+    return " · ".join(parts)
+
+
+class AnnotationReporter(Reporter):
+    """Post one collapsible report per job, including its tables and artifact images."""
 
     def __init__(
         self,
@@ -557,6 +614,7 @@ class AnnotationReporter(Reporter):
             verdicts = [r.result_verdict() for r in results]
             overall = "fail" if "fail" in verdicts else ("inconclusive" if "inconclusive" in verdicts else "pass")
         style = {"fail": "error", "inconclusive": "warning"}.get(overall, "success")
+        markdown = _job_details(case, overall, _job_metrics(results), markdown)
         scopes = ["build", "job"] if self.scope == "both" else [self.scope]
         for scope in scopes:
             _run_agent(
@@ -585,6 +643,7 @@ class AnnotationReporter(Reporter):
             rel = os.path.relpath(artifact).replace("\\", "/")
             url = f"artifact://{rel}"
             markdown += f'\n\n<a href="{url}"><img src="{url}" alt="{name}" width="50%"></a>'
+        markdown = _job_details(case, "baseline", "No comparison", markdown)
         scopes = ["build", "job"] if self.scope == "both" else [self.scope]
         for scope in scopes:
             _run_agent(
@@ -648,20 +707,33 @@ def markdown_table(case, results, localization=(), overall=None):
     rows = {row.metric: row for row in results}
     failed = _failures(rows.values())
     overall = overall or ("fail" if failed else "pass" if rows else "inconclusive")
-    model = {"qwen3_4B": "Qwen3-4B", "qwen3_30B_A3B": "Qwen3-30B-A3B", "qwen3_5_35B_A3B": "Qwen3.5-35B-A3B"}.get(case, case)
+    model = {"qwen3_4B": "Qwen3-4B", "qwen3_30B_A3B": "Qwen3-30B-A3B", "qwen3_5_35B_A3B": "Qwen3.5-35B-A3B"}.get(
+        case, case
+    )
     count = sum(name in rows for name in LABELS)
     lines = [f"### {model} · {overall.upper()}", "", f"**{len(failed)} of {count} metrics failed**"]
     if "step_time" in rows:
         n = rows["step_time"].detail["n"]
         lines[-1] += f" · {n + 1} rollouts · {n} timed steps · warmup at step 0"
     if failed:
-        lines += ["", "**Regressions**  " + " · ".join(
-            f"{LABELS[k]} ({', '.join(v)})" if k == "step_time" else LABELS.get(k, k)
-            for k, v in failed.items()
-        )]
+        lines += [
+            "",
+            "**Regressions**  "
+            + " · ".join(
+                f"{LABELS[k]} ({', '.join(v)})" if k == "step_time" else LABELS.get(k, k) for k, v in failed.items()
+            ),
+        ]
 
     def header(title):
-        lines.extend(["", f"#### {title}", "", "| Metric | Baseline | Current | Change | Gate | Result |", "|:---|---:|---:|---:|---:|:---|"])
+        lines.extend(
+            [
+                "",
+                f"#### {title}",
+                "",
+                "| Metric | Baseline | Current | Change | Gate | Result |",
+                "|:---|---:|---:|---:|---:|:---|",
+            ]
+        )
 
     def add(label, base, current, delta, gate, reasons):
         status = '<span class="bg-green white px1">PASS</span>'
@@ -688,21 +760,44 @@ def markdown_table(case, results, localization=(), overall=None):
         add(label, format(b, fmt) + unit, format(c, fmt) + unit, f"{d['ratio'] - 1:+.2%}", gate, failed.get(name))
     if "raw_reward" in rows:
         samples = rows["raw_reward"].detail["n"]
-        lines.extend(["", f"Reward mean uses the first {samples} positive values from each run, including step 0 when positive."])
+        lines.extend(
+            [
+                "",
+                f"Reward mean uses the first {samples} positive values from each run, including step 0 when positive.",
+            ]
+        )
     if "step_time_window" in rows:
         header("Step time · steady state")
-        for name, label in [("step_time", "Mean"), ("step_time_stability", "Stability"), ("step_time_window", "Worst window")]:
+        for name, label in [
+            ("step_time", "Mean"),
+            ("step_time_stability", "Stability"),
+            ("step_time_window", "Worst window"),
+        ]:
             row = rows[name]
             d = row.detail
             b, c = d["baseline"], d["candidate"]
             reasons = [] if row.passed else [label]
             if name == "step_time_stability":
-                add(label, f"{b:.2%}", f"{c:.2%}", f"{100 * d['delta']:+.2f} pp", f"≤ +{100 * row.limit:g} pp", reasons)
+                add(
+                    label, f"{b:.2%}", f"{c:.2%}", f"{100 * d['delta']:+.2f} pp", f"≤ +{100 * row.limit:g} pp", reasons
+                )
             else:
                 if name == "step_time_window":
                     label += f" · steps {d['start']}–{d['end']}"
-                add(label, f"{b:.2f} s", f"{c:.2f} s", f"{d['ratio'] - 1:+.2%}", f"≤ {d.get('threshold', row.limit) - 1:+.0%}", reasons)
-        lines.extend(["", f"Stability measures mean absolute step-to-step change / mean time. Exempt when mean time improves by more than {SPEEDUP_EXEMPTION:.0%}."])
+                add(
+                    label,
+                    f"{b:.2f} s",
+                    f"{c:.2f} s",
+                    f"{d['ratio'] - 1:+.2%}",
+                    f"≤ {d.get('threshold', row.limit) - 1:+.0%}",
+                    reasons,
+                )
+        lines.extend(
+            [
+                "",
+                f"Stability measures mean absolute step-to-step change / mean time. Exempt when mean time improves by more than {SPEEDUP_EXEMPTION:.0%}.",
+            ]
+        )
     return "\n".join(lines)
 
 
@@ -819,7 +914,9 @@ class _FdTee:
         self._log.close()
 
 
-def run_guarded_training(case, train_args, num_gpus, megatron_model_type, extra_env=None, num_rollout=None, guard=None):
+def run_guarded_training(
+    case, train_args, num_gpus, megatron_model_type, extra_env=None, num_rollout=None, guard=None
+):
     """Run training, then judge/plot/report and return the exit code.
 
     ``guard`` lets a test script pass a custom PerfGuard (extra metrics,
@@ -928,7 +1025,9 @@ class MeanRatioCheck(Check):
         higher = spec.direction == "higher"
         limit = 1 - spec.tolerance if higher else 1 + spec.tolerance
         ok = ratio >= limit if higher else ratio <= limit
-        return _ratio_result(spec, cand, base, ratio, "pass" if ok else "fail", f"mean ratio={ratio:.4f}", threshold=limit, n=len(cand))
+        return _ratio_result(
+            spec, cand, base, ratio, "pass" if ok else "fail", f"mean ratio={ratio:.4f}", threshold=limit, n=len(cand)
+        )
 
 
 def _jitter(values):
@@ -944,7 +1043,19 @@ class StabilityCheck(Check):
         delta = current - reference
         faster = _mean(cand) < (1 - SPEEDUP_EXEMPTION) * _mean(base)
         ok = delta <= STABILITY_LIMIT or faster
-        return CheckResult("step_time_stability", delta, STABILITY_LIMIT, ok, detail=dict(candidate=current, baseline=reference, delta=delta, exempt=faster and delta > STABILITY_LIMIT, n=len(cand)))
+        return CheckResult(
+            "step_time_stability",
+            delta,
+            STABILITY_LIMIT,
+            ok,
+            detail=dict(
+                candidate=current,
+                baseline=reference,
+                delta=delta,
+                exempt=faster and delta > STABILITY_LIMIT,
+                n=len(cand),
+            ),
+        )
 
 
 class WindowCheck(Check):
@@ -958,7 +1069,20 @@ class WindowCheck(Check):
             current, reference = _mean(series[start:stop]), _mean(base[start:stop])
             windows.append((current / reference, start, current, reference))
         ratio, start, current, reference = max(windows, key=lambda w: w[0])
-        return CheckResult("step_time_window", ratio, 1 + WINDOW_LIMIT, ratio <= 1 + WINDOW_LIMIT, detail=dict(candidate=current, baseline=reference, ratio=ratio, start=start, end=start + WINDOW_SIZE - 1, n=WINDOW_SIZE))
+        return CheckResult(
+            "step_time_window",
+            ratio,
+            1 + WINDOW_LIMIT,
+            ratio <= 1 + WINDOW_LIMIT,
+            detail=dict(
+                candidate=current,
+                baseline=reference,
+                ratio=ratio,
+                start=start,
+                end=start + WINDOW_SIZE - 1,
+                n=WINDOW_SIZE,
+            ),
+        )
 
 
 class RewardMeanCheck(Check):
@@ -991,7 +1115,15 @@ class AbsDiffGateCheck(Check):
 
     def evaluate(self, spec, series, curves):
         current = max(series)
-        return CheckResult(spec.name, current, spec.absolute, current <= spec.absolute, detail=dict(candidate=current, baseline=max(curves[spec.name]), n=len(series)))
+        return CheckResult(
+            spec.name,
+            current,
+            spec.absolute,
+            current <= spec.absolute,
+            detail=dict(candidate=current, baseline=max(curves[spec.name]), n=len(series)),
+        )
 
 
-CHECKS = {c.name: c for c in (MeanRatioCheck(), StabilityCheck(), WindowCheck(), RewardMeanCheck(), AbsDiffGateCheck())}
+CHECKS = {
+    c.name: c for c in (MeanRatioCheck(), StabilityCheck(), WindowCheck(), RewardMeanCheck(), AbsDiffGateCheck())
+}

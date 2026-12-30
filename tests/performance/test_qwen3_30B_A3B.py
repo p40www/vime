@@ -14,7 +14,7 @@ import shlex
 from perf_utils import run_guarded_training
 
 CASE = "qwen3_30B_A3B"
-NUM_ROLLOUT = int(os.environ.get("NUM_ROLLOUT", "15"))
+NUM_ROLLOUT = int(os.environ.get("NUM_ROLLOUT", "20"))
 
 DATA_ROOT = os.environ.get("HF_HOME", "/root/.cache/huggingface")
 MODEL_DIR = f"{DATA_ROOT}/models/Qwen3-30B-A3B"
@@ -30,21 +30,20 @@ def prepare():
     dataset_dir = shlex.quote(DATASET_DIR)
     U.exec_command(f"mkdir -p {models_dir} {datasets_dir}")
     U.exec_command(f"hf download Qwen/Qwen3-30B-A3B --local-dir {model_dir}")
-    U.exec_command(
-        f"hf download --repo-type dataset zhuzilin/dapo-math-17k "
-        f"--local-dir {dataset_dir}"
-    )
+    U.exec_command(f"hf download --repo-type dataset zhuzilin/dapo-math-17k " f"--local-dir {dataset_dir}")
 
 
 def execute():
     model_dir = shlex.quote(MODEL_DIR)
     prompt_data = shlex.quote(f"{DATASET_DIR}/dapo-math-17k.jsonl")
 
-    checkpoint_args = (
-        f"--hf-checkpoint {model_dir} "
-        f"--load {model_dir} "
-        f"--ref-load {model_dir} "
-        "--no-load-optim "
+    checkpoint_args = "".join(
+        (
+            f"--hf-checkpoint {model_dir} ",
+            f"--load {model_dir} ",
+            f"--ref-load {model_dir} ",
+            "--no-load-optim ",
+        )
     )
 
     rollout_args = (
@@ -107,6 +106,7 @@ def execute():
         "--vllm-enable-sleep-mode "
         "--vllm-enable-expert-parallel "
         "--vllm-gpu-memory-utilization 0.7 "
+        "--vllm-max-model-len 10240 "
     )
 
     model_args = (

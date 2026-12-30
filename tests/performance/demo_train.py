@@ -11,7 +11,6 @@ Environment:
 """
 
 import os
-import sys
 from pathlib import Path
 
 import perf_sim as ps

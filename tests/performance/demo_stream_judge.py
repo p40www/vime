@@ -30,14 +30,19 @@ print(f"[demo] running trainer, capturing stdout -> {console_log}", flush=True)
 trainer = [sys.executable, str(here / "demo_train.py")]
 with open(console_log, "w", encoding="utf-8", buffering=1) as captured:
     proc = subprocess.Popen(
-        trainer, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-        text=True, encoding="utf-8", errors="replace", env=env,
+        trainer,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=env,
         cwd=str(ps.REPO_ROOT),
     )
     for line in proc.stdout:
-        sys.stdout.write(line)      # keep the job log complete
+        sys.stdout.write(line)  # keep the job log complete
         sys.stdout.flush()
-        captured.write(line)        # this is the "downloaded" log
+        captured.write(line)  # this is the "downloaded" log
     returncode = proc.wait()
 if returncode != 0:
     raise SystemExit(returncode)

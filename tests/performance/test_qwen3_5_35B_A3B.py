@@ -31,20 +31,19 @@ def prepare():
     dataset_dir = shlex.quote(DATASET_DIR)
     U.exec_command(f"mkdir -p {models_dir} {datasets_dir}")
     U.exec_command(f"hf download Qwen/{MODEL_NAME} --local-dir {model_dir}")
-    U.exec_command(
-        f"hf download --repo-type dataset zhuzilin/dapo-math-17k "
-        f"--local-dir {dataset_dir}"
-    )
+    U.exec_command(f"hf download --repo-type dataset zhuzilin/dapo-math-17k " f"--local-dir {dataset_dir}")
 
 
 def execute():
     model_dir = shlex.quote(MODEL_DIR)
     prompt_data = shlex.quote(f"{DATASET_DIR}/dapo-math-17k.jsonl")
 
-    checkpoint_args = (
-        f"--hf-checkpoint {model_dir} "
-        f"--ref-load {model_dir} "
-        f"--load {model_dir} "
+    checkpoint_args = "".join(
+        (
+            f"--hf-checkpoint {model_dir} ",
+            f"--ref-load {model_dir} ",
+            f"--load {model_dir} ",
+        )
     )
 
     rollout_args = (
@@ -100,12 +99,15 @@ def execute():
         "--use-precision-aware-optimizer "
     )
 
+    capture_sizes = " ".join([str(size) for size in [1, 2, 4, 8, *range(16, 257, 8)]])
     vllm_args = (
         "--vllm-additional-config '{\"weight_nz_mode\":0}' "
         "--rollout-num-gpus-per-engine 4 "
         "--vllm-enable-sleep-mode "
-        "--vllm-enable-expert-parallel "
         "--vllm-gpu-memory-utilization 0.7 "
+        f"--vllm-cudagraph-capture-sizes {capture_sizes} "
+        "--vllm-enable-expert-parallel "
+        "--vllm-max-model-len 10240 "
     )
 
     model_args = (
@@ -115,6 +117,9 @@ def execute():
         "--attention-softmax-in-fp32 "
         "--attention-backend flash "
         "--use-flash-attn "
+        "--no-gradient-accumulation-fusion "
+        "--qwen-gdn-backend fla_npu "
+        "--qwen-gdn-implementation fused_tp "
     )
 
     runtime_args = (
@@ -123,6 +128,7 @@ def execute():
         "--actor-num-gpus-per-node 8 "
         "--rollout-num-gpus 8 "
         "--colocate "
+        "--clear-memory-per-step "
         "--ci-test "
     )
 
@@ -146,10 +152,11 @@ def execute():
             "VLLM_WORKER_MULTIPROC_METHOD": "spawn",
             "VLLM_ASCEND_ENABLE_NZ": "0",
             "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
+            "DISABLE_L2_CACHE": "1",
+            "VLLM_USE_AOT_COMPILE": "0",
             "HCCL_BUFFSIZE": "512",  # 1024 -> 512
             "HCCL_BUFFSIZE_EP": "2048",
-            "VLLM_USE_AOT_COMPILE": "0",
-            "DISABLE_L2_CACHE": "1",
+            "TASK_QUEUE_ENABLE": "1",
         },
         num_rollout=NUM_ROLLOUT,
     )
