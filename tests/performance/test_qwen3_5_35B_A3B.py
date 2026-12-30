@@ -146,6 +146,8 @@ def execute():
             "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
             "HCCL_BUFFSIZE": "512",  # 1024 -> 512
             "HCCL_BUFFSIZE_EP": "2048",
+            "VLLM_USE_AOT_COMPILE": "0",
+            "DISABLE_L2_CACHE": "1",
         },
         num_rollout=NUM_ROLLOUT,
     )
