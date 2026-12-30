@@ -111,10 +111,10 @@ CASE_PARAMS = {
     ],
     "qwen3_5_35B_A3B": [
         ("Platform", "A3"),
-        ("NPU", "16"),
+        ("NPU", "8"),
         ("Model", "Qwen3.5-35B-A3B"),
-        ("Actor / Rollout NPUs", "8 + 8"),
-        ("Colocate", "no"),
+        ("Actor / Rollout NPUs", "8 / 8 (shared)"),
+        ("Colocate", "yes"),
         ("Engines", "2 x 4 NPUs"),
         ("Rollout batch", "8 x 8"),
         ("Global batch", "64"),
