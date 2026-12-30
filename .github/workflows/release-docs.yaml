@@ -1,14 +1,7 @@
 name: Release Documentation
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - "docs/**"
-      - "examples/**"
-      - "README.md"
-      - "README_zh.md"
+  # The fork's main branch is manual-only. Preview pushes use docs-preview.
   workflow_dispatch:
 
 concurrency:

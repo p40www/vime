@@ -1,0 +1,44 @@
+name: Manage Vime previews
+run-name: "${{ inputs.operation }} · ${{ inputs.commit || 'latest' }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: "deploy = change homepage, preview = snapshot only, restore = latest, cleanup = remove unpinned history"
+        type: choice
+        required: true
+        default: deploy
+        options: [deploy, preview, restore, pin, unpin, delete, cleanup]
+      commit:
+        description: "Commit SHA (7–40 hex digits). Required for pin, unpin and delete. Ignored by restore and cleanup."
+        type: string
+        default: latest
+      protect:
+        description: "Protect this snapshot from cleanup (deploy, preview, restore). Use unpin to remove protection."
+        type: boolean
+        default: false
+      label:
+        description: "Optional display name for a protected snapshot (pin or protect)"
+        type: string
+      rebuild:
+        description: "Rebuild an existing snapshot from source instead of reusing it (deploy, preview, restore)"
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  manage:
+    if: github.repository == 'p40www/vime' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    uses: p40www/vime/.github/workflows/preview-docs.yml@docs-preview
+    with:
+      operation: ${{ inputs.operation }}
+      commit: ${{ inputs.commit }}
+      protect: ${{ inputs.protect }}
+      label: ${{ inputs.label }}
+      rebuild: ${{ inputs.rebuild }}
