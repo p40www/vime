@@ -1,0 +1,207 @@
+
+
+
+
+
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="用 vime 探索 LLM 强化学习：看懂生成、奖励与训练的循环，对比系统配置，导出起步实验配方。">
+  <link rel="canonical" href="https://docs.vllm.ai/projects/vime/zh/latest/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="vime">
+  <meta property="og:title" content="vime · 看懂 RL，搭建实验。">
+  <meta property="og:description" content="用 vime 探索 LLM 强化学习：看懂生成、奖励与训练的循环，对比系统配置，导出起步实验配方。">
+  <meta property="og:url" content="https://docs.vllm.ai/projects/vime/zh/latest/">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:image" content="https://docs.vllm.ai/projects/vime/zh/latest/_static/image/rl-world-zh.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="vime：Megatron 训练连接多个独立管理的 External vLLM 集群。">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="vime · 看懂 RL，搭建实验。">
+  <meta name="twitter:description" content="用 vime 探索 LLM 强化学习：看懂生成、奖励与训练的循环，对比系统配置，导出起步实验配方。">
+  <meta name="twitter:image" content="https://docs.vllm.ai/projects/vime/zh/latest/_static/image/rl-world-zh.png">
+  <meta name="twitter:image:alt" content="vime：Megatron 训练连接多个独立管理的 External vLLM 集群。">
+  <script type="application/json" id="experiment-build">{"commit": "ebbc58259be9c73c842fd842208c44788b1c56aa", "dirty": false, "environment": {"BASE_IMAGE": "vllm/vllm-openai@sha256:cb12c3016938a4ee98ed176ac833984089460689a0982cff4b5a60bb45b3cded", "MEGATRON_COMMIT": "ae76c60e6c35d913867d6dd7bad0f30b128b54e7", "NCCL_VERSION": "2.30.7", "TRANSFORMER_ENGINE_VERSION": "2.18.0", "VLLM_COMMIT": "83c078d955cd6e0c63d3b12abe669c8de936a370"}, "sourceHashes": {"docs/_static/js/experiment-engine.js": "0638571d34b8e26fd458f0533af25c724be82851ead56bd08bc6615cd863c28d", "scripts/models/deepseek-v3.sh": "b3124639bae89693be2824ade01ad9e6297ee9b13a3fa3de70b15914dafb8da5", "scripts/models/glm4-32B.sh": "9a8b5ada09d3817d6fd4ee69a6b4edb521b55e60c407ced5f99c9cf982980a6f", "scripts/models/glm4-9B.sh": "65e962c74c866c27038b45aa94a4098a098289da92b7f0bf0c11d6dbff8a2ef2", "scripts/models/glm4.5-106B-A12B.sh": "e578f56d462d34b4fd58471e405be9b0e7a8f7ee0ee33588ca291e0708785b6f", "scripts/models/glm4.5-355B-A32B.sh": "a9b48dac074ce6547328291b8a233d708f9f58684bf2563f4c3c045a58960da0", "scripts/models/glm4.7-30B-A3B.sh": "f28ff3ef9bbfa6f1d0392ab03d57a9b1ccac7edfb21f1709a3380b189add700f", "scripts/models/glm5-744B-A40B.sh": "20e9f93fba1df79379774baf266fd2029f0d0d4847161ff295bba552849e6130", "scripts/models/glm5.2-744B-A40B.sh": "edd10197860b33eb8080ae689064f4354567bc61a7d98cd0b3f37bae451c625b", "scripts/models/glm5.3-flash-300B.sh": "7ecf773fd57bfd70e99885c25c20a5656fcd013bd25590560640e4141c7365ce", "scripts/models/kimi-k2-thinking.sh": "9013e6e19e24fc7bc0d13a2aa676b0a48407c6bc43f884d4ad1e6d114b3649b9", "scripts/models/kimi-k2.sh": "0b2789dcb0fa97aab18573b57b5f4e3833952428dda865adaf076ee3fdeb2598", "scripts/models/llama3.1-8B-Instruct.sh": "aa5ee8271c9663f8dc47b6c1c12e9353a9cb01ea94ff62d4c7a01460a95482b9", "scripts/models/llama3.2-3B-Instruct-amd.sh": "104583b16db289827863979d57f1ecae42900fa0ce6a7128a45dca2daccc169d", "scripts/models/llama3.2-3B-Instruct.sh": "c656ec46b9073ebcd4287f470f827029b08003c8ef76c450ebef1dae0138a282", "scripts/models/mimo-7B-rl.sh": "28656dd25c1fb39aacd1cf6c7fb9ed2addaa4343319763a9b89839db62225dc1", "scripts/models/minimax-m2.sh": "2db2dc9cb08b834acf832ca60562870c9fe3c564ce7f727a35f9e1a0b7eb91a3", "scripts/models/moonlight.sh": "6eb70bba0413abed7f88e3f1e1992bda9d23355e688c39ca271317eb8cce16d0", "scripts/models/nemotron3-super-120B-A12B.sh": "6391db1608f6a854d6c905f4db556b474d243f21e2b10d336080bb4b2b77f6d5", "scripts/models/nemotron3.5-super-120B-A12B.sh": "924a2b475cd9b313b748b0bb0dabe5b53fe615e3f87c3a7d136ee67c59f93c9a", "scripts/models/qwen2.5-0.5B.sh": "dd72ea4651de928dfc47ca5316e190ad49bd81ba9b66f4874d7cc80e5271ec70", "scripts/models/qwen2.5-1.5B.sh": "a35adb4ede93ef43d0efbb1cb3f66c18758a30a985cda686a3dbe6fd769b6493", "scripts/models/qwen2.5-32B.sh": "62af5a84cd362f6e826bf89397b3dc8813310f9821d425ea3d674fdfd2ea6f08", "scripts/models/qwen2.5-3B.sh": "7f0fbca043a1c4137cfc89ed1fc52e428bd490861949d3810c63a60703a48f89", "scripts/models/qwen2.5-7B.sh": "3fdcb318a9471563596f2c20eb1d838b54b9afdead9b3f12fce1f56891b3d49e", "scripts/models/qwen3-0.6B.sh": "fb18c4097a4a47b2aef27d6fc009d2730c40aa80e071951536f1255bf9c730e1", "scripts/models/qwen3-1.7B.sh": "a635dd148a416fdeb60ac8ae09148256f3b7bff5b9022ead4fbc0b6829f3572b", "scripts/models/qwen3-14B.sh": "423df74818484c889b33ef90d7741030d99a34ecb348b1f4bbcead63918d6214", "scripts/models/qwen3-235B-A22B.sh": "46d077c69ba0c56c24e9bf7fb3258e8bf53b8707d9e8720e99567fddf6c2def8", "scripts/models/qwen3-30B-A3B.sh": "0416de824854e84ceccadd41f353693f4b4369ad26964d74883017751a5667b2", "scripts/models/qwen3-32B.sh": "c0d0ac3157ed9b03d1074abd964197e4c77806bacb7da1d1aaba6cfbdaa19515", "scripts/models/qwen3-4B-Instruct-2507.sh": "bdc8ab74db97eb695c46e97f7532f85f0bc30763a88289db37d7a7d04e912f26", "scripts/models/qwen3-4B.sh": "c550229192100533401e97d1573401dbc61348bc5a7bcb948a5019f9f8bc007f", "scripts/models/qwen3-8B.sh": "3729ae9f8148e21812a399a6f758b4b049489022d16e643fe46a080bad09a3ea", "scripts/models/qwen3-next-80B-A3B.sh": "0d351e1e01d32e88e7f83f8d7682e060dd473ec3237b5a8eb96e6658409c16a2", "scripts/models/qwen3.5-0.8B.sh": "f6b3c4fc886b4b989f77c25763fcdefce2f16dbedac07159189a30ef5014df4f", "scripts/models/qwen3.5-27B.sh": "1927cfcb55596b96112feb101050f0eed4fd4a19c77c36a2eb0529ba57e92d03", "scripts/models/qwen3.5-35B-A3B-vl.sh": "e70afeb087219b7dd06bea44559c3f5ccfa30ce127b67cd36db66ce9ede40aef", "scripts/models/qwen3.5-35B-A3B.sh": "be03b34f6ded3f23af5133959e21d232079a6f61fa0387deb781fc6d78dccc04", "scripts/models/qwen3.5-4B.sh": "e25c16afaf06ff6969b231de4a2d2fabafe1aa640ce1be8f6e8e9a63800cec3c", "scripts/models/qwen3.5-9B.sh": "7529f967d75655c6d7323eda2302a4d3e5c2332626b06dd8c1591d2d4230b4f0", "scripts/models/qwen3_omni_moe.sh": "7d85beee1208d518e921ff0e9a2b8e8d5b9ba92b8664a9fab5424cb40a5f6850", "scripts/run-glm4.7-30B-A3B-npu.sh": "96b9d738bf0eec8b24364762f54f9db24bead03504bf2ad811851e0d8fac34e7", "scripts/run-glm4.7-30B-A3B.sh": "813ad85fb03f7f568594c33c306ae4dd68f4f742e44d90f3cd3e841f8960f584", "scripts/run-glm4.7-355B-A32B.sh": "7297d3f4ddf2ab5675178d4a71c37ea53030ac9022e079b818e8f5eefa823f23", "scripts/run-glm5.3-744B-A40B.sh": "095c8c62d11e68ed964c189fe26bc1753dff18454fde5935e6bb0099d644e0ce", "scripts/run-glm5.3-flash-300B.sh": "53019ae5b443b704abf40ce83173047b8337b8966512660c3a3a923f031750ff", "scripts/run-kimi-k2-Thinking.sh": "1d4e64121643c672e7e8e2d02cf2dd9e3c4ca03cc5fd33b9c9591d30fbcc6b33", "scripts/run-minimax-m2.sh": "8a6019507f96e3a2ad6c5a797e7c1566c279760c3f130a72171732da58d71c81", "scripts/run-qwen3-30B-A3B-npu.sh": "2fef99f3501f7eb611bf50831a9f894e9327ebc72231c92c471f8e40d4783c9b", "scripts/run-qwen3-30B-A3B-sparse-hccl.sh": "67086b7018ed74911239b6ff6b8f869af9e17f583c57423a4c64a905b496fa57", "scripts/run-qwen3-30B-A3B.sh": "b54de59e25578238720a87853ac66d59b22602800aa1e4437884d215bb0b888e", "scripts/run-qwen3-4B-base-sft.sh": "80073f159cc8dd0f809047c74160b71081957cf6831f9fcc2a0ce5efb9b282bf", "scripts/run-qwen3-4B-external-draft-npu.sh": "4734b027cdd1f606963cf31d190014eb2b90f7ca519c14d014db09e41f5e978e", "scripts/run-qwen3-4B-external-draft.sh": "bd0883ba358c0528dee98cc8e1d65d16d761885a207a65642b7117d0c61bf7d9", "scripts/run-qwen3-4B-npu.sh": "dacb4e3acccc1608fb81dc86f608ac98eced6fa40aef002f04e66e29fdfa21a2", "scripts/run-qwen3-4B-reproducibility.sh": "9c146bdc5ef88e407b178d65bef12f73af7fb9d6e63316b55e071e8ecddb75d3", "scripts/run-qwen3-4B.sh": "de72e1a6e98c8d5d7b237cbe59e89dce1afae03ff5f804ee8aef2c0fa66c5695", "scripts/run-qwen3-8B-amd.sh": "3bfc3ad54320fde4958812442de3e4d8be71d8934d0b57553cd0045e1250b0cc", "scripts/run-qwen3-8B-async-amd.sh": "21de7b537b74e5171bb2ff3364cbd5ff94da48da93db10d6a2065c46866f9c80", "scripts/run-qwen3.5-27B.sh": "5c55859a47c5a964c0e68ffe6253d03d67dd2aa1c7a28f8d19da3f6ba25f1440", "scripts/run-qwen3.5-35B-A3B-npu.sh": "12e29af1db2a9e6908f944f0c539467cbedafa09e7e112d52c38f7e94105be50", "scripts/run-qwen3.5-35B-A3B-sft.sh": "7ab62b2cbc02ebbd4dba1d555dff1abfd2c5a137a58d8de01ffad18fac9ba646", "scripts/run-qwen3.6-35B-A3B-npu.sh": "a219eb88090c4e179c2d483032cddc2b84f81507755d94cbaa6a2c7ea373735c", "scripts/run-qwen3.8-27B-npu.sh": "3f472c2f8455ec89693771c26c2674fe26fff6c1432d90b7a5360e518fb5921b"}}</script>
+  <title>vime · 搭建你的下一个实验</title>
+  <link rel="icon" href="_static/image/logo.ico">
+  <link rel="stylesheet" href="_static/css/experiment.css">
+  <script defer src="_static/js/experiment-engine.js"></script>
+  <script defer src="_static/js/experiment-diagrams.js"></script>
+  <script defer src="_static/js/experiment-reader.js"></script>
+  <script defer src="_static/js/experiment-ui.js"></script>
+  <script defer src="_static/js/lang-toggle.js" data-layout="root"></script>
+</head>
+<body>
+<a class="skip-link" href="#lab">跳到实验配置</a>
+<header class="site-header">
+  <a class="brand" href="#"><img src="_static/image/logo.jpg" alt="" width="42" height="42">vime</a>
+  <nav aria-label="主导航">
+    <a href="#install" class="install-nav">安装</a>
+    <a href="#lab">搭建实验</a>
+    <a href="library.html">文档</a>
+    <a href="https://github.com/vllm-project/vime">GitHub ↗</a>
+    <span class="article-header-buttons"></span>
+  </nav>
+</header>
+<main>
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="live-dot"></span> A LITTLE SLIME. A LOT OF POSSIBILITY.</p>
+      <h1>为规模化<br><span>RL 而生。</span></h1>
+      <p class="hero-description">vime 是为 RL scaling 设计的 LLM 后训练框架，提供两大核心能力：</p>
+      <ol class="hero-capabilities"><li><a href="#capability-training">高性能训练 ↘</a></li><li><a href="#capability-generation">灵活的数据生成 ↘</a></li></ol>
+      <div class="hero-actions"><a class="button primary" href="#learn">了解一轮 RL <span>↗</span></a><a class="button light" href="#lab">配置我的实验 ↓</a></div>
+      <p class="hero-note">直接在浏览器中探索。 <a href="#install">准备运行？安装 vime →</a></p>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <span class="orbit-label label-top">rollout → reward → train</span>
+      <div class="mascot-frame"><img src="_static/image/logo.jpg" alt="" width="300" height="300"></div>
+      <span class="orbit-label label-bottom">a little vime. a lot of possibility.</span>
+      <span class="spark spark-one">✳</span><span class="spark spark-two">✦</span>
+    </div>
+  </section>
+  <section id="learn" class="rl-walkthrough" aria-labelledby="walkthrough-title" hidden>
+    <div class="walkthrough-heading"><div><p class="eyebrow">VIME / ONE RL RUN</p><h2 id="walkthrough-title" tabindex="-1">跟着一个 prompt，走完一轮 RL。</h2></div><a href="#lab">跳到我的实验 →</a></div>
+    <p>75 秒机制导览。你保存的实验保持原样。</p>
+    <div id="walkthrough-stages" class="walkthrough-stages" aria-label="RL 阶段"></div>
+    <div class="walkthrough-body"><div class="walkthrough-copy"><h3 id="walkthrough-stage-title"></h3><p id="walkthrough-explanation" aria-live="polite"></p><p class="walkthrough-disclaimer">回答与奖励均为机制示例，不是实测结果；一次更新不保证下一轮 reward 提升。</p></div><div id="walkthrough-world" class="world"></div>
+    <div class="walkthrough-controls"><button id="walkthrough-back" type="button">← 上一步</button><button id="walkthrough-play" type="button" aria-pressed="false">▶ 播放</button><button id="walkthrough-next" type="button">下一步 →</button><button id="walkthrough-restart" type="button">↶ 重看</button></div>
+    <div class="walkthrough-finish"><a class="button dark" href="#lab">继续配置我的实验</a><button id="adopt-walkthrough" type="button">采用这个 GRPO 起点</button></div>
+    </div>
+  </section>
+  <section class="core-capabilities" aria-label="两大核心能力">
+    <article id="capability-training"><span class="capability-icon">01 / ↔</span><h2>高性能训练</h2><p>通过连接 Megatron 与 vLLM，支持各种模式的高效训练。</p><div class="capability-flow"><span>Megatron</span><b>⇄</b><span>vLLM</span></div></article>
+    <article id="capability-generation"><span class="capability-icon">02 / ⌁</span><h2>灵活的数据生成</h2><p>通过自定义数据生成接口以及 server-based engines，实现任意训练数据生成流程。</p><div class="capability-flow"><span>你的数据与环境</span><b>→</b><span>Data Buffer</span></div></article>
+    <p class="core-dataflow">训练、rollout、自定义数据生成、奖励、验证器与环境交互，都流经同一条 training / rollout / Data Buffer 路径。</p>
+  </section>
+  <section class="ecosystem" id="ecosystem" aria-labelledby="ecosystem-title">
+    <div class="ecosystem-intro"><p class="eyebrow">BUILT IN THE OPEN. USED AT SCALE.</p><h2 id="ecosystem-title">从 GLM-4.5，一直到 GLM-5.3 与 GLM-5.3-Flash。</h2><p>slime 持续支撑 Z.ai 历代 GLM 的 RL 后训练。了解模型的发布历程，再用同样的核心能力搭建你的实验。</p></div>
+    <div class="glm-lineage"><a class="zai-mark" href="https://z.ai">Z.ai <span>× slime</span></a><div><a href="https://z.ai/blog/glm-4.5">GLM-4.5</a><span>→</span><a href="https://z.ai/blog/glm-4.6">GLM-4.6</a><span>→</span><a href="https://z.ai/blog/glm-4.7">GLM-4.7</a><span>→</span><a href="https://z.ai/blog/glm-5">GLM-5</a><span>→</span><a href="https://z.ai/blog/glm-5.1">GLM-5.1</a><span>→</span><a href="https://z.ai/blog/glm-5.2">GLM-5.2</a><span>→</span><a href="https://z.ai/blog/glm-5.3">GLM-5.3</a><span>→</span><a href="https://z.ai/blog/glm-5.3-flash">GLM-5.3-Flash</a></div></div>
+    <div class="companion-projects" aria-labelledby="companion-title">
+      <h3 id="companion-title">配套项目</h3>
+      
+      <div class="companion-grid">
+        
+        <a class="companion-card" href="https://github.com/zhuzilin/straw"><span class="companion-name">straw <span aria-hidden="true">↗</span></span><p>为 rollout 和训练数据提供持久队列与共享张量存储。</p></a>
+        
+        <a class="companion-card" href="https://github.com/zhuzilin/sunabako"><span class="companion-name">sunabako <span aria-hidden="true">↗</span></span><p>为 Agent 运行代码与测试提供 Linux 沙盒，支持多机部署。</p></a>
+        
+      </div>
+    </div>
+    <a class="scroll-invitation" href="#install">准备好环境，再亲手搭起一个 RL 实验。 <span>↓</span></a>
+  </section>
+  <section id="install" class="installation" aria-labelledby="install-title">
+    <div class="install-intro">
+      <p class="eyebrow">00 / SET UP ONCE</p>
+      <h2 id="install-title">先装好环境，再开始探索。</h2>
+      <p>用预置镜像起步。然后在下方选择模型、配置实验，带走启动脚本。</p>
+      <ol class="install-journey"><li><span>01</span>准备运行环境</li><li><span>02</span>搭建你的实验</li><li><span>03</span>下载脚本，准备数据，启动</li></ol>
+      <a href="get_started/quick_start.html">环境说明与其他平台 →</a>
+    </div>
+    <div class="install-workspace">
+      <div id="install-docker">
+        <h3>Docker · 预置完整环境</h3>
+        <p class="install-description">镜像已包含 Megatron、vLLM 和 vime 所需补丁。Linux x86_64 GPU 主机需准备 Git、Docker、NVIDIA 驱动，并配置好 <a href="https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html">NVIDIA Container Toolkit ↗</a>.</p>
+        <p>Hopper / Blackwell · CUDA 13.0</p>
+        <noscript><p>CUDA 13 镜像会为受支持的旧驱动自动启用向前兼容库。</p></noscript>
+        <div class="install-terminal">
+          <div class="install-terminal-bar"><strong>1 / 在宿主机上</strong><button type="button" data-install-copy="install-docker-host" hidden>复制</button></div>
+          <pre tabindex="0"><code id="install-docker-host">VIME_IMAGE=<span id="install-image-value">vllm/vime:latest</span>
+docker pull "$VIME_IMAGE"
+git clone https://github.com/vllm-project/vime.git
+cd vime
+mkdir -p ../vime-data
+docker run --rm -it --gpus all --ipc=host \
+  --shm-size=16g --ulimit memlock=-1 --ulimit stack=67108864 \
+  -v "$PWD:/root/vime" -v "$PWD/../vime-data:/data" \
+  -w /root/vime "$VIME_IMAGE" /bin/bash</code></pre>
+        </div>
+        <div class="install-terminal">
+          <div class="install-terminal-bar"><strong>2 / 进入容器后</strong><button type="button" data-install-copy="install-docker-container" hidden>复制</button></div>
+          <pre tabindex="0"><code id="install-docker-container">pip install -e . --no-deps
+python -c "import vime, vllm, megatron.core; import torch; print('GPUs:', torch.cuda.device_count())"</code></pre>
+        </div>
+        <p class="install-note">代码保留在宿主机。容器内 /data 下的模型、数据和 checkpoint 存在旁边的 vime-data 目录，退出容器后仍保留；下方配置器默认使用 /data。</p>
+      </div>
+      <div class="install-next"><span>环境就绪？</span><a class="button primary" href="#lab">搭建第一个实验 ↓</a></div>
+    </div>
+  </section>
+  <section id="lab" class="lab" aria-labelledby="lab-title">
+    <div class="lab-heading">
+      <div><p class="eyebrow">01 / THE EXPERIMENT BUILDER</p><h2 id="lab-title">来，搭一个你的实验。</h2></div>
+      <div class="history-actions">
+        <button type="button" id="undo" disabled title="撤销上一个选择">↶ 撤销</button>
+        <button type="button" id="redo" disabled title="重做选择">↷ 重做</button>
+        <button type="button" id="reset">重置</button>
+      </div>
+    </div>
+    <div class="presets" aria-label="实验起点">
+      <span>选一个起点？</span>
+      <button type="button" data-preset="first">◉ 第一次 RL</button>
+      <button type="button" data-preset="scale">↗ 大规模 GLM</button>
+      <button type="button" data-preset="agent">⌁ 长程 Agent</button>
+    </div>
+    <details id="comparison" class="comparison">
+      <summary>对照 A / B <span id="comparison-count"></span></summary>
+      <p>将完整快照保存为 A，当前工作配置为 B。撤销 / 重做只改变 B；更新 A 是独立操作。下方始终导出 B。</p>
+      <div class="comparison-actions"><button type="button" id="save-baseline">将 B 保存为基线 A</button><button type="button" id="restore-baseline" disabled>将 A 恢复到 B</button><button type="button" id="share-comparison" disabled>分享 A / B</button><button type="button" id="clear-baseline" disabled>清除 A</button></div>
+      <div id="comparison-content"></div>
+    </details>
+    <noscript><p class="notice">启用 JavaScript 即可使用向导，也可使用完整的文字指南。 <a href="get_started/experiment-guide.html">实验配置指南 →</a></p></noscript>
+    <div id="interactive-lab" hidden>
+      <nav id="steps" class="steps" aria-label="配置步骤"></nav>
+      <div class="workbench">
+        <div class="builder-panel">
+          <div class="step-heading"><span id="step-number" class="step-number"></span><div><h3 id="step-title" tabindex="-1"></h3><p id="step-description"></p></div></div>
+          <form id="choices" novalidate></form>
+          <div id="step-help" class="step-help"></div>
+          <div class="step-controls"><button type="button" id="previous">← 上一步</button><span id="step-count"></span><button class="button dark" type="button" id="next">下一步 →</button></div>
+        </div>
+        <aside class="preview" aria-label="实时实验预览">
+          <div class="preview-heading"><span class="eyebrow">YOUR LITTLE RL WORLD</span><button id="play" type="button" aria-pressed="false">▶ 演示一轮</button></div>
+          <div id="world" class="world"></div>
+          <p id="simulation-status" class="simulation-status" role="status"></p>
+          <div id="summary" class="summary"></div>
+          <div id="advice" class="advice" aria-live="polite"></div>
+          <a id="review-link" class="review-link" href="#recipe">查看我的配方 <span>↓</span></a>
+        </aside>
+      </div>
+    </div>
+  </section>
+  <section id="recipe" class="recipe" aria-labelledby="recipe-title" hidden>
+    <div class="recipe-heading"><div><p class="eyebrow">02 / FROM PLAY TO RUN</p><h2 id="recipe-title">把实验带走。</h2><p>根据仓库现有配方生成。准备环境、核对配置，然后启动你的实验。</p></div><button type="button" id="share" class="button light">↗ 分享选择</button><button type="button" id="load-experiment">载入 JSON</button><input type="file" id="import-experiment" accept=".json,application/json" hidden></div>
+    <div id="issues" aria-live="polite"></div>
+    <div id="repair-options"></div>
+    <details id="recipe-source" class="recipe-source"><summary>来源与验证范围</summary><div id="recipe-source-content"></div></details>
+    <div class="artifact-toolbar"><div id="artifact-tabs" class="artifact-tabs" role="tablist" aria-label="生成文件"></div><div class="artifact-actions"><button type="button" id="copy">复制</button><button type="button" class="button primary" id="download">↓ 下载</button></div></div>
+    <details class="artifact-preview"><summary>展开查看当前文件</summary><pre id="artifact-panel" role="tabpanel" tabindex="0"><code id="artifact-code"></code></pre></details>
+    <div class="run-guide"><h3>离第一个 reward，还有三步</h3><ol id="run-steps"></ol></div>
+    <p class="recipe-footnote">GPU 数量描述资源布局，不代表显存一定足够。组合配置尚未在你的硬件上测量；先做短实验，对比 reward、log-prob 差异、裁剪比例和 rollout 耗时。</p>
+  </section>
+  <section class="library-teaser" aria-labelledby="library-title">
+    <div><p class="eyebrow">03 / FOLLOW YOUR CURIOSITY</p><h2 id="library-title">好奇，就再往前一步。</h2><p>每个选择背后的论文、公式和工程细节。</p></div>
+    <a href="get_started/experiment-guide.html"><span>01</span><strong>实验配置指南</strong>从 checkpoint 到第一个 reward ↗</a>
+    <a href="advanced/policy-mismatch.html"><span>02</span><strong>拆开算法看一看</strong>GRPO · TIS · ICE-POP · R3 · SC ↗</a>
+    <a href="advanced/rl-systems.html"><span>03</span><strong>看懂系统的取舍</strong>精度、异步、PD 与 HiCache ↗</a>
+    <a href="library.html"><span>04</span><strong>完整文档资料库</strong>分类指南、接口与调试 ↗</a>
+  </section>
+  <section class="advanced-section" aria-labelledby="advanced-title">
+    <div><p class="eyebrow">04 / WHEN YOU WANT TO GO FURTHER</p><h2 id="advanced-title">好的实验，也要会问问题。</h2><p>展开一个问题，找到下一次测量和趁手的工具。</p></div>
+    <details open><summary><span>01 / DEBUG</span>Reward 不对，先从哪里查？<b>＋</b></summary><div><p>先检查生成文本、checkpoint 加载和 chat template。保存一轮 rollout，用固定 batch 重放训练，再比较 log-prob，最后才调整算法。</p><a href="developer_guide/debug.html">Debug 与重放 →</a><a href="advanced/policy-mismatch.html">理解训推差异 →</a></div></details>
+    <details><summary><span>02 / PROFILE</span>训练太慢，时间究竟花在哪里？<b>＋</b></summary><div><p>区分 rollout、reward、权重传输和训练耗时。先用 trace 找关键路径，再 profile 瓶颈引擎。使用 tools/profile_rollout.py 收集 vLLM trace，观察 prefill / decode。</p><a href="developer_guide/profiling.html">性能剖析 →</a><a href="developer_guide/trace.html">时间线与追踪 →</a><a href="advanced/observability.html">指标与观测 →</a></div></details>
+    <details><summary><span>03 / SCALE</span>如何从一台机器走向多个集群？<b>＋</b></summary><div><p>先划分 GPU 的归属，再根据网络选择权重传输。Prefill / decode 资源需求不同时考虑 PD；需要恢复长任务时接入持久 rollout 存储。</p><a href="advanced/external-rollout-engines.html">External engines →</a><a href="advanced/delta-weight-sync.html">Delta sync →</a><a href="advanced/rollout-scheduling.html">Partial / distributed async →</a><a href="advanced/straw.html">straw →</a><a href="advanced/fault-tolerance.html">故障恢复 →</a></div></details>
+    <details><summary><span>04 / EXTEND</span>我的 Agent，需要自己的环境。<b>＋</b></summary><div><p>从自定义逐样本生成函数和奖励开始。需要改变数据调度或跨 step 状态时，再替换完整 rollout 编排。</p><a href="get_started/agent.html">Agent RL →</a><a href="get_started/customization.html">扩展接口 →</a><a href="advanced/vllm-config.html">vLLM topology →</a></div></details>
+  </section>
+</main>
+<footer><a class="brand" href="#">vime<span> / a little vime goes a long way.</span></a><span>Megatron × vLLM · Open source, open possibilities.</span></footer>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<dialog id="learn-dialog" aria-labelledby="learn-title"><button type="button" id="close-learn" class="close-dialog" aria-label="关闭解释">×</button><p class="eyebrow">LEARN WITHOUT LOSING YOUR PLACE</p><h2 id="learn-title"></h2><div id="learn-content"></div></dialog>
+<button id="mobile-preview" type="button" hidden>◈ 查看实时配图</button>
+<dialog id="mobile-preview-dialog" aria-label="实时实验预览"><button type="button" id="close-preview" class="close-dialog" aria-label="关闭预览">×</button><div id="mobile-preview-host"></div></dialog>
+</body>
+</html>

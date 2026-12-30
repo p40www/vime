@@ -1,0 +1,800 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Delta Weight Sync &#8212; Vime</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=4418a689" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom_log.css?v=5f5cb4b6" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+
+    <script src="../_static/documentation_options.js?v=183391d5"></script>
+    <script src="../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=ccdb6887"></script>
+    <script src="../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'advanced/delta-weight-sync';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script data-layout="root" src="../_static/js/lang-toggle.js?v=74561ca3"></script>
+    <link rel="icon" href="../_static/logo.ico"/>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="vLLM Config: Advanced Engine Deployment" href="vllm-config.html" />
+    <link rel="prev" title="External Rollout Engines Roadmap" href="external-rollout-engines.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.4.0" />
+    <meta name="docbuild:last-update" content="Dec 30, 2026"/>
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../_static/logo.jpg" class="logo__image only-light" alt="Vime - Home"/>
+    <img src="../_static/logo.jpg" class="logo__image only-dark pst-js-only" alt="Vime - Home"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        <ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="../library.html">Documentation library</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../get_started/index.html">Start here</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../training/index.html">Training &amp; algorithms</a></li>
+<li class="toctree-l2 current active has-children"><a class="reference internal" href="../rollout/index.html">Rollout &amp; scheduling</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="rl-systems.html">Understand the RL system you are building</a></li>
+<li class="toctree-l3"><a class="reference internal" href="rollout-scheduling.html">Synchronous, partial, and distributed fully async rollout</a></li>
+<li class="toctree-l3"><a class="reference internal" href="straw.html">Persistent rollout with straw</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pd-disaggregation.html">PD Disaggregation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="external-rollout-engines.html">External Rollout Engines Roadmap</a></li>
+<li class="toctree-l3 current active"><a class="current reference internal" href="#">Delta Weight Sync</a></li>
+<li class="toctree-l3"><a class="reference internal" href="vllm-config.html">vLLM Config: Advanced Engine Deployment</a></li>
+<li class="toctree-l3"><a class="reference internal" href="speculative-decoding.html">Speculative Decoding</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2"><a class="reference internal" href="../operations/index.html">Debugging, profiling &amp; recovery</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../examples/index.html">Task tutorials</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer_guide/index.html">Development &amp; CI</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../platform_support/index.html">Hardware platforms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../blogs/index.html">Design notes &amp; releases</a></li>
+</ul>
+</details></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-source-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Source repositories">
+    <i class="fab fa-github"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime" target="_blank"
+   class="btn btn-sm btn-source-repository-button dropdown-item"
+   title="Source repository"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+<span class="btn__text-container">Repository</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime/blob/main/docs/en/advanced/delta-weight-sync.md?plain=1" target="_blank"
+   class="btn btn-sm btn-source-file-button dropdown-item"
+   title="Show source"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-code"></i>
+  </span>
+<span class="btn__text-container">Show source</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime/edit/main/docs/en/advanced/delta-weight-sync.md" target="_blank"
+   class="btn btn-sm btn-source-edit-button dropdown-item"
+   title="Suggest edit"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-pencil-alt"></i>
+  </span>
+<span class="btn__text-container">Suggest edit</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime/issues/new?title=Issue%20on%20page%20%2Fadvanced/delta-weight-sync.html&body=Your%20issue%20content%20here." target="_blank"
+   class="btn btn-sm btn-source-issues-button dropdown-item"
+   title="Open an issue"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-lightbulb"></i>
+  </span>
+<span class="btn__text-container">Open issue</span>
+</a>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../_sources/advanced/delta-weight-sync.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Delta Weight Sync</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#configuration">Configuration</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#how-it-works">How it works</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#sparse-transfer">Sparse transfer</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#disk-transport">Disk transport</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#encodings">Encodings</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#integrity">Integrity</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#shared-filesystem-visibility-hooks">Shared-filesystem visibility hooks</a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="delta-weight-sync">
+<h1>Delta Weight Sync<a class="headerlink" href="#delta-weight-sync" title="Link to this heading">#</a></h1>
+<p>Delta weight sync keeps non-colocated rollout engines up to date by shipping only the bytes
+that changed between two syncs, instead of a full checkpoint each time. It targets large-model
+training/inference disaggregation across clusters or datacenters, where writing the whole actor
+every sync is the dominant cost.</p>
+<p>Two transports are available: <code class="docutils literal notranslate"><span class="pre">disk</span></code> for shared-storage and cross-cluster deployments, and
+<code class="docutils literal notranslate"><span class="pre">sparse</span></code> for online transfer through the selected Accelerator: sparse NCCL on CUDA/ROCm
+GPUs and sparse HCCL on Ascend NPUs. Both trainer and rollout must use the same
+accelerator backend; this does not bridge CUDA trainers to NPU receivers.
+Sparse transfer sends every checkpoint coordinate when establishing a baseline.
+While that baseline is valid, each update sends only changed coordinates.</p>
+<p>For disk transport, the trainer publishes each sync as a canonical HF checkpoint
+directory; the engine’s <code class="docutils literal notranslate"><span class="pre">pull_weights</span></code> worker RPC (shipped in vime’s vllm patch) fans the
+apply out to <strong>every host the engine spans</strong> and verifies it, then the engine reloads the
+patched local checkpoint through the <strong>ordinary</strong> <code class="docutils literal notranslate"><span class="pre">update_weights_from_disk</span></code> adapter. vime
+only ever talks to one endpoint per engine, so multi-node serving and external rollout engines
+need nothing extra on the vime side.</p>
+<section id="configuration">
+<h2>Configuration<a class="headerlink" href="#configuration" title="Link to this heading">#</a></h2>
+<p>Sparse transfer (GPU and NPU):</p>
+<p>This path uses vLLM’s sparse NCCL engine on GPU and vLLM-Ascend’s sparse HCCL engine on NPU.
+The shared updater selects trainer init info and the receiver backend through Accelerator;
+CUDA processes do not import the Ascend runtime.
+VIME exports weights into HF checkpoint coordinates, tracks shard snapshots,
+gathers changed entries in a consistent order, and manages update versions.
+Full export and sparse coordinate conversion use the same <code class="docutils literal notranslate"><span class="pre">convert_to_hf()</span></code> rules.</p>
+<p>Coordinate conversion requires dense temporary buffers and output scans;
+temporary memory can grow with TP size. Supported weights are unquantized
+floating-point tensors with value-preserving conversion. Draft/MTP weights
+are unsupported. Validate sparse reconstruction against full export when
+adding a model layout.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>--update-weight-mode<span class="w"> </span>delta
+--update-weight-transport<span class="w"> </span>sparse
+--update-weight-delta-batch-diff<span class="w"> </span><span class="m">32</span>
+--update-weight-delta-batch-gather<span class="w"> </span><span class="m">32</span>
+</pre></div>
+</div>
+<p>Use <code class="docutils literal notranslate"><span class="pre">sparse</span></code> on both platforms. Accelerator selects the vLLM backend and the
+matching trainer init info. Set <code class="docutils literal notranslate"><span class="pre">VIME_ACCELERATOR=cuda</span></code> or <code class="docutils literal notranslate"><span class="pre">VIME_ACCELERATOR=npu</span></code>
+to select the platform explicitly, or let Accelerator detect it.
+For compatibility, the CLI accepts <code class="docutils literal notranslate"><span class="pre">sparse_nccl</span></code> on GPU and <code class="docutils literal notranslate"><span class="pre">sparse_hccl</span></code> on NPU.
+It checks the platform and converts the name to <code class="docutils literal notranslate"><span class="pre">sparse</span></code> before training starts.
+When using <code class="docutils literal notranslate"><span class="pre">--vllm-config</span></code>, omit <code class="docutils literal notranslate"><span class="pre">weight_transfer_config</span></code> from server group overrides
+to use automatic selection. An explicit <code class="docutils literal notranslate"><span class="pre">backend</span></code> must match the one selected by
+Accelerator or startup will fail.</p>
+<p>The installed vLLM must provide <code class="docutils literal notranslate"><span class="pre">SparseNCCLTrainerInitInfo</span></code>,
+<code class="docutils literal notranslate"><span class="pre">SparseNCCLTrainerWeightTransferEngine.send_weight_chunk</span></code>, and the sparse
+checkpoint loader; NPU additionally requires the corresponding vLLM-Ascend engine.</p>
+<p>This path requires non-colocated, unquantized floating-point rollout weights (ND format on NPU) and inference
+PP=1 and prefill-context-parallel size 1, with EPLB disabled. Configure <code class="docutils literal notranslate"><span class="pre">--vllm-pipeline-parallel-size</span> <span class="pre">1</span></code>.
+The receiver handles TP/DP/EP loading; inference PP&gt;1 is rejected before
+communication initialization. Training-side PP/TP/EP export remains supported.</p>
+<p>The script <code class="docutils literal notranslate"><span class="pre">scripts/run-qwen3-30B-A3B-sparse-hccl.sh</span></code> uses training
+TP2/PP2/EP2 and rollout TP2/PP1/EP2, on four training plus two rollout NPUs.
+Set <code class="docutils literal notranslate"><span class="pre">DATA_ROOT</span></code> to the directory containing <code class="docutils literal notranslate"><span class="pre">weights/</span></code> and <code class="docutils literal notranslate"><span class="pre">datasets/</span></code>, and load
+the NPU environment before running the script.
+VIME moves the indices and values to the communicator device, makes them contiguous,
+and validates the patches before calling the native trainer engine.</p>
+<p>Disk transport configuration:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>--update-weight-mode<span class="w"> </span>delta
+--update-weight-transport<span class="w"> </span>disk
+--update-weight-disk-dir<span class="w"> </span>/shared/fs/delta-updates
+--update-weight-local-checkpoint-dir<span class="w"> </span>/local/nvme/rollout-ckpt
+--update-weight-delta-encoding<span class="w"> </span>xor<span class="w">          </span><span class="c1"># or: overwrite</span>
+--update-weight-delta-checksum<span class="w"> </span>xxh3-128<span class="w">     </span><span class="c1"># or: blake3, adler32</span>
+</pre></div>
+</div>
+<p>Table 1: Disk delta transport flags and their roles.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Flag</p></th>
+<th class="head"><p>Role</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--update-weight-disk-dir</span></code></p></td>
+<td><p>Shared filesystem directory the trainer publishes deltas to and the rollout hosts read from.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--update-weight-local-checkpoint-dir</span></code></p></td>
+<td><p>Host-local (e.g. NVMe) full HF checkpoint that <code class="docutils literal notranslate"><span class="pre">pull_weights</span></code> keeps in sync. The initial full publication establishes its baseline; later deltas apply in place, and a new full publication replaces it.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--update-weight-delta-encoding</span></code></p></td>
+<td><p>On-disk delta encoding: <code class="docutils literal notranslate"><span class="pre">xor</span></code> (default) or <code class="docutils literal notranslate"><span class="pre">overwrite</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--update-weight-delta-checksum</span></code></p></td>
+<td><p>Per-tensor integrity checksum: <code class="docutils literal notranslate"><span class="pre">xxh3-128</span></code> (default), <code class="docutils literal notranslate"><span class="pre">blake3</span></code>, or <code class="docutils literal notranslate"><span class="pre">adler32</span></code>.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Deltas are always zstd-compressed (level 1); profiling showed it dominates lz4 / gzip / snappy / brotli on both wire size and decompress speed for this data, so it is not a knob.</p>
+</section>
+<section id="how-it-works">
+<h2>How it works<a class="headerlink" href="#how-it-works" title="Link to this heading">#</a></h2>
+<section id="sparse-transfer">
+<h3>Sparse transfer<a class="headerlink" href="#sparse-transfer" title="Link to this heading">#</a></h3>
+<p>The first update uses Seed, and subsequent updates use Diff while the baseline is valid.
+On reconnection, VIME resumes Diff only if an explicit
+suspension preserved a valid baseline, the rollout engines have the same actor IDs
+in the same order, and the trainer and every engine still report the saved weight
+version. If any check fails or an engine’s version cannot be read, the next update
+uses a full Seed. An update that may have applied only partially also requires a
+full Seed. Both Seed and Diff use the same Publish and Apply steps.</p>
+<ol class="arabic simple">
+<li><p><strong>Seed.</strong> Export the actor’s current weights in HF format. Publish and Apply
+use the complete checkpoint coordinates and target values to overwrite all worker
+weights. After sending the seed, capture local shard snapshots as the baseline
+for later diffs.</p></li>
+<li><p><strong>Diff.</strong> On later updates, compare each shard of the actor’s weights with its
+snapshot bit for bit. Convert changed positions and values into HF checkpoint coordinates
+using the same conversion rules as full export.</p></li>
+<li><p><strong>Publish.</strong> For Diff entries, first gather variable-length payloads to rank zero
+in a consistent directory order. For either Seed or Diff, rank zero validates
+bounds, duplicate indices and NaNs, normalizes device and
+contiguity, and splits payloads by the byte budget. The sender publishes metadata
+through <code class="docutils literal notranslate"><span class="pre">send_weight_chunk</span></code> and runs receive RPCs and NCCL/HCCL broadcasts concurrently.</p></li>
+<li><p><strong>Apply.</strong> Rollout workers receive the checkpoint coordinates and target values
+broadcast through NCCL/HCCL in Publish. The checkpoint loading path uses the model’s
+native loader to map these updates to each worker’s TP shards and local experts,
+then overwrites the corresponding weights in place with the received values,
+including zeros.</p></li>
+</ol>
+<p>Wire indices are int32; each checkpoint tensor must contain fewer than <code class="docutils literal notranslate"><span class="pre">2**31</span></code>
+elements. The receiver requires full-shape NaN staging. Seed sends both indices
+and values, so it uses more wire bytes than a dense values-only transfer.</p>
+<p>The gather byte budget bounds aggregate receive scratch across trainer ranks.
+Oversized slots are split into element ranges. Input delta buffers, merged return
+values, local conversion probes and receiver staging are outside this budget;
+it is not a bound on total weight-update peak memory.</p>
+</section>
+<section id="disk-transport">
+<h3>Disk transport<a class="headerlink" href="#disk-transport" title="Link to this heading">#</a></h3>
+<ol class="arabic">
+<li><p><strong>Seed.</strong> The first sync, including after trainer recovery or an engine replacement,
+publishes a full HF checkpoint from the trainer’s current weights. It captures the CPU
+snapshot from those exact tensors and reloads every engine before generation resumes.
+The version exceeds every existing version directory, including an update whose reply
+was lost. Existing versions are retained; restarting does not delete the stream.</p></li>
+<li><p><strong>Publish.</strong> On every later sync the trainer diffs each gathered HF tensor against the
+snapshot, encodes and compresses the change, and writes a new version directory
+<code class="docutils literal notranslate"><span class="pre">weight_v{N:06d}/</span></code> under <code class="docutils literal notranslate"><span class="pre">--update-weight-disk-dir</span></code>. The directory is a canonical HF
+checkpoint — <code class="docutils literal notranslate"><span class="pre">model-NNNNN.safetensors</span></code> files holding the compressed diff tensors plus a
+<code class="docutils literal notranslate"><span class="pre">model.safetensors.index.json</span></code> (tensor name → file) carrying the apply metadata — so the
+artifact is portable, not tied to the trainer’s parallelism layout. The snapshot is then
+advanced to the new values for the next diff.</p></li>
+<li><p><strong>Pull.</strong> The trainer calls <code class="docutils literal notranslate"><span class="pre">pull_weights</span></code> on each engine. Inside the engine the request is
+broadcast to every rank on every node; each host applies the new version’s delta into its
+local checkpoint in place (a per-host file lock collapses co-located ranks to one apply).
+The apply is parallelized across tensors and verified per-tensor (see Integrity); the call
+only reports success once <strong>every host</strong> holds a checksum-verified checkpoint.</p>
+<p><code class="docutils literal notranslate"><span class="pre">pull_weights</span></code> is not delta-specific: each published version is self-describing, and a
+version that is an ordinary full HF checkpoint (no delta metadata in its index) is pulled by
+copying it as-is — resetting the chain, so a fresh host joining late seeds from the newest
+full version instead of replaying every delta, and older deltas can be pruned. vime’s
+full-mode disk sync uses exactly this when <code class="docutils literal notranslate"><span class="pre">--update-weight-local-checkpoint-dir</span></code> is set.</p>
+</li>
+<li><p><strong>Reload.</strong> The engines reload the patched local checkpoint through the vanilla
+<code class="docutils literal notranslate"><span class="pre">update_weights_from_disk</span></code> path — the weight-loading code never sees the delta format.</p></li>
+</ol>
+<p>The snapshot and the engines start from the same published HF bytes, including when the
+trainer restored a newer model than <code class="docutils literal notranslate"><span class="pre">--hf-checkpoint</span></code>. Megatron→HF conversion differences
+(such as trimmed embedding / LM-head padding) therefore do not corrupt the next delta.</p>
+</section>
+</section>
+<section id="encodings">
+<h2>Encodings<a class="headerlink" href="#encodings" title="Link to this heading">#</a></h2>
+<p>Both encodings are byte-level and dtype-blind, so the same path works for quantized checkpoints.
+The engine reads the choice from each version’s index metadata.</p>
+<ul class="simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">xor</span></code></strong> (default): writes <code class="docutils literal notranslate"><span class="pre">new</span> <span class="pre">^</span> <span class="pre">old</span></code>. Smallest wire and fastest to apply (sequential,
+cache-friendly; the unchanged bytes are zeros the compressor crushes). It is an involution,
+so it must be applied <strong>exactly once</strong> against the correct base — applying it twice reverts.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">overwrite</span></code></strong>: writes the changed positions and their new absolute values. Larger on the
+wire and a less cache-friendly scattered apply, but <strong>idempotent</strong>: re-applying it (or
+finishing a partially-applied delta) converges to the same state regardless of how many times
+it runs. Use it when re-applicability matters more than wire size.</p></li>
+</ul>
+</section>
+<section id="integrity">
+<h2>Integrity<a class="headerlink" href="#integrity" title="Link to this heading">#</a></h2>
+<p>The trainer stores a per-tensor checksum of each tensor’s new state in the version. After
+applying, every host recomputes the checksum and <strong>raises on any mismatch</strong> — the failure
+propagates through the <code class="docutils literal notranslate"><span class="pre">pull_weights</span></code> response, so a corrupt delta or a wrong base fails loud
+instead of serving bad weights. The apply also refuses to run out of order: a version only
+applies on top of its declared base version.</p>
+<p><code class="docutils literal notranslate"><span class="pre">--update-weight-delta-checksum</span></code> selects the algorithm. The checksum is not the apply bottleneck
+(the apply is decompress + XOR bound), so this is a digest-property choice, not a speed one:
+<code class="docutils literal notranslate"><span class="pre">xxh3-128</span></code> (default) is the widest fast non-cryptographic digest; <code class="docutils literal notranslate"><span class="pre">blake3</span></code> is cryptographic, for
+untrusted storage; <code class="docutils literal notranslate"><span class="pre">adler32</span></code> is for interop with systems that expect it.</p>
+</section>
+<section id="shared-filesystem-visibility-hooks">
+<h2>Shared-filesystem visibility hooks<a class="headerlink" href="#shared-filesystem-visibility-hooks" title="Link to this heading">#</a></h2>
+<p>On a POSIX shared filesystem (NFS, Lustre, …) no extra step is needed. Object-store-backed
+mounts that need an explicit publish/refresh to make writes visible across hosts can supply two
+optional hooks, loaded by import path — no vendor-specific code lives in vime or vllm:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">--custom-update-weight-post-write-path</span></code> (vime, trainer side): called after a version’s files are
+written, before the engines are told to read it (e.g. upload pending writes to the backing object store).
+Signature: <code class="docutils literal notranslate"><span class="pre">hook(args,</span> <span class="pre">version_dir,</span> <span class="pre">rollout_engines)</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--vllm-custom-pull-weights-pre-read-hook</span></code> (vllm server arg, engine side): called on each host
+inside the engine before <code class="docutils literal notranslate"><span class="pre">pull_weights</span></code> reads the delta directory (e.g. refresh the mount’s view).
+Signature: <code class="docutils literal notranslate"><span class="pre">hook(delta_dir,</span> <span class="pre">target_version)</span></code>.</p></li>
+</ul>
+</section>
+</section>
+
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="external-rollout-engines.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">External Rollout Engines Roadmap</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="vllm-config.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">vLLM Config: Advanced Engine Deployment</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#configuration">Configuration</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#how-it-works">How it works</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#sparse-transfer">Sparse transfer</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#disk-transport">Disk transport</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#encodings">Encodings</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#integrity">Integrity</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#shared-filesystem-visibility-hooks">Shared-filesystem visibility hooks</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By Vime Team
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2025-2026, Vime.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    <p class="last-updated">
+  Last updated on Dec 30, 2026.
+  <br/>
+</p>
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

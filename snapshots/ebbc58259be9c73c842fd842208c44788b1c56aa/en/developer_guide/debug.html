@@ -1,0 +1,798 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Debugging &#8212; Vime</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=4418a689" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom_log.css?v=5f5cb4b6" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+
+    <script src="../_static/documentation_options.js?v=183391d5"></script>
+    <script src="../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=ccdb6887"></script>
+    <script src="../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'developer_guide/debug';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script data-layout="root" src="../_static/js/lang-toggle.js?v=74561ca3"></script>
+    <link rel="icon" href="../_static/logo.ico"/>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Trace Viewer" href="trace.html" />
+    <link rel="prev" title="Debugging, profiling &amp; recovery" href="../operations/index.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.4.0" />
+    <meta name="docbuild:last-update" content="Dec 30, 2026"/>
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../_static/logo.jpg" class="logo__image only-light" alt="Vime - Home"/>
+    <img src="../_static/logo.jpg" class="logo__image only-dark pst-js-only" alt="Vime - Home"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        <ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="../library.html">Documentation library</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../get_started/index.html">Start here</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../training/index.html">Training &amp; algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../rollout/index.html">Rollout &amp; scheduling</a></li>
+<li class="toctree-l2 current active has-children"><a class="reference internal" href="../operations/index.html">Debugging, profiling &amp; recovery</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l3 current active"><a class="current reference internal" href="#">Debugging</a></li>
+<li class="toctree-l3"><a class="reference internal" href="trace.html">Trace Viewer</a></li>
+<li class="toctree-l3"><a class="reference internal" href="profiling.html">Profiling</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../advanced/observability.html">Observability</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../advanced/fault-tolerance.html">Fault Tolerance</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2"><a class="reference internal" href="../examples/index.html">Task tutorials</a></li>
+<li class="toctree-l2"><a class="reference internal" href="index.html">Development &amp; CI</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../platform_support/index.html">Hardware platforms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../blogs/index.html">Design notes &amp; releases</a></li>
+</ul>
+</details></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-source-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Source repositories">
+    <i class="fab fa-github"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime" target="_blank"
+   class="btn btn-sm btn-source-repository-button dropdown-item"
+   title="Source repository"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+<span class="btn__text-container">Repository</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime/blob/main/docs/en/developer_guide/debug.md?plain=1" target="_blank"
+   class="btn btn-sm btn-source-file-button dropdown-item"
+   title="Show source"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-code"></i>
+  </span>
+<span class="btn__text-container">Show source</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime/edit/main/docs/en/developer_guide/debug.md" target="_blank"
+   class="btn btn-sm btn-source-edit-button dropdown-item"
+   title="Suggest edit"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-pencil-alt"></i>
+  </span>
+<span class="btn__text-container">Suggest edit</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime/issues/new?title=Issue%20on%20page%20%2Fdeveloper_guide/debug.html&body=Your%20issue%20content%20here." target="_blank"
+   class="btn btn-sm btn-source-issues-button dropdown-item"
+   title="Open an issue"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-lightbulb"></i>
+  </span>
+<span class="btn__text-container">Open issue</span>
+</a>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../_sources/developer_guide/debug.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Debugging</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#aligning-precision">Aligning Precision</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#separate-debugging-for-training-and-inference">Separate Debugging for Training and Inference</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#replay-a-fixed-decode-sequence">Replay a fixed decode sequence</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#stream-replay-output">Stream replay output</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#int4-compressed-tensors-quantization-checkpoint-issues">INT4 / Compressed-Tensors Quantization Checkpoint Issues</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#check-the-initial-weight-update">Check the initial weight update</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#debug-vllm-illegal-memory-access-ima">Debug vllm illegal memory access (IMA)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-by-step-debugging-with-ray-distributed-debugger">Step-by-Step Debugging with Ray Distributed Debugger</a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="debugging">
+<h1>Debugging<a class="headerlink" href="#debugging" title="Link to this heading">#</a></h1>
+<section id="aligning-precision">
+<h2>Aligning Precision<a class="headerlink" href="#aligning-precision" title="Link to this heading">#</a></h2>
+<p>During the development of vime, it is often necessary to check if the model’s precision is correct. This can be verified in the following ways:</p>
+<ol class="arabic simple">
+<li><p><strong>First Training Step</strong></p>
+<ol class="arabic simple">
+<li><p>Check if the generated <code class="docutils literal notranslate"><span class="pre">rollout</span></code> is coherent. If not, there are two possible reasons:</p>
+<ul class="simple">
+<li><p>Parameters were not loaded correctly. You need to check the logs for a confirmation that Megatron successfully loaded the checkpoint (ckpt).</p></li>
+<li><p>There was an error in updating the parameters. You can check if all parameters were converted and mapped correctly, or if the parameter names were converted according to the parallelization strategy (e.g., when <code class="docutils literal notranslate"><span class="pre">pp_size</span> <span class="pre">&gt;</span> <span class="pre">1</span></code>, check if the layer IDs for the parameters provided by the second stage are correct). A thorough method is to save all parameters in the <code class="docutils literal notranslate"><span class="pre">load_weights</span></code> implementation of the corresponding model in vLLM and verify that they are consistent with the loaded checkpoint.</p></li>
+<li><p>If all parameters are updated correctly and the problem persists, it’s possible that some special buffers in vLLM were released during the release process.</p></li>
+<li><p>If you are testing with a pretrained model, you can switch to an instruct version of a model with the same architecture to see if this garbled output is specific to the pretrained model.</p></li>
+</ul>
+</li>
+<li><p>Check the printed rollout stats to see if <code class="docutils literal notranslate"><span class="pre">log_probs</span></code> and <code class="docutils literal notranslate"><span class="pre">ref_log_probs</span></code> are exactly equal (meaning KL divergence is 0 in the first step) and their values are small.</p>
+<ul class="simple">
+<li><p>If they are not exactly equal, it is usually caused by certain non-deterministic kernels in the Transformer Engine, for example:</p>
+<ul>
+<li><p>In some versions of Transformer Engine (TE), Megatron requires <code class="docutils literal notranslate"><span class="pre">--attention-backend</span> <span class="pre">flash</span></code> to enforce the use of Flash Attention, thereby avoiding numerical instability from the fused attention under Context Parallelism (CP).</p></li>
+</ul>
+</li>
+<li><p>If the values are large (e.g., &gt; 1), there are generally two possibilities:</p>
+<ul>
+<li><p>If the value is extremely large, there is likely a problem with the training configuration.</p></li>
+<li><p>If the value is only slightly larger than the SFT loss, for example, if the log probability of an instruct model reaches 0.8, it might be because the data does not conform to the trained chat template or does not match the cold-start distribution.</p></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><p>When running one inference step per training step (<code class="docutils literal notranslate"><span class="pre">num_steps_per_rollout</span> <span class="pre">==</span> <span class="pre">1</span></code>), check if the KL divergence is 0 and if the <code class="docutils literal notranslate"><span class="pre">grad_norm</span></code> is small.</p>
+<ul class="simple">
+<li><p>This is basically due to some Megatron / TE related bugs, for example:</p>
+<ul>
+<li><p>Mixture of Experts (MoE) requires enabling <code class="docutils literal notranslate"><span class="pre">--moe-permute-fusion</span></code>.</p></li>
+</ul>
+</li>
+</ul>
+</li>
+</ol>
+</li>
+<li><p><strong>Second Training Step</strong></p>
+<ol class="arabic simple">
+<li><p>For integrated training and inference, check if the second step can be loaded correctly and whether it results in an Out of Memory (OOM) error.</p></li>
+</ol>
+</li>
+</ol>
+</section>
+<section id="separate-debugging-for-training-and-inference">
+<h2>Separate Debugging for Training and Inference<a class="headerlink" href="#separate-debugging-for-training-and-inference" title="Link to this heading">#</a></h2>
+<p>vime supports debugging the training and inference parts separately, which allows for the following:</p>
+<ul class="simple">
+<li><p>When tuning/debugging the inference part, you can start the task with only a few GPUs.</p></li>
+<li><p>When tuning/debugging the training part, you can ensure the model input is fixed, removing the randomness of rollouts.</p></li>
+</ul>
+<p>Specifically, vime currently provides the following parameters for separate debugging:</p>
+<ol class="arabic">
+<li><p><code class="docutils literal notranslate"><span class="pre">--debug-rollout-only</span></code></p>
+<p>When enabled, vime will not load Megatron and will only initialize vLLM. You can use this method to debug the inference part.</p>
+</li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--debug-train-only</span></code></p>
+<p>When enabled, vime will not load vLLM and will only initialize Megatron. You can use this method to debug the training part.</p>
+</li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--save-debug-rollout-data</span> <span class="pre">/your/saved/debug/data_{rollout_id}.pt</span></code></p>
+<p>When enabled, the results of each rollout will be saved. This can be used in conjunction with <code class="docutils literal notranslate"><span class="pre">--debug-rollout-only</span></code>. Note that the data is saved using the format: <code class="docutils literal notranslate"><span class="pre">args.save_debug_rollout_data.format(rollout_id=rollout_id)</span></code>.</p>
+</li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--load-debug-rollout-data</span> <span class="pre">/your/saved/debug/data_{rollout_id}.pt</span></code></p>
+<p>When enabled, data will be loaded from <code class="docutils literal notranslate"><span class="pre">args.load_debug_rollout_data.format(rollout_id=rollout_id)</span></code>, and vLLM will not be initialized (automatically setting <code class="docutils literal notranslate"><span class="pre">debug_train_only=True</span></code>). This method allows you to fix the input for the training part to tune it, for example, by switching between different parallelization strategies.</p>
+</li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--save-debug-train-data</span> <span class="pre">/your/saved/debug/train_{rollout_id}.pt</span></code></p>
+<p>Saves one train-side file per rollout. Only the last Pipeline Parallel stage and Tensor Parallel rank 0 participate. They restore response-token fields such as <code class="docutils literal notranslate"><span class="pre">log_probs</span></code>, <code class="docutils literal notranslate"><span class="pre">ref_log_probs</span></code>, <code class="docutils literal notranslate"><span class="pre">values</span></code>, <code class="docutils literal notranslate"><span class="pre">advantages</span></code>, <code class="docutils literal notranslate"><span class="pre">returns</span></code>, <code class="docutils literal notranslate"><span class="pre">kl</span></code>, and <code class="docutils literal notranslate"><span class="pre">entropy</span></code> across Context Parallel ranks. Context Parallel rank 0 moves each restored tensor to CPU immediately, so complete tensors do not accumulate on the GPU, and then gathers the distinct Data Parallel shards to one writer.</p>
+<p>The version-2 payload mirrors the rollout debug dump: a top-level <code class="docutils literal notranslate"><span class="pre">samples</span></code> list holds one dict per training sample (<code class="docutils literal notranslate"><span class="pre">sample_index</span></code>, <code class="docutils literal notranslate"><span class="pre">data_parallel_rank</span></code>, and its per-sample fields such as <code class="docutils literal notranslate"><span class="pre">tokens</span></code>, <code class="docutils literal notranslate"><span class="pre">log_probs</span></code>, <code class="docutils literal notranslate"><span class="pre">advantages</span></code>), sorted by <code class="docutils literal notranslate"><span class="pre">sample_index</span></code> so it lines up one-to-one with the rollout dump’s <code class="docutils literal notranslate"><span class="pre">samples</span></code> (join on <code class="docutils literal notranslate"><span class="pre">sample_index</span></code> ↔ the rollout side’s <code class="docutils literal notranslate"><span class="pre">index</span></code>). A parallel <code class="docutils literal notranslate"><span class="pre">dp_shards</span></code> key preserves the DP/micro-batch layout — each entry records <code class="docutils literal notranslate"><span class="pre">rank</span></code>, <code class="docutils literal notranslate"><span class="pre">data_parallel_rank</span></code>, that shard’s <code class="docutils literal notranslate"><span class="pre">sample_indices</span></code>, and the DP-local schedule (<code class="docutils literal notranslate"><span class="pre">micro_batch_indices</span></code>, <code class="docutils literal notranslate"><span class="pre">num_microbatches</span></code>, <code class="docutils literal notranslate"><span class="pre">global_batch_sizes</span></code>) — without duplicating any per-sample tensor. Whole-batch fields such as <code class="docutils literal notranslate"><span class="pre">raw_reward</span></code> are stored once at the top level. If any sample lacks a <code class="docutils literal notranslate"><span class="pre">sample_index</span></code> (custom rollouts that build fresh <code class="docutils literal notranslate"><span class="pre">Sample</span></code> objects leave it <code class="docutils literal notranslate"><span class="pre">None</span></code>), the samples stay in DP-gather order and a warning is logged. With or without CP, response-token fields use the same full-response format. In configs that skip the separate actor log-prob recompute (<code class="docutils literal notranslate"><span class="pre">can_reuse_log_probs_in_loss</span></code> or <code class="docutils literal notranslate"><span class="pre">--use-rollout-logprobs</span></code>), the actor <code class="docutils literal notranslate"><span class="pre">log_probs</span></code> are snapshotted from the training forward itself (keyed by rollout position, at no extra forward), so the dump still carries them.</p>
+</li>
+</ol>
+</section>
+<section id="replay-a-fixed-decode-sequence">
+<h2>Replay a fixed decode sequence<a class="headerlink" href="#replay-a-fixed-decode-sequence" title="Link to this heading">#</a></h2>
+<p>Add <code class="docutils literal notranslate"><span class="pre">metadata.trace_replay</span></code> to a text row in the rollout JSONL file. Use the exact input and output token IDs recorded with the model and tokenizer. The default rollout sends the recorded input IDs directly to vLLM.</p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span><span class="nt">"prompt"</span><span class="p">:</span><span class="s2">"Original prompt"</span><span class="p">,</span><span class="nt">"metadata"</span><span class="p">:{</span><span class="nt">"trace_replay"</span><span class="p">:{</span><span class="nt">"prompt_token_ids"</span><span class="p">:[</span><span class="mi">151644</span><span class="p">,</span><span class="mi">8948</span><span class="p">,</span><span class="mi">198</span><span class="p">],</span><span class="nt">"decode_token_ids"</span><span class="p">:[</span><span class="mi">444</span><span class="p">,</span><span class="mi">2210</span><span class="p">,</span><span class="mi">13</span><span class="p">]}}}</span>
+</pre></div>
+</div>
+<p>Start Vime with <code class="docutils literal notranslate"><span class="pre">--vllm-enable-trace-replay</span></code>, <code class="docutils literal notranslate"><span class="pre">--prompt-data</span> <span class="pre">/path/to/replay.jsonl</span></code> and <code class="docutils literal notranslate"><span class="pre">--input-key</span> <span class="pre">prompt</span></code>. The default metadata key is <code class="docutils literal notranslate"><span class="pre">metadata</span></code>. The rollout response budget must cover the complete output sequence and the engine context must fit the input and output together. For Vime-managed engines, you can also set <code class="docutils literal notranslate"><span class="pre">enable_trace_replay:</span> <span class="pre">true</span></code> in the target group’s <code class="docutils literal notranslate"><span class="pre">overrides</span></code> under <code class="docutils literal notranslate"><span class="pre">--vllm-config</span></code>. For an external engine, enable Model Runner V2 and start vLLM with <code class="docutils literal notranslate"><span class="pre">--enable-trace-replay</span></code> and the <code class="docutils literal notranslate"><span class="pre">/inference/v1/generate</span></code> endpoint enabled.</p>
+<p>The default non-streaming rollout checks the returned token IDs and logprobs before appending them to the sample. A completed replay may have <code class="docutils literal notranslate"><span class="pre">finish_reason=&quot;length&quot;</span></code>, which Vime records as <code class="docutils literal notranslate"><span class="pre">TRUNCATED</span></code>. A replay can therefore count toward the truncation ratio even when every recorded token was returned. Prompt-length filtering uses the recorded prompt token IDs for replay samples. Rows without replay metadata use ordinary generation.</p>
+<p>Use complete text requests with partial rollout, score centering and speculative decoding disabled. To compare raw model probabilities, set <code class="docutils literal notranslate"><span class="pre">logprobs_mode:</span> <span class="pre">raw_logprobs</span></code> in the engine group’s <code class="docutils literal notranslate"><span class="pre">overrides</span></code> in <a class="reference internal" href="../advanced/vllm-config.html"><span class="std std-doc">vLLM Config</span></a>. For a run focused on inference diagnostics, use <code class="docutils literal notranslate"><span class="pre">--debug-rollout-only</span></code> with <code class="docutils literal notranslate"><span class="pre">--save-debug-rollout-data</span></code> to inspect the resulting tokens and scores.</p>
+<section id="stream-replay-output">
+<h3>Stream replay output<a class="headerlink" href="#stream-replay-output" title="Link to this heading">#</a></h3>
+<p>Set <code class="docutils literal notranslate"><span class="pre">--custom-generate-function-path</span> <span class="pre">vime.rollout.vllm_streaming_rollout.generate_streaming</span></code> to receive replay results over SSE. Send the complete <code class="docutils literal notranslate"><span class="pre">prompt_token_ids</span></code> and <code class="docutils literal notranslate"><span class="pre">decode_token_ids</span></code> in one request. Vime checks the tokens and logprobs as each output chunk arrives and saves the sample after the replay completes.</p>
+<p>Streaming replay does not retry automatically. An HTTP error or interrupted connection fails the request. Use the default non-streaming rollout if you need automatic retries for transient errors.</p>
+</section>
+</section>
+<section id="int4-compressed-tensors-quantization-checkpoint-issues">
+<span id="int4--compressed-tensors-quantization-checkpoint-issues"></span><h2>INT4 / Compressed-Tensors Quantization Checkpoint Issues<a class="headerlink" href="#int4-compressed-tensors-quantization-checkpoint-issues" title="Link to this heading">#</a></h2>
+<p>When using INT4-quantized models (e.g., <code class="docutils literal notranslate"><span class="pre">compressed-tensors</span></code> with <code class="docutils literal notranslate"><span class="pre">W4A16</span></code>), the checkpoint’s <code class="docutils literal notranslate"><span class="pre">config.json</span></code> contains a <code class="docutils literal notranslate"><span class="pre">quantization_config.ignore</span></code> list that specifies which parameters should <strong>not</strong> be quantized. During online weight updates (Megatron → vLLM), vime also reads this ignore list to decide which parameters to INT4-quantize. An incorrect ignore list can cause silent errors:</p>
+<ol class="arabic">
+<li><p><strong>MoE router weights (<code class="docutils literal notranslate"><span class="pre">mlp.gate.weight</span></code>) become all zeros</strong></p>
+<p>The MoE router weight (<code class="docutils literal notranslate"><span class="pre">mlp.gate.weight</span></code>, shape <code class="docutils literal notranslate"><span class="pre">[num_experts,</span> <span class="pre">hidden_size]</span></code>) is a plain 2D weight tensor, but it is <strong>not</strong> a Linear layer weight. If it is not in the ignore list, the online quantizer will INT4-quantize it into <code class="docutils literal notranslate"><span class="pre">weight_packed</span></code>, <code class="docutils literal notranslate"><span class="pre">weight_scale</span></code>, <code class="docutils literal notranslate"><span class="pre">weight_zero_point</span></code>, etc. However, vLLM does not expect quantized names for the router, so these parameters are silently skipped during <code class="docutils literal notranslate"><span class="pre">load_weights</span></code>, resulting in all-zero gate weights.</p>
+<p><strong>Fix</strong>: Ensure <code class="docutils literal notranslate"><span class="pre">config.json</span></code> contains <code class="docutils literal notranslate"><span class="pre">&quot;re:.*mlp\\.gate\\..*&quot;</span></code> in the ignore list.</p>
+</li>
+<li><p><strong>Other non-Linear 2D weights</strong></p>
+<p>Similar issues can occur with any 2D <code class="docutils literal notranslate"><span class="pre">.weight</span></code> tensor that is not a true Linear layer, such as <code class="docutils literal notranslate"><span class="pre">model.embed_tokens.weight</span></code>. Always verify the ignore list covers all non-Linear weights.</p>
+<p><strong>Recommended ignore patterns</strong> (for GLM-style MoE models):</p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="nt">"ignore"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="s2">"lm_head"</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"model.embed_tokens.weight"</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"re:.*self_attn.*"</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"re:.*mlp\\.shared_experts.*"</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"re:.*mlp\\.gate_up_proj.*"</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"re:.*mlp\\.gate_proj.*"</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"re:.*mlp\\.up_proj.*"</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"re:.*mlp\\.down_proj.*"</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"re:.*eh_proj.*"</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"re:.*mlp\\.gate\\..*"</span>
+<span class="p">]</span>
+</pre></div>
+</div>
+</li>
+<li><p><strong>Missing safetensors shards</strong></p>
+<p>Conversion tools may occasionally produce an incomplete checkpoint (e.g., a missing <code class="docutils literal notranslate"><span class="pre">model-00010-of-00093.safetensors</span></code>). After conversion, always verify:</p>
+<ul class="simple">
+<li><p>The number of <code class="docutils literal notranslate"><span class="pre">.safetensors</span></code> files matches the expected count.</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">model.safetensors.index.json</span></code> contains entries for every layer.</p></li>
+<li><p>Spot-check that critical layers (e.g., the first MoE layer) have the expected number of keys.</p></li>
+</ul>
+</li>
+<li><p><strong>How to diagnose</strong></p>
+<ul class="simple">
+<li><p>Use <code class="docutils literal notranslate"><span class="pre">--check-weight-update-equal</span></code> to verify that weights after a Megatron → vLLM sync match the expected values. The checker deliberately zeroes parameters before the first full sync. If a parameter that was nonzero in the baseline is still zero after the sync, use the reported endpoint, rank and parameter name to check the weight mapping, checkpoint shards and quantization layout.</p></li>
+<li><p>Use <code class="docutils literal notranslate"><span class="pre">--debug-rollout-only</span></code> with a small number of GPUs to quickly test whether vLLM can generate coherent text from the quantized checkpoint alone.</p></li>
+</ul>
+</li>
+</ol>
+</section>
+<section id="check-the-initial-weight-update">
+<h2>Check the initial weight update<a class="headerlink" href="#check-the-initial-weight-update" title="Link to this heading">#</a></h2>
+<p>Add <code class="docutils literal notranslate"><span class="pre">--check-weight-update-equal</span></code> to the training launch to check the first weight sync into newly created serving engines. Initialize training and inference from the same logical checkpoint. Each updatable engine is paused, its target-model parameter SHA-256 digests are saved, and its parameters are zeroed through vLLM’s <code class="docutils literal notranslate"><span class="pre">/weight_checker</span></code>. After the first complete weight update, every engine is compared against its own baseline before rollout resumes.</p>
+<p>The serving worker hashes the parameter bytes using vLLM’s checksum utility. VIME validates rank coverage and saves each engine’s baseline. After the update, VIME sends that baseline to the same engine for comparison through vLLM’s <code class="docutils literal notranslate"><span class="pre">/weight_checker</span></code> endpoint. Errors include the engine endpoint and keys of the form <code class="docutils literal notranslate"><span class="pre">dp0:pp0:pcp0:tp0:&lt;tensor_name&gt;</span></code>. The checker covers the first model selected for weight updates. Frozen reference and reward models retain their weights. A parameter that is already all zero in the baseline can still match if the update omits it, because reset leaves its bytes unchanged.</p>
+<p>Use the CUDA environment from <code class="docutils literal notranslate"><span class="pre">docker/Dockerfile</span></code> or follow the <a class="reference internal" href="../platform_support/npu_tutorial.html"><span class="std std-doc">Ascend NPU setup guide</span></a>. Use a serving backend that supports the native <code class="docutils literal notranslate"><span class="pre">/weight_checker</span></code> <code class="docutils literal notranslate"><span class="pre">checksum</span></code>, <code class="docutils literal notranslate"><span class="pre">reset</span></code>, and <code class="docutils literal notranslate"><span class="pre">compare</span></code> actions. For external engines, set <code class="docutils literal notranslate"><span class="pre">VLLM_SERVER_DEV_MODE=1</span></code> and pass <code class="docutils literal notranslate"><span class="pre">--enable-scale-out</span></code>. Keep the same workers running throughout the check. Reloading the initial checkpoint after reset can mask an incomplete update.</p>
+<p>Run <code class="docutils literal notranslate"><span class="pre">VIME_ACCELERATOR=cuda</span> <span class="pre">python</span> <span class="pre">tests/test_qwen3_moe_weight_checker.py</span></code> on three CUDA GPUs, or set <code class="docutils literal notranslate"><span class="pre">VIME_ACCELERATOR=npu</span></code> for Ascend. The shared test runs the worker protocol check and uses two Megatron EP ranks and one rollout device. It covers the first weight update and one training step with the checker enabled and with default startup. It also changes one serving checkpoint weight to verify that a mismatch is reported before generation or training starts.</p>
+<p>For the full 48-layer Qwen3-30B-A3B test, set <code class="docutils literal notranslate"><span class="pre">VIME_TEST_WEIGHT_CHECKER_MODEL</span></code> to a local unquantized checkpoint directory and run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pytest</span> <span class="pre">-s</span> <span class="pre">tests/test_qwen3_moe_weight_checker.py::test_full_layer_first_weight_update</span></code> with the same accelerator setting. This test uses eight devices, four for Megatron training and four for a single vLLM rollout engine. It checks rank coverage, successful weight verification, and the first training step.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">--weight-checker-timeout</span> <span class="pre">1800</span></code> for a longer per-phase and HTTP timeout on large models. The default is 300 seconds. The phase wait includes Ray scheduling and result delivery, so a request using the full HTTP budget may exceed the phase deadline. A comparison mismatch, invalid response, missing rank, changed engine, or timeout fails startup and keeps rollout admission paused. A timed-out remote operation can still be running, so recovery must establish a stable serving state and install complete weights before generation resumes.</p>
+<p>Retained serving attachments and debug-only modes log a skipped check. To repeat a failed check, recreate serving from the intended checkpoint and start a fresh training attachment to run the initial sync again. A retained engine may contain weights from a different training boundary than the restored trainer. A fresh startup that loads different training and inference checkpoints reports their parameter differences.</p>
+<p>On the first weight update with rollout offload enabled, Vime waits for the KV cache to be restored before explicitly resuming generation and restoring the rollout producer’s previous admission state. When the checker runs, each endpoint must pass comparison before KV restoration. When the check is disabled or skipped, KV restoration follows the weight update directly. This startup order also applies to release-train with a full checkpoint published on disk. If weights-only wake-up unexpectedly resumes generation, the checker pauses the engine again and reports the scheduling change. Backend sleep/wake behavior therefore needs coverage in the deployment’s integration tests.</p>
+<p>The checked tensors and supported quantization/offload layouts follow the paired vLLM version. The target-model parameter scope and upstream limitations are described in the <a class="reference external" href="https://github.com/vllm-project/vllm/blob/544f182d9f0c9bfe8bd7645525951d5e3692a542/docs/training/weight_checker.md">vLLM Weight Checker documentation</a>.</p>
+</section>
+<section id="debug-vllm-illegal-memory-access-ima">
+<h2>Debug vllm illegal memory access (IMA)<a class="headerlink" href="#debug-vllm-illegal-memory-access-ima" title="Link to this heading">#</a></h2>
+<p>When running large scale RL, we will occationally meet the IMA in vLLM, there are some debug suggestions based on our experience:</p>
+<ol class="arabic">
+<li><p>Enable <code class="docutils literal notranslate"><span class="pre">CUDA_LAUNCH_BLOCKING=1</span></code></p></li>
+<li><p>Enable or disable speculative decoding and cuda graph to see if anything changed</p>
+<p>IMA always appears in the padding in cuda graph replay, or the difference between draft model and main model. We can minimize the scope by tuning them.</p>
+</li>
+<li><p>Turn off deepep</p>
+<p>If you are using deepep during training or inference, you can try turn it off.</p>
+</li>
+<li><p>Try CUDA Core Dump to find the error kernel</p>
+<p>We recommend reading the blog from the vLLM team: <a class="reference external" href="https://blog.vllm.ai/2025/08/11/cuda-debugging.html">CUDA Core Dump: An Effective Tool to Debug Memory Access Issues and Beyond</a></p>
+</li>
+</ol>
+</section>
+<section id="step-by-step-debugging-with-ray-distributed-debugger">
+<h2>Step-by-Step Debugging with Ray Distributed Debugger<a class="headerlink" href="#step-by-step-debugging-with-ray-distributed-debugger" title="Link to this heading">#</a></h2>
+<p>Ray provides a <a class="reference external" href="https://docs.ray.io/en/latest/ray-observability/ray-distributed-debugger.html">distributed debugger</a> based on debugpy that lets you set breakpoints in the driver process and step through code interactively.</p>
+<ol class="arabic">
+<li><p>Install debugpy:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span><span class="nv">debugpy</span><span class="o">==</span><span class="m">1</span>.8.0
+</pre></div>
+</div>
+</li>
+<li><p>Enable <code class="docutils literal notranslate"><span class="pre">RAY_DEBUG_POSTMORTEM</span></code> in your launch script:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nb">export</span><span class="w"> </span><span class="nv">RAY_DEBUG_POSTMORTEM</span><span class="o">=</span><span class="m">1</span>
+
+<span class="nv">RUNTIME_ENV_JSON</span><span class="o">=</span><span class="s2">"{</span>
+<span class="s2">  \"env_vars\": {</span>
+<span class="s2">    ...</span>
+<span class="s2">    \"RAY_DEBUG_POSTMORTEM\": \"</span><span class="si">${</span><span class="nv">RAY_DEBUG_POSTMORTEM</span><span class="k">:-</span><span class="nv">0</span><span class="si">}</span><span class="s2">\"</span>
+<span class="s2">  }</span>
+<span class="s2">}"</span>
+
+ray<span class="w"> </span>job<span class="w"> </span>submit<span class="w"> </span>--address<span class="o">=</span><span class="s2">"http://127.0.0.1:8265"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">   </span>--runtime-env-json<span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">RUNTIME_ENV_JSON</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">   </span>--<span class="w"> </span>python3<span class="w"> </span>train.py<span class="w"> </span><span class="o">[</span>args...<span class="o">]</span>
+</pre></div>
+</div>
+</li>
+<li><p>Add <code class="docutils literal notranslate"><span class="pre">ray.init()</span></code> before <code class="docutils literal notranslate"><span class="pre">breakpoint()</span></code> in <code class="docutils literal notranslate"><span class="pre">train.py</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="n">ray</span><span class="o">.</span><span class="n">init</span><span class="p">()</span>
+    <span class="nb">breakpoint</span><span class="p">()</span>
+    <span class="n">args</span> <span class="o">=</span> <span class="n">parse_args</span><span class="p">()</span>
+    <span class="n">train</span><span class="p">(</span><span class="n">args</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">ray.init()</span></code> is required because the distributed debugger depends on <code class="docutils literal notranslate"><span class="pre">core_worker</span></code>, which is only available after Ray initialization. Without it, <code class="docutils literal notranslate"><span class="pre">breakpoint()</span></code> raises <code class="docutils literal notranslate"><span class="pre">AttributeError:</span> <span class="pre">'Worker'</span> <span class="pre">object</span> <span class="pre">has</span> <span class="pre">no</span> <span class="pre">attribute</span> <span class="pre">'core_worker'</span></code>.</p>
+</li>
+<li><p>Connect via VS Code:</p>
+<p>Install the <a class="reference external" href="https://marketplace.visualstudio.com/items?itemName=ray-project.ray-distributed-debugger">Ray Distributed Debugger</a> extension in VS Code. Run your launch script to submit the job. Once the job hits <code class="docutils literal notranslate"><span class="pre">breakpoint()</span></code>, open the Ray Dashboard panel in VS Code and click the active breakpoint to attach the debugger. You can then step through code, inspect variables, and set additional breakpoints directly in the editor.</p>
+</li>
+</ol>
+<blockquote>
+<div><p><strong>Note</strong>: Remove <code class="docutils literal notranslate"><span class="pre">ray.init()</span></code> and <code class="docutils literal notranslate"><span class="pre">breakpoint()</span></code> after debugging. An explicit <code class="docutils literal notranslate"><span class="pre">ray.init()</span></code> without arguments may cause issues in multi-node training where Ray injects specific namespace and runtime environment configurations via <code class="docutils literal notranslate"><span class="pre">ray</span> <span class="pre">job</span> <span class="pre">submit</span></code>.</p>
+</div></blockquote>
+</section>
+</section>
+
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="../operations/index.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Debugging, profiling &amp; recovery</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="trace.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Trace Viewer</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#aligning-precision">Aligning Precision</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#separate-debugging-for-training-and-inference">Separate Debugging for Training and Inference</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#replay-a-fixed-decode-sequence">Replay a fixed decode sequence</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#stream-replay-output">Stream replay output</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#int4-compressed-tensors-quantization-checkpoint-issues">INT4 / Compressed-Tensors Quantization Checkpoint Issues</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#check-the-initial-weight-update">Check the initial weight update</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#debug-vllm-illegal-memory-access-ima">Debug vllm illegal memory access (IMA)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-by-step-debugging-with-ray-distributed-debugger">Step-by-Step Debugging with Ray Distributed Debugger</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By Vime Team
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2025-2026, Vime.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    <p class="last-updated">
+  Last updated on Dec 30, 2026.
+  <br/>
+</p>
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

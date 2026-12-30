@@ -1,0 +1,963 @@
+
+<!DOCTYPE html>
+
+
+<html lang="zh" data-content_root="../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Coding-agent RL with Qwen3.8-27B &#8212; Vime</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/sphinx-book-theme.css?v=4418a689" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom_log.css?v=5f5cb4b6" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+
+    <script src="../../_static/documentation_options.js?v=ceb54874"></script>
+    <script src="../../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=ccdb6887"></script>
+    <script src="../../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '_examples_synced/coding_agent_rl/README';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script data-layout="root" src="../../_static/js/lang-toggle.js?v=74561ca3"></script>
+    <link rel="icon" href="../../_static/logo.ico"/>
+    <link rel="index" title="索引" href="../../genindex.html" />
+    <link rel="search" title="搜索" href="../../search.html" />
+    <link rel="next" title="Tau bench" href="../tau-bench/README.html" />
+    <link rel="prev" title="Multi-Agent RL" href="../multi_agent/README.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="zh"/>
+  <meta name="docsearch:version" content="0.4.0" />
+    <meta name="docbuild:last-update" content="2026 年 12 月 30 日"/>
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">跳转至主要内容</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>回到顶部</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="版本警告"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="网页导航">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button class="btn search-button-field search-button__button pst-js-only" title="搜索" aria-label="搜索" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">搜索</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="搜索" aria-label="搜索" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">搜索</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="当前页面">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../_static/logo.jpg" class="logo__image only-light" alt="Vime - Home"/>
+    <img src="../../_static/logo.jpg" class="logo__image only-dark pst-js-only" alt="Vime - Home"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="搜索" aria-label="搜索" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">搜索</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        <ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="../../library.html">文档资料库</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../../get_started/index.html">从这里开始</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../training/index.html">训练与算法</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../rollout/index.html">Rollout 与调度</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../operations/index.html">调试、性能分析与恢复</a></li>
+<li class="toctree-l2 current active has-children"><a class="reference internal" href="../../examples/index.html">任务教程</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l3 current active has-children"><a class="reference internal" href="../../examples/agents/index.html">Agent 与环境</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l4"><a class="reference internal" href="../multi_agent/README.html">Multi-Agent RL</a></li>
+<li class="toctree-l4 current active"><a class="current reference internal" href="#">Coding-agent RL with Qwen3.8-27B</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tau-bench/README.html">Tau bench</a></li>
+</ul>
+</details></li>
+<li class="toctree-l3"><a class="reference internal" href="../../examples/multimodal/index.html">多模态任务</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../examples/workflows/index.html">训练与系统流程</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2"><a class="reference internal" href="../../developer_guide/index.html">开发与 CI</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../platform_support/index.html">硬件平台</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../blogs/index.html">设计文章与版本发布</a></li>
+</ul>
+</details></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-source-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Source repositories">
+    <i class="fab fa-github"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime" target="_blank"
+   class="btn btn-sm btn-source-repository-button dropdown-item"
+   title="源码库"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+<span class="btn__text-container">Repository</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime/blob/main/examples/coding_agent_rl/README.md?plain=1" target="_blank"
+   class="btn btn-sm btn-source-file-button dropdown-item"
+   title="Show source"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-code"></i>
+  </span>
+<span class="btn__text-container">Show source</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime/edit/main/examples/coding_agent_rl/README.md" target="_blank"
+   class="btn btn-sm btn-source-edit-button dropdown-item"
+   title="Suggest edit"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-pencil-alt"></i>
+  </span>
+<span class="btn__text-container">Suggest edit</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime/issues/new?title=Issue%20on%20page%20%2F_examples_synced/coding_agent_rl/README.html&body=Your%20issue%20content%20here." target="_blank"
+   class="btn btn-sm btn-source-issues-button dropdown-item"
+   title="创建议题"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-lightbulb"></i>
+  </span>
+<span class="btn__text-container">Open issue</span>
+</a>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="下载此页面">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../../_sources/_examples_synced/coding_agent_rl/README.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="下载源文件"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="列印成 PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="全屏模式"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="亮色"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="暗色"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>亮色</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>暗色</button></li>
+  </ul>
+</div>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="搜索" aria-label="搜索" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Coding-agent RL with Qwen3.8-27B</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> 目录 </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#environment">Environment</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#prepare-data-and-images">Prepare data and images</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#start-training">Start training</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#outputs-and-restart">Outputs and restart</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#how-trajectories-become-training-samples">How trajectories become training samples</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#vime-colocated-2-2-example">Vime colocated 2+2 example</a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="coding-agent-rl-with-qwen3-8-27b">
+<span id="coding-agent-rl-with-qwen38-27b"></span><h1>Coding-agent RL with Qwen3.8-27B<a class="headerlink" href="#coding-agent-rl-with-qwen3-8-27b" title="Link to this heading">#</a></h1>
+<p>This example trains Qwen3.8-27B on the full code split of
+<a class="reference external" href="https://huggingface.co/datasets/XiaomiMiMo/MiMo-V2.6-RL-oss">Xiaomi MiMo's RL dataset</a>.
+Codex and Claude Code use the served model to edit repositories in Sunabako
+sandboxes. A fresh sandbox applies each resulting patch and runs the official
+MiMo tests to obtain its reward.</p>
+<p><a class="reference download internal" download="" href="../../_downloads/cf34a302a7911782882cfa0dfe0022a8/run_qwen38_27b_fully_async.sh"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">run_qwen38_27b_fully_async.sh</span></code></span></a> is the training
+entry point. Its default allocation is three training nodes, three inference
+nodes and two sandbox nodes. Each GPU node has eight GPUs; the 128k configuration
+has been exercised upstream on H100 80GB GPUs. Training and rollout proceed asynchronously.
+The Vime six-node recipe has not yet been validated end to end.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Setting</p></th>
+<th class="head"><p>Default</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Training batch</p></td>
+<td><p>8 prompts × 8 trajectories = 64</p></td>
+</tr>
+<tr class="row-odd"><td><p>Optimizer updates</p></td>
+<td><p>200</p></td>
+</tr>
+<tr class="row-even"><td><p>Concurrent agent trajectories</p></td>
+<td><p>168</p></td>
+</tr>
+<tr class="row-odd"><td><p>Training parallelism</p></td>
+<td><p>TP=4, PP=3, CP=2; pipeline layers 22/22/20</p></td>
+</tr>
+<tr class="row-even"><td><p>Inference</p></td>
+<td><p>12 engines, TP=2</p></td>
+</tr>
+<tr class="row-odd"><td><p>Host cache budget</p></td>
+<td><p>Explicit <code class="docutils literal notranslate"><span class="pre">HICACHE_CPU_BYTES_TO_USE</span></code> when HiCache is enabled</p></td>
+</tr>
+<tr class="row-even"><td><p>Context / per-turn output</p></td>
+<td><p>262,144 / 131,072 tokens</p></td>
+</tr>
+<tr class="row-odd"><td><p>Compaction</p></td>
+<td><p>At 70% context, at most twice per trajectory for either CLI</p></td>
+</tr>
+<tr class="row-even"><td><p>Agent / grader / whole-rollout timeout</p></td>
+<td><p>3,600 / 600 / 7,200 seconds</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<section id="environment">
+<h2>Environment<a class="headerlink" href="#environment" title="Link to this heading">#</a></h2>
+<p>Use the same Vime, Megatron-LM and vLLM environment on all six GPU nodes.
+Megatron must provide native GDN with tensor/context parallelism. vLLM must
+support hybrid prefix caching, MTP speculative decoding and score-centering
+metadata for top-p sampling. Mount the checkout, model, data and run directories
+at the same absolute paths on these nodes.</p>
+<p>Install the example dependencies on every GPU node:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>examples/coding_agent_rl/requirements-sunabako.txt
+</pre></div>
+</div>
+<p>The example requires <code class="docutils literal notranslate"><span class="pre">sunabako&gt;=0.1.2</span></code>. Provision the two sandbox
+nodes using <a class="reference external" href="https://github.com/zhuzilin/sunabako">Sunabako's setup instructions</a>,
+including its patched PRoot binary, <code class="docutils literal notranslate"><span class="pre">skopeo</span></code> and <code class="docutils literal notranslate"><span class="pre">umoci</span></code>. These nodes do not join
+Ray. Configure SSH access from every GPU node and allow sandbox connections to
+the GPU nodes' adapter HTTP ports.</p>
+<p>Set a node memory admission cap below available RAM, <code class="docutils literal notranslate"><span class="pre">memory_overcommit=1</span></code>, and
+per-sandbox memory/PID limits. The launcher requests 8 GiB and 1,024 processes
+per sandbox; image-map entries can override these with <code class="docutils literal notranslate"><span class="pre">memory_mb</span></code> and
+<code class="docutils literal notranslate"><span class="pre">pids_max</span></code>. Use delegated cgroups for memory enforcement. The optional
+<code class="docutils literal notranslate"><span class="pre">SUNABAKO_ALLOW_TEST_MEMORY=1</span></code> RSS mode is for environments without writable
+cgroups and also requires Sunabako's explicit test setting.</p>
+<p>Create a cluster file with the allocated sandbox nodes:</p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+<span class="w">  </span><span class="nt">"nodes"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sandbox-0"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"host"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;sandbox-node-0&gt;"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"port"</span><span class="p">:</span><span class="w"> </span><span class="mi">22</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"state_dir"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/var/lib/sunabako"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"binary"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/usr/local/bin/sunabako"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sandbox-1"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"host"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;sandbox-node-1&gt;"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"port"</span><span class="p">:</span><span class="w"> </span><span class="mi">22</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"state_dir"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/var/lib/sunabako"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"binary"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/usr/local/bin/sunabako"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>Configure Sunabako's <code class="docutils literal notranslate"><span class="pre">image_cache_dir</span></code> and state directory on local storage with
+reflink support. Bound disk use with <code class="docutils literal notranslate"><span class="pre">image_cache_max_bytes</span></code> and
+<code class="docutils literal notranslate"><span class="pre">image_cache_min_free_bytes</span></code>; bound preparation work with
+<code class="docutils literal notranslate"><span class="pre">image_cache_import_concurrency</span></code> and <code class="docutils literal notranslate"><span class="pre">rootfs_clone_concurrency</span></code>. Compressed task
+images stay on shared storage, and Sunabako extracts and caches them locally.
+The image set needs substantially more space than the dataset files.</p>
+<p>Enable SSH connection reuse on the GPU nodes and size the sandbox SSH daemon's
+<code class="docutils literal notranslate"><span class="pre">MaxSessions</span></code> for concurrent RPCs. Use the actual host names from the cluster
+file in <code class="docutils literal notranslate"><span class="pre">~/.ssh/config</span></code>:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Host sandbox-node-0 sandbox-node-1
+    ControlMaster auto
+    ControlPersist 600
+    ControlPath ~/.ssh/control/%C
+</pre></div>
+</div>
+<p>Create <code class="docutils literal notranslate"><span class="pre">~/.ssh/control</span></code> with mode 700 before establishing the connections.</p>
+</section>
+<section id="prepare-data-and-images">
+<h2>Prepare data and images<a class="headerlink" href="#prepare-data-and-images" title="Link to this heading">#</a></h2>
+<p>Run these commands from the Vime checkout after installing the example
+dependencies. The download host needs <code class="docutils literal notranslate"><span class="pre">hf</span></code> and <code class="docutils literal notranslate"><span class="pre">skopeo</span></code>; <code class="docutils literal notranslate"><span class="pre">DATA_ROOT</span></code> must be
+mounted at the same absolute path on the GPU and sandbox nodes.</p>
+<p>First download the complete code split and its official image-name mapping.
+This pinned dataset revision contains 2,698 code tasks:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nb">export</span><span class="w"> </span><span class="nv">DATA_ROOT</span><span class="o">=</span>/shared/mimo
+<span class="nb">export</span><span class="w"> </span><span class="nv">MIMO_REVISION</span><span class="o">=</span>639865fd3374018d6cb29b9fb82dd531406fcf5f
+hf<span class="w"> </span>download<span class="w"> </span>XiaomiMiMo/MiMo-V2.6-RL-oss<span class="w"> </span>code.parquet<span class="w"> </span>image-mapping.jsonl<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--repo-type<span class="w"> </span>dataset<span class="w"> </span>--revision<span class="w"> </span><span class="s2">"</span><span class="nv">$MIMO_REVISION</span><span class="s2">"</span><span class="w"> </span>--local-dir<span class="w"> </span><span class="s2">"</span><span class="nv">$DATA_ROOT</span><span class="s2">/data"</span>
+</pre></div>
+</div>
+<p>Convert every task for both CLIs. Omitting <code class="docutils literal notranslate"><span class="pre">--ids</span></code> selects the full code split;
+the following command produces 5,396 rows in <code class="docutils literal notranslate"><span class="pre">train-mixed.jsonl</span></code>:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>examples/coding_agent_rl/prepare_mimo.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--data<span class="w"> </span><span class="s2">"</span><span class="nv">$DATA_ROOT</span><span class="s2">/data"</span><span class="w"> </span>--output<span class="w"> </span><span class="s2">"</span><span class="nv">$DATA_ROOT</span><span class="s2">/train-mixed.jsonl"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--agents<span class="w"> </span>codex<span class="w"> </span>claude_code
+</pre></div>
+</div>
+<p>Each task has one row per CLI, with <code class="docutils literal notranslate"><span class="pre">metadata.agent</span></code> selecting <code class="docutils literal notranslate"><span class="pre">codex</span></code> or
+<code class="docutils literal notranslate"><span class="pre">claude_code</span></code>. Every prompt group uses one CLI. Both receive equal input weights;
+filtering groups with uniform rewards can change the mixture in accepted
+batches. For a smaller subset, pass instance IDs through <code class="docutils literal notranslate"><span class="pre">--ids</span></code>.</p>
+<p>Download the task images as compressed OCI layouts. The helper uses
+<code class="docutils literal notranslate"><span class="pre">image-mapping.jsonl</span></code> through the converted rows to resolve the official Docker
+Hub tags, and downloads each unique image once even though it has two rows:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>examples/coding_agent_rl/prepare_sunabako_images.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--data<span class="w"> </span><span class="s2">"</span><span class="nv">$DATA_ROOT</span><span class="s2">/train-mixed.jsonl"</span><span class="w"> </span>--root<span class="w"> </span><span class="s2">"</span><span class="nv">$DATA_ROOT</span><span class="s2">/oci"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--output<span class="w"> </span><span class="s2">"</span><span class="nv">$DATA_ROOT</span><span class="s2">/images.json"</span><span class="w"> </span>--format<span class="w"> </span>oci<span class="w"> </span>--workers<span class="w"> </span><span class="m">8</span>
+</pre></div>
+</div>
+<p>Wait for this command to finish successfully before launching training. It
+writes <code class="docutils literal notranslate"><span class="pre">images.json</span></code> after every requested image is ready. Re-run the same
+command after an interrupted download: completed images and completed OCI blobs
+are reused. <code class="docutils literal notranslate"><span class="pre">--workers</span></code> controls download concurrency. OCI mode keeps compressed
+layers on shared storage; Sunabako extracts them into each node's bounded local
+cache when a sandbox first needs the image.</p>
+<p>The resulting layout is:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Path under <code class="docutils literal notranslate"><span class="pre">DATA_ROOT</span></code></p></th>
+<th class="head"><p>Contents</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">data/code.parquet</span></code>, <code class="docutils literal notranslate"><span class="pre">data/image-mapping.jsonl</span></code></p></td>
+<td><p>Original tasks and official image mapping</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">train-mixed.jsonl</span></code></p></td>
+<td><p>All tasks, with one row per CLI</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">oci/&lt;image-tag&gt;/</span></code></p></td>
+<td><p>Compressed OCI blobs, manifest and completion metadata</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">images.json</span></code></p></td>
+<td><p>Sunabako map from image names to those absolute bundle paths</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The launcher defaults to <code class="docutils literal notranslate"><span class="pre">$DATA_ROOT/train-mixed.jsonl</span></code> and
+<code class="docutils literal notranslate"><span class="pre">$DATA_ROOT/images.json</span></code>. <code class="docutils literal notranslate"><span class="pre">PROMPT_DATA</span></code> and <code class="docutils literal notranslate"><span class="pre">SUNABAKO_IMAGES</span></code> can override these
+paths.</p>
+<p>The agent receives the public problem statement and runs as <code class="docutils literal notranslate"><span class="pre">agent</span></code>. The official
+test patch and command are reserved for grading in a fresh sandbox, which runs
+as root to use the image-provided toolchains.</p>
+<p>Provide native CLI archives through <code class="docutils literal notranslate"><span class="pre">VIME_AGENT_CC_NATIVE_TARBALL</span></code> and
+<code class="docutils literal notranslate"><span class="pre">VIME_AGENT_CODEX_NATIVE_TARBALL</span></code>. The harness installs them offline inside each
+sandbox. The compaction hooks have been exercised upstream with Claude Code 2.1.295 and
+Codex 0.162.1. Codex's archive is the official <code class="docutils literal notranslate"><span class="pre">&#64;openai/codex&#64;0.162.1-linux-x64</span></code>
+platform package. Both CLIs call the local adapter and the served Qwen model;
+they do not require a paid model-provider API account.</p>
+</section>
+<section id="start-training">
+<h2>Start training<a class="headerlink" href="#start-training" title="Link to this heading">#</a></h2>
+<p>Start a dedicated Ray cluster on the six GPU nodes. Set <code class="docutils literal notranslate"><span class="pre">HEAD_IP</span></code>, <code class="docutils literal notranslate"><span class="pre">RAY_PORT</span></code>
+and <code class="docutils literal notranslate"><span class="pre">DASHBOARD_PORT</span></code> to the head's address and available ports. On the head:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>ray<span class="w"> </span>start<span class="w"> </span>--head<span class="w"> </span>--node-ip-address<span class="w"> </span><span class="s2">"</span><span class="nv">$HEAD_IP</span><span class="s2">"</span><span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$RAY_PORT</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--num-gpus<span class="w"> </span><span class="m">8</span><span class="w"> </span>--num-cpus<span class="w"> </span><span class="m">64</span><span class="w"> </span>--disable-usage-stats<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--dashboard-host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--dashboard-port<span class="w"> </span><span class="s2">"</span><span class="nv">$DASHBOARD_PORT</span><span class="s2">"</span>
+</pre></div>
+</div>
+<p>On each of the other five GPU nodes, set <code class="docutils literal notranslate"><span class="pre">NODE_IP</span></code> to that node's address:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>ray<span class="w"> </span>start<span class="w"> </span>--address<span class="w"> </span><span class="s2">"</span><span class="nv">$HEAD_IP</span><span class="s2">:</span><span class="nv">$RAY_PORT</span><span class="s2">"</span><span class="w"> </span>--node-ip-address<span class="w"> </span><span class="s2">"</span><span class="nv">$NODE_IP</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--num-gpus<span class="w"> </span><span class="m">8</span><span class="w"> </span>--num-cpus<span class="w"> </span><span class="m">64</span><span class="w"> </span>--disable-usage-stats
+</pre></div>
+</div>
+<p>Use your allocation's addresses and ports, and bypass HTTP proxies for inter-node
+traffic. Launch from a persistent shell on the head:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nb">export</span><span class="w"> </span><span class="nv">HF_CHECKPOINT</span><span class="o">=</span>/shared/models/Qwen3.8-27B
+<span class="nb">export</span><span class="w"> </span><span class="nv">MEGATRON_DIR</span><span class="o">=</span>/shared/Megatron-LM
+<span class="nb">export</span><span class="w"> </span><span class="nv">DATA_ROOT</span><span class="o">=</span>/shared/mimo
+<span class="nb">export</span><span class="w"> </span><span class="nv">PROMPT_DATA</span><span class="o">=</span><span class="s2">"</span><span class="nv">$DATA_ROOT</span><span class="s2">/train-mixed.jsonl"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">SUNABAKO_IMAGES</span><span class="o">=</span><span class="s2">"</span><span class="nv">$DATA_ROOT</span><span class="s2">/images.json"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">SUNABAKO_CLUSTER</span><span class="o">=</span>/shared/config/sandbox-cluster.json
+<span class="nb">export</span><span class="w"> </span><span class="nv">VIME_AGENT_CC_NATIVE_TARBALL</span><span class="o">=</span>/shared/toolchain/claude-code-linux-x64.tgz
+<span class="nb">export</span><span class="w"> </span><span class="nv">VIME_AGENT_CODEX_NATIVE_TARBALL</span><span class="o">=</span>/shared/toolchain/codex-linux-x64.tgz
+<span class="nb">export</span><span class="w"> </span><span class="nv">RAY_ADDRESS</span><span class="o">=</span><span class="s2">"</span><span class="nv">$HEAD_IP</span><span class="s2">:</span><span class="nv">$RAY_PORT</span><span class="s2">"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">RAY_DASHBOARD_ADDRESS</span><span class="o">=</span><span class="s2">"http://</span><span class="nv">$HEAD_IP</span><span class="s2">:</span><span class="nv">$DASHBOARD_PORT</span><span class="s2">"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">SOCKET_IFNAME</span><span class="o">=</span><span class="s2">"&lt;inter-node-interface&gt;"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">HICACHE_CPU_BYTES_TO_USE</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">HICACHE_CPU_BYTES_TO_USE</span><span class="p">:?Set a per-engine host-cache byte budget</span><span class="si">}</span><span class="s2">"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">RUN_ROOT</span><span class="o">=</span>/shared/runs/coding-agent-001
+<span class="nb">export</span><span class="w"> </span><span class="nv">LOG_ROOT</span><span class="o">=</span>/shared/logs/coding-agent-001
+<span class="nb">export</span><span class="w"> </span><span class="nv">WANDB_PROJECT</span><span class="o">=</span>my-agent-rl<span class="w"> </span><span class="nv">WANDB_NAME</span><span class="o">=</span>coding-agent-001
+bash<span class="w"> </span>examples/coding_agent_rl/run_qwen38_27b_fully_async.sh<span class="w"> </span>--start-rollout-id<span class="w"> </span><span class="m">0</span>
+</pre></div>
+</div>
+<p>Supply W&amp;B credentials through the environment; omit <code class="docutils literal notranslate"><span class="pre">WANDB_PROJECT</span></code> to disable
+tracking. Runtime environment files are private and removed when the submission
+client exits. Additional trainer arguments can be appended to the command.</p>
+<p>The launcher uses native GDN, activation recomputation, CPU optimizer offload
+and stateless Adam. Stateless Adam resets moment history on every step. Sampling
+uses temperature 1, <code class="docutils literal notranslate"><span class="pre">top_p=0.95</span></code> and medium reasoning effort; training enables
+score centering, exact top-p replay and token-wise importance sampling.
+MTP speculative decoding and HiCache are enabled. vLLM uses
+<code class="docutils literal notranslate"><span class="pre">SpeculativeConfig</span></code> with <code class="docutils literal notranslate"><span class="pre">method=&quot;mtp&quot;</span></code> and three speculative tokens. HiCache
+uses <code class="docutils literal notranslate"><span class="pre">SimpleCPUOffloadConnector</span></code> with the explicit <code class="docutils literal notranslate"><span class="pre">HICACHE_CPU_BYTES_TO_USE</span></code>
+budget; set <code class="docutils literal notranslate"><span class="pre">ENABLE_HICACHE=0</span></code> to disable it. A fixed byte budget is not equivalent
+to SGLang's dynamic host/device ratio, and vLLM has no equivalent independent
+Mamba / attention memory-pool ratio.</p>
+<p>The current Vime launcher defaults to a 262,144-token context and 131,072-token
+per-turn output limit. To select the source recipe's 128k/8k configuration,
+set <code class="docutils literal notranslate"><span class="pre">MAX_CONTEXT_LEN=131072</span> <span class="pre">MAX_RESPONSE_LEN=8192</span></code> when launching.</p>
+<p><code class="docutils literal notranslate"><span class="pre">SERVER_CONCURRENCY=14</span></code> across twelve engines provides 168 agent slots.
+These slots include agents doing sandbox work or waiting for model calls.
+<code class="docutils literal notranslate"><span class="pre">GROUP_PREFETCH_FACTOR=2</span></code> keeps up to 42 prompt groups available to fill slots
+as individual trajectories finish. A group enters
+training only when all eight trajectories finish and its rewards are nonuniform.</p>
+<p><code class="docutils literal notranslate"><span class="pre">FLUSH_CACHE_INTERVAL=3</span></code> publishes weights after every optimizer update while
+flushing caches every third update. Partial rollout preserves the live CLI,
+sandbox and sampled token prefix across interrupted model calls.</p>
+<p>Each CLI may compact twice, then continue; a third compaction attempt stops the
+agent and grades its existing patch. There is no turn-count cap. The agent budget
+includes inference waiting and tool execution. The grader timeout covers its
+command. The whole-rollout timeout includes sandbox preparation, agent execution,
+patch extraction, fresh-sandbox grading and trajectory export.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Environment variable</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Purpose</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">NUM_ROLLOUT</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">200</span></code></p></td>
+<td><p>Optimizer updates</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ROLLOUT_BATCH_SIZE</span></code> / <code class="docutils literal notranslate"><span class="pre">SAMPLES_PER_PROMPT</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">8</span></code> / <code class="docutils literal notranslate"><span class="pre">8</span></code></p></td>
+<td><p>Training groups and trajectories per group</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SERVER_CONCURRENCY</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">14</span></code></p></td>
+<td><p>Agent slots per inference engine</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GROUP_PREFETCH_FACTOR</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">2</span></code></p></td>
+<td><p>Prompt-group prefetch multiplier</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">MAX_CONTEXT_LEN</span></code> / <code class="docutils literal notranslate"><span class="pre">MAX_RESPONSE_LEN</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">262144</span></code> / <code class="docutils literal notranslate"><span class="pre">131072</span></code></p></td>
+<td><p>Context and per-turn output limits</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">VIME_AGENT_CC_MAX_COMPACTIONS</span></code> / <code class="docutils literal notranslate"><span class="pre">VIME_AGENT_CODEX_MAX_COMPACTIONS</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">2</span></code> / <code class="docutils literal notranslate"><span class="pre">2</span></code></p></td>
+<td><p>Per-trajectory compaction limits</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SWE_AGENT_TIME_BUDGET_SEC</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">3600</span></code></p></td>
+<td><p>Agent wall-clock budget</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SWE_EVAL_TIMEOUT_SEC</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">600</span></code></p></td>
+<td><p>Grader command timeout</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SWE_ROLLOUT_GUARD_SEC</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">7200</span></code></p></td>
+<td><p>Whole-rollout timeout</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SWE_BOOT_CONCURRENCY</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
+<td><p>Optional boot semaphore; zero disables it</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SUNABAKO_MEMORY_MB</span></code> / <code class="docutils literal notranslate"><span class="pre">SUNABAKO_PIDS_MAX</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">8192</span></code> / <code class="docutils literal notranslate"><span class="pre">1024</span></code></p></td>
+<td><p>Per-sandbox resource requests</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SUNABAKO_CREATE_TIMEOUT_SEC</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">600</span></code></p></td>
+<td><p>SDK creation deadline; increase for cold imports</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ADAPTER_PUBLIC_HOST</span></code> / <code class="docutils literal notranslate"><span class="pre">ADAPTER_PORT</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">auto</span></code> / <code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
+<td><p>Advertised node address and dynamically assigned port</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SAVE_INTERVAL</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
+<td><p>Checkpoint interval; zero disables saving</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="outputs-and-restart">
+<h2>Outputs and restart<a class="headerlink" href="#outputs-and-restart" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">$LOG_ROOT/run.log</span></code> contains trainer, rollout and inference logs. W&amp;B files,
+sandbox artifacts and timing traces also live under <code class="docutils literal notranslate"><span class="pre">LOG_ROOT</span></code>. The shared
+<code class="docutils literal notranslate"><span class="pre">$RUN_ROOT/rollout_data</span></code> holds Straw payloads, queue state and recovery metadata;
+Vime's <code class="docutils literal notranslate"><span class="pre">straw-queue</span></code> dependency is required on all GPU nodes. Checkpoints are
+written under <code class="docutils literal notranslate"><span class="pre">RUN_ROOT</span></code> only when <code class="docutils literal notranslate"><span class="pre">SAVE_INTERVAL</span></code> is positive.</p>
+<p>For a fresh experiment, stop the driver and dispose its retained rollout manager
+and serving cluster, including workers, engines and owned sandboxes. After all
+writers exit, delete that experiment's Straw directory if it is no longer needed.
+Use new <code class="docutils literal notranslate"><span class="pre">RUN_ROOT</span></code>, <code class="docutils literal notranslate"><span class="pre">LOG_ROOT</span></code> and <code class="docutils literal notranslate"><span class="pre">WANDB_NAME</span></code> values and load the original model.
+A new submission alone can reattach to retained serving state when its identity
+and storage paths are reused.</p>
+<p>To inspect a stopped run's timing traces:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>cat<span class="w"> </span><span class="s2">"</span><span class="nv">$LOG_ROOT</span><span class="s2">"</span>/traces/rollouts-*.jsonl<span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$LOG_ROOT</span><span class="s2">/coding-traces.jsonl"</span>
+python<span class="w"> </span>tools/trace_timeline_viewer.py<span class="w"> </span><span class="s2">"</span><span class="nv">$LOG_ROOT</span><span class="s2">/coding-traces.jsonl"</span><span class="w"> </span>--no-serve
+</pre></div>
+</div>
+<p>Traces cover preparation, model requests, agent execution and grading. Nested
+spans overlap; do not sum them as independent durations. <code class="docutils literal notranslate"><span class="pre">SWE_TRACE_DIR</span></code> selects
+the output directory, and an empty value disables trace files.</p>
+</section>
+<section id="how-trajectories-become-training-samples">
+<h2>How trajectories become training samples<a class="headerlink" href="#how-trajectories-become-training-samples" title="Link to this heading">#</a></h2>
+<p>The adapters retain the exact vLLM input/output token IDs and rollout
+log-probabilities. Model outputs receive <code class="docutils literal notranslate"><span class="pre">loss_mask=1</span></code>; tool observations and
+other context receive <code class="docutils literal notranslate"><span class="pre">loss_mask=0</span></code>. Training never reconstructs sampled tokens
+by re-tokenizing decoded text.</p>
+<p>A changed or compacted history can produce multiple <code class="docutils literal notranslate"><span class="pre">Sample</span></code> segments. They
+retain their prompt-group and trajectory identities and share one outcome
+reward. GRPO normalizes over distinct trajectories, then distributes advantages
+to their segments. Shared generated prefixes contribute loss only once, and all
+segments of a trajectory stay in the same optimizer step.</p>
+<p><code class="docutils literal notranslate"><span class="pre">generate.py</span></code> coordinates the harness, adapter and grading. <code class="docutils literal notranslate"><span class="pre">swe.py</span></code> prepares
+workspaces and evaluates patches. <code class="docutils literal notranslate"><span class="pre">sandbox.py</span></code> selects the provider, and
+<code class="docutils literal notranslate"><span class="pre">sunabako_sandbox.py</span></code> implements the shared sandbox interface. <code class="docutils literal notranslate"><span class="pre">check_rollout.py</span></code>
+can validate real trajectories against an already-running vLLM server without
+starting trainers; run it with <code class="docutils literal notranslate"><span class="pre">--help</span></code> for its inputs. The
+<a class="reference external" href="https://docs.vllm.ai/projects/vime/en/latest/developer_guide/ci.html#coding-agent-training">coding-agent CI test</a>
+covers real Codex and Claude Code training, token provenance and optimizer updates.</p>
+</section>
+<section id="vime-colocated-2-2-example">
+<span id="vime-colocated-22-example"></span><h2>Vime colocated 2+2 example<a class="headerlink" href="#vime-colocated-2-2-example" title="Link to this heading">#</a></h2>
+<p><a class="reference download internal" download="" href="../../_downloads/ea42dd992c0c22ad37309670190955f2/run_qwen38_27b_sunabako_2plus2.sh"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">run_qwen38_27b_sunabako_2plus2.sh</span></code></span></a>
+is a separate Vime example with two training nodes and two sandbox nodes, not
+the full-async recipe. It defaults to one GRPO update, two prompts with two
+samples each, and a 64k context / 8k per-turn output limit. Prepare a smaller
+JSONL with <code class="docutils literal notranslate"><span class="pre">prepare_mimo.py</span> <span class="pre">--ids</span></code> if needed, and set <code class="docutils literal notranslate"><span class="pre">DATA_ROOT</span></code>,
+<code class="docutils literal notranslate"><span class="pre">HF_CHECKPOINT</span></code>, <code class="docutils literal notranslate"><span class="pre">TRAIN_HEAD</span></code>, <code class="docutils literal notranslate"><span class="pre">TRAIN_WORKER</span></code>, <code class="docutils literal notranslate"><span class="pre">SUNABAKO_CLUSTER</span></code> and
+<code class="docutils literal notranslate"><span class="pre">SUNABAKO_IMAGES</span></code>. Set <code class="docutils literal notranslate"><span class="pre">SUNABAKO_ALLOW_TEST_MEMORY=0</span></code> for production cgroups
+and provide Node 22 and Claude Code npm archives through <code class="docutils literal notranslate"><span class="pre">VIME_AGENT_NODE_TARBALL</span></code>
+and <code class="docutils literal notranslate"><span class="pre">VIME_AGENT_CC_TARBALL</span></code>. Use a new
+<code class="docutils literal notranslate"><span class="pre">RUN_ROOT</span></code>, then run:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>bash<span class="w"> </span>examples/coding_agent_rl/run_qwen38_27b_sunabako_2plus2.sh
+</pre></div>
+</div>
+<p>The <a class="reference external" href="https://docs.vllm.ai/projects/vime/en/latest/developer_guide/ci.html#coding-agent-training">CI guide</a>
+describes the separate real Codex/Claude Code training smoke test; it is not
+evidence of a completed full-dataset or six-node run.</p>
+</section>
+</section>
+
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="../multi_agent/README.html"
+       title="上一页">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">上一页</p>
+        <p class="prev-next-title">Multi-Agent RL</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../tau-bench/README.html"
+       title="下一页">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">下一页</p>
+        <p class="prev-next-title">Tau bench</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> 目录
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#environment">Environment</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#prepare-data-and-images">Prepare data and images</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#start-training">Start training</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#outputs-and-restart">Outputs and restart</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#how-trajectories-become-training-samples">How trajectories become training samples</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#vime-colocated-2-2-example">Vime colocated 2+2 example</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+作者： Vime Team
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2025-2026, Vime.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    <p class="last-updated">
+  最后更新于 2026 年 12 月 30 日.
+  <br/>
+</p>
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

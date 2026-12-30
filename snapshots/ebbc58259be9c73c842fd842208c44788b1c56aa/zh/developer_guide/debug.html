@@ -1,0 +1,798 @@
+
+<!DOCTYPE html>
+
+
+<html lang="zh" data-content_root="../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Debug 指南 &#8212; Vime</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=4418a689" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom_log.css?v=5f5cb4b6" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+
+    <script src="../_static/documentation_options.js?v=ceb54874"></script>
+    <script src="../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=ccdb6887"></script>
+    <script src="../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'developer_guide/debug';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script data-layout="root" src="../_static/js/lang-toggle.js?v=74561ca3"></script>
+    <link rel="icon" href="../_static/logo.ico"/>
+    <link rel="index" title="索引" href="../genindex.html" />
+    <link rel="search" title="搜索" href="../search.html" />
+    <link rel="next" title="Trace 可视化" href="trace.html" />
+    <link rel="prev" title="调试、性能分析与恢复" href="../operations/index.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="zh"/>
+  <meta name="docsearch:version" content="0.4.0" />
+    <meta name="docbuild:last-update" content="2026 年 12 月 30 日"/>
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">跳转至主要内容</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>回到顶部</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="版本警告"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="网页导航">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button class="btn search-button-field search-button__button pst-js-only" title="搜索" aria-label="搜索" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">搜索</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="搜索" aria-label="搜索" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">搜索</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="当前页面">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../_static/logo.jpg" class="logo__image only-light" alt="Vime - Home"/>
+    <img src="../_static/logo.jpg" class="logo__image only-dark pst-js-only" alt="Vime - Home"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="搜索" aria-label="搜索" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">搜索</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        <ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="../library.html">文档资料库</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../get_started/index.html">从这里开始</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../training/index.html">训练与算法</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../rollout/index.html">Rollout 与调度</a></li>
+<li class="toctree-l2 current active has-children"><a class="reference internal" href="../operations/index.html">调试、性能分析与恢复</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l3 current active"><a class="current reference internal" href="#">Debug 指南</a></li>
+<li class="toctree-l3"><a class="reference internal" href="trace.html">Trace 可视化</a></li>
+<li class="toctree-l3"><a class="reference internal" href="profiling.html">性能分析（Profiling）</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../advanced/observability.html">观测</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../advanced/fault-tolerance.html">容灾</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2"><a class="reference internal" href="../examples/index.html">任务教程</a></li>
+<li class="toctree-l2"><a class="reference internal" href="index.html">开发与 CI</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../platform_support/index.html">硬件平台</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../blogs/index.html">设计文章与版本发布</a></li>
+</ul>
+</details></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-source-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Source repositories">
+    <i class="fab fa-github"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime" target="_blank"
+   class="btn btn-sm btn-source-repository-button dropdown-item"
+   title="源码库"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+<span class="btn__text-container">Repository</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime/blob/main/docs/zh/developer_guide/debug.md?plain=1" target="_blank"
+   class="btn btn-sm btn-source-file-button dropdown-item"
+   title="Show source"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-code"></i>
+  </span>
+<span class="btn__text-container">Show source</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime/edit/main/docs/zh/developer_guide/debug.md" target="_blank"
+   class="btn btn-sm btn-source-edit-button dropdown-item"
+   title="Suggest edit"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-pencil-alt"></i>
+  </span>
+<span class="btn__text-container">Suggest edit</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime/issues/new?title=Issue%20on%20page%20%2Fdeveloper_guide/debug.html&body=Your%20issue%20content%20here." target="_blank"
+   class="btn btn-sm btn-source-issues-button dropdown-item"
+   title="创建议题"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-lightbulb"></i>
+  </span>
+<span class="btn__text-container">Open issue</span>
+</a>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="下载此页面">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../_sources/developer_guide/debug.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="下载源文件"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="列印成 PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="全屏模式"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="亮色"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="暗色"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>亮色</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>暗色</button></li>
+  </ul>
+</div>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="搜索" aria-label="搜索" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Debug 指南</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> 目录 </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id1">对齐精度</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id2">训练推理单独 debug</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#decode">回放固定的 decode 序列</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id3">流式返回回放结果</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#int4-compressed-tensors-checkpoint">INT4 / Compressed-Tensors 量化 Checkpoint 问题</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id4">检查首次权重同步</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#debug-vllm-illegal-memory-access-ima">Debug vllm illegal memory access (IMA)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#ray-distributed-debugger">使用 Ray Distributed Debugger 单步调试</a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="debug">
+<span id="debug-指南"></span><h1>Debug 指南<a class="headerlink" href="#debug" title="Link to this heading">#</a></h1>
+<section id="id1">
+<span id="对齐精度"></span><h2>对齐精度<a class="headerlink" href="#id1" title="Link to this heading">#</a></h2>
+<p>在开发 vime 的过程中，经常会需要检查模型的精度是否正确，可以通过以下方式检查：</p>
+<ol class="arabic simple">
+<li><p>训练第一步</p>
+<ol class="arabic simple">
+<li><p>rollout 的生成是否是人话，如果不是，有以下 2 种可能：</p>
+<ul class="simple">
+<li><p>参数没有正常加载。需要查看是否有 megatron 成功加载 ckpt 的日志；</p></li>
+<li><p>更新参数有误。可以查看是不是所有的参数都做了转换和参数对应，或者参数名是不是根据并行做了转换（例如 pp_size &gt; 1 时，第二个 stage 提供的参数的 layer id 是不是正确的）。一个比较彻底的方法是在对应模型的 vllm 实现的 <code class="docutils literal notranslate"><span class="pre">load_weights</span></code> 中保存所有的参数，查看和加载的 ckpt 中是否一致；</p></li>
+<li><p>如果所有参数更新都正确，还出现问题，有可能是 vllm 里有一些特殊的 buffer 在 release 的时候被释放了；</p></li>
+<li><p>如果是用 pretrain 模型进行的测试，可以换成同结构模型的 instruct 版本，查看这种乱码是不是 pretrain 模型特有的。</p></li>
+</ul>
+</li>
+<li><p>查看打印的 rollout stats 的 <code class="docutils literal notranslate"><span class="pre">log_probs</span></code> 和 <code class="docutils literal notranslate"><span class="pre">ref_log_probs</span></code> 是否完全相等（即第一步 kl=0），且值较小</p>
+<ul class="simple">
+<li><p>如果不是完全相等的，一般是 transformer engine 中的某些 non-deterministic kernel 导致的，例如：</p>
+<ul>
+<li><p>在某些版本的 te 里，megatron 需要 <code class="docutils literal notranslate"><span class="pre">--attention-backend</span> <span class="pre">flash</span></code>，来强制使用 flash attention，从而避免 CP 下 fused attention 的数值不稳定；</p></li>
+</ul>
+</li>
+<li><p>如果数值较大（例如 &gt;1），一般有 2 种可能：</p>
+<ul>
+<li><p>如果值非常大，应该是训练配置有问题；</p></li>
+<li><p>如果值只是比 sft loss 的状态略大，例如 instruct 模型的 logprob 到了 0.8，有可能是数据不符合训练的 chat template，或者不符合冷启动的分布。</p></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><p>查看在推一训一（<code class="docutils literal notranslate"><span class="pre">num_steps_per_rollout</span> <span class="pre">==</span> <span class="pre">1</span></code>），kl 是否为 0，grad_norm 是否较小</p>
+<ul class="simple">
+<li><p>基本上就是一些 megatron / te 相关的 bug，例如：</p>
+<ul>
+<li><p>moe 需要开启 <code class="docutils literal notranslate"><span class="pre">--moe-permute-fusion</span></code>。</p></li>
+</ul>
+</li>
+</ul>
+</li>
+</ol>
+</li>
+<li><p>训练第二步</p>
+<ol class="arabic simple">
+<li><p>对于训推一体，查看是否能正确加载第二步，是否会 OOM；</p></li>
+</ol>
+</li>
+</ol>
+</section>
+<section id="id2">
+<span id="训练推理单独-debug"></span><h2>训练推理单独 debug<a class="headerlink" href="#id2" title="Link to this heading">#</a></h2>
+<p>vime 支持将训练部分和推理部分分开进行调试，从而实现：</p>
+<ul class="simple">
+<li><p>在调优/debug 推理部分时，只用少量卡就可以启动任务；</p></li>
+<li><p>在调优/debug 训练部分时，可以保证模型输入固定，去除 rollout 的随机性。</p></li>
+</ul>
+<p>具体来说，目前 vime 提供了如下的参数来进行分离调试：</p>
+<ol class="arabic">
+<li><p><code class="docutils literal notranslate"><span class="pre">--debug-rollout-only</span></code></p>
+<p>开启后，vime 将不会加载 megatron，只初始化 vllm ，可以用这个方法来进行推理部分的调试。</p>
+</li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--debug-train-only</span></code></p>
+<p>开启后，vime 将不会加载 vllm，只初始化 megatron ，可以用这个方法来进行训练部分的调试。</p>
+</li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--save-debug-rollout-data</span> <span class="pre">/your/saved/debug/data_{rollout_id}.pt</span></code></p>
+<p>开启后，会保存每次 rollout 的结果，可以和 <code class="docutils literal notranslate"><span class="pre">--debug-rollout-only</span></code> 配合使用。注意保存的方式为 <code class="docutils literal notranslate"><span class="pre">args.save_debug_rollout_data.format(rollout_id=rollout_id)</span></code>。</p>
+</li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--load-debug-rollout-data</span> <span class="pre">/your/saved/debug/data_{rollout_id}.pt</span></code></p>
+<p>开启后，会从 <code class="docutils literal notranslate"><span class="pre">args.load_debug_rollout_data.format(rollout_id=rollout_id)</span></code> 来加载数据，并且不会初始化 vllm（自动设置 <code class="docutils literal notranslate"><span class="pre">debug_train_only=True</span></code>）。可以以这种方式来固定训练部分的输入，对训练部分进行调优，例如切换各种并行。</p>
+</li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--save-debug-train-data</span> <span class="pre">/your/saved/debug/train_{rollout_id}.pt</span></code></p>
+<p>每个 rollout 只保存一个训练侧文件。只有 Pipeline Parallel 最后一级和 Tensor Parallel rank 0 参与：跨 Context Parallel rank 逐个还原 <code class="docutils literal notranslate"><span class="pre">log_probs</span></code>、<code class="docutils literal notranslate"><span class="pre">ref_log_probs</span></code>、<code class="docutils literal notranslate"><span class="pre">values</span></code>、<code class="docutils literal notranslate"><span class="pre">advantages</span></code>、<code class="docutils literal notranslate"><span class="pre">returns</span></code>、<code class="docutils literal notranslate"><span class="pre">kl</span></code>、<code class="docutils literal notranslate"><span class="pre">entropy</span></code> 等 response-token tensor；Context Parallel rank 0 会将每个完整 tensor 立即搬到 CPU，避免它们在显存中累计，最后再把不同的 Data Parallel shard 汇总给一个 writer。</p>
+<p>version 2 payload 对标 rollout debug dump：顶层 <code class="docutils literal notranslate"><span class="pre">samples</span></code> 列表每项是一个训练样本的 dict（含 <code class="docutils literal notranslate"><span class="pre">sample_index</span></code>、<code class="docutils literal notranslate"><span class="pre">data_parallel_rank</span></code> 以及 <code class="docutils literal notranslate"><span class="pre">tokens</span></code>、<code class="docutils literal notranslate"><span class="pre">log_probs</span></code>、<code class="docutils literal notranslate"><span class="pre">advantages</span></code> 等 per-sample 字段），并按 <code class="docutils literal notranslate"><span class="pre">sample_index</span></code> 排序，从而和 rollout dump 的 <code class="docutils literal notranslate"><span class="pre">samples</span></code> 一一对齐（用 <code class="docutils literal notranslate"><span class="pre">sample_index</span></code> ↔ rollout 侧的 <code class="docutils literal notranslate"><span class="pre">index</span></code> 来 join）。并列的 <code class="docutils literal notranslate"><span class="pre">dp_shards</span></code> key 保留 DP/micro-batch 排布——每项记录 <code class="docutils literal notranslate"><span class="pre">rank</span></code>、<code class="docutils literal notranslate"><span class="pre">data_parallel_rank</span></code>、该分片的 <code class="docutils literal notranslate"><span class="pre">sample_indices</span></code>，以及 DP-local 调度（<code class="docutils literal notranslate"><span class="pre">micro_batch_indices</span></code>、<code class="docutils literal notranslate"><span class="pre">num_microbatches</span></code>、<code class="docutils literal notranslate"><span class="pre">global_batch_sizes</span></code>）——且不重复存储任何 per-sample tensor。<code class="docutils literal notranslate"><span class="pre">raw_reward</span></code> 等整批字段在顶层只存一份。若某些样本没有 <code class="docutils literal notranslate"><span class="pre">sample_index</span></code>（自定义 rollout 新建 <code class="docutils literal notranslate"><span class="pre">Sample</span></code> 时会是 <code class="docutils literal notranslate"><span class="pre">None</span></code>），则 samples 保持 DP-gather 顺序并打印一条 warning。开启或关闭 CP 时，response-token 字段都是相同的完整 response 格式。在跳过 actor log-prob 单独重算的配置下（<code class="docutils literal notranslate"><span class="pre">can_reuse_log_probs_in_loss</span></code> 或 <code class="docutils literal notranslate"><span class="pre">--use-rollout-logprobs</span></code>），actor 的 <code class="docutils literal notranslate"><span class="pre">log_probs</span></code> 会直接从训练前向里快照下来（按 rollout position 归位，无额外前向），所以 dump 里依然会带上它。</p>
+</li>
+</ol>
+</section>
+<section id="decode">
+<span id="回放固定的-decode-序列"></span><h2>回放固定的 decode 序列<a class="headerlink" href="#decode" title="Link to this heading">#</a></h2>
+<p>在 rollout JSONL 的文本样本中加入 <code class="docutils literal notranslate"><span class="pre">metadata.trace_replay</span></code>。保留原始模型和 tokenizer 实际使用的输入、输出 token IDs。默认 rollout 会把记录的输入 IDs 直接发给 vLLM。</p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span><span class="nt">"prompt"</span><span class="p">:</span><span class="s2">"原始提示词"</span><span class="p">,</span><span class="nt">"metadata"</span><span class="p">:{</span><span class="nt">"trace_replay"</span><span class="p">:{</span><span class="nt">"prompt_token_ids"</span><span class="p">:[</span><span class="mi">151644</span><span class="p">,</span><span class="mi">8948</span><span class="p">,</span><span class="mi">198</span><span class="p">],</span><span class="nt">"decode_token_ids"</span><span class="p">:[</span><span class="mi">444</span><span class="p">,</span><span class="mi">2210</span><span class="p">,</span><span class="mi">13</span><span class="p">]}}}</span>
+</pre></div>
+</div>
+<p>启动 Vime 时设置 <code class="docutils literal notranslate"><span class="pre">--vllm-enable-trace-replay</span></code>、<code class="docutils literal notranslate"><span class="pre">--prompt-data</span> <span class="pre">/path/to/replay.jsonl</span></code> 和 <code class="docutils literal notranslate"><span class="pre">--input-key</span> <span class="pre">prompt</span></code>。元数据的默认字段名是 <code class="docutils literal notranslate"><span class="pre">metadata</span></code>。rollout 的输出预算需要容纳完整的目标序列，引擎的上下文需要容纳输入和输出之和。Vime 自管引擎也可在 <code class="docutils literal notranslate"><span class="pre">--vllm-config</span></code> 对应组的 <code class="docutils literal notranslate"><span class="pre">overrides</span></code> 中设置 <code class="docutils literal notranslate"><span class="pre">enable_trace_replay:</span> <span class="pre">true</span></code>。使用外部引擎时，启动 vLLM 时启用 Model Runner V2、<code class="docutils literal notranslate"><span class="pre">--enable-trace-replay</span></code> 和 <code class="docutils literal notranslate"><span class="pre">/inference/v1/generate</span></code> 接口。</p>
+<p>默认非流式 rollout 会校验引擎返回的 token IDs 和逐 token logprobs，再写回样本。完整回放可能以 <code class="docutils literal notranslate"><span class="pre">finish_reason=&quot;length&quot;</span></code> 结束，Vime 会将其记为 <code class="docutils literal notranslate"><span class="pre">TRUNCATED</span></code>。因此，即使所有目标 token 都已返回，该样本也可能计入截断比例。回放样本按记录的 prompt token IDs 做输入长度过滤。没有回放元数据的样本继续使用普通生成。</p>
+<p>回放使用完整的文本请求，并关闭 partial rollout、score centering 和 speculative decoding。比较模型原始概率时，在 <a class="reference internal" href="../advanced/vllm-config.html"><span class="std std-doc">vLLM Config</span></a> 的对应引擎组 <code class="docutils literal notranslate"><span class="pre">overrides</span></code> 中设置 <code class="docutils literal notranslate"><span class="pre">logprobs_mode:</span> <span class="pre">raw_logprobs</span></code>。仅调试推理时，可用 <code class="docutils literal notranslate"><span class="pre">--debug-rollout-only</span></code> 和 <code class="docutils literal notranslate"><span class="pre">--save-debug-rollout-data</span></code> 保存输出 token 和分数。</p>
+<section id="id3">
+<span id="流式返回回放结果"></span><h3>流式返回回放结果<a class="headerlink" href="#id3" title="Link to this heading">#</a></h3>
+<p>添加 <code class="docutils literal notranslate"><span class="pre">--custom-generate-function-path</span> <span class="pre">vime.rollout.vllm_streaming_rollout.generate_streaming</span></code> 可通过 SSE 接收回放结果。请求仍一次提交完整的 <code class="docutils literal notranslate"><span class="pre">prompt_token_ids</span></code> 和 <code class="docutils literal notranslate"><span class="pre">decode_token_ids</span></code>。Vime 逐段校验返回的 token 和 logprob，完整回放后才把结果写入样本。</p>
+<p>流式回放遇到 HTTP 错误或连接中断时会直接失败。需要在临时故障后自动重试时，请使用默认非流式 rollout。</p>
+</section>
+</section>
+<section id="int4-compressed-tensors-checkpoint">
+<span id="int4--compressed-tensors-量化-checkpoint-问题"></span><h2>INT4 / Compressed-Tensors 量化 Checkpoint 问题<a class="headerlink" href="#int4-compressed-tensors-checkpoint" title="Link to this heading">#</a></h2>
+<p>使用 INT4 量化模型（如 <code class="docutils literal notranslate"><span class="pre">compressed-tensors</span></code> 的 <code class="docutils literal notranslate"><span class="pre">W4A16</span></code>）时，checkpoint 的 <code class="docutils literal notranslate"><span class="pre">config.json</span></code> 中有一个 <code class="docutils literal notranslate"><span class="pre">quantization_config.ignore</span></code> 列表，指定哪些参数<strong>不</strong>做量化。在线权重更新（Megatron → vLLM）时，vime 也会读取这个 ignore list 来决定哪些参数需要 INT4 量化。ignore list 不正确会导致静默错误：</p>
+<ol class="arabic">
+<li><p><strong>MoE 路由权重（<code class="docutils literal notranslate"><span class="pre">mlp.gate.weight</span></code>）变成全零</strong></p>
+<p>MoE 的路由权重（<code class="docutils literal notranslate"><span class="pre">mlp.gate.weight</span></code>，shape <code class="docutils literal notranslate"><span class="pre">[num_experts,</span> <span class="pre">hidden_size]</span></code>）是一个普通的 2D weight tensor，但它<strong>不是</strong> Linear 层的权重。如果它不在 ignore list 中，在线量化器会把它 INT4 量化为 <code class="docutils literal notranslate"><span class="pre">weight_packed</span></code>、<code class="docutils literal notranslate"><span class="pre">weight_scale</span></code>、<code class="docutils literal notranslate"><span class="pre">weight_zero_point</span></code> 等。然而 vLLM 不会以量化名称来加载路由权重，因此这些参数在 <code class="docutils literal notranslate"><span class="pre">load_weights</span></code> 时被静默跳过，导致 gate 权重全零。</p>
+<p><strong>修复方法</strong>：确保 <code class="docutils literal notranslate"><span class="pre">config.json</span></code> 的 ignore list 中包含 <code class="docutils literal notranslate"><span class="pre">&quot;re:.*mlp\\.gate\\..*&quot;</span></code>。</p>
+</li>
+<li><p><strong>其他非 Linear 的 2D 权重</strong></p>
+<p>类似问题可能出现在任何不是真正 Linear 层的 2D <code class="docutils literal notranslate"><span class="pre">.weight</span></code> tensor 上，例如 <code class="docutils literal notranslate"><span class="pre">model.embed_tokens.weight</span></code>。务必检查 ignore list 覆盖了所有非 Linear 权重。</p>
+<p><strong>推荐的 ignore 配置</strong>（以 GLM 系 MoE 模型为例）：</p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="nt">"ignore"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="s2">"lm_head"</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"model.embed_tokens.weight"</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"re:.*self_attn.*"</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"re:.*mlp\\.shared_experts.*"</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"re:.*mlp\\.gate_up_proj.*"</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"re:.*mlp\\.gate_proj.*"</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"re:.*mlp\\.up_proj.*"</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"re:.*mlp\\.down_proj.*"</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"re:.*eh_proj.*"</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"re:.*mlp\\.gate\\..*"</span>
+<span class="p">]</span>
+</pre></div>
+</div>
+</li>
+<li><p><strong>safetensors 分片缺失</strong></p>
+<p>转换工具偶尔可能产出不完整的 checkpoint（例如缺少 <code class="docutils literal notranslate"><span class="pre">model-00010-of-00093.safetensors</span></code>）。转换完成后，务必检查：</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">.safetensors</span></code> 文件数量是否与预期一致。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">model.safetensors.index.json</span></code> 中是否包含所有 layer 的条目。</p></li>
+<li><p>抽查关键 layer（如第一个 MoE layer）的 key 数量是否正确。</p></li>
+</ul>
+</li>
+<li><p><strong>如何排查</strong></p>
+<ul class="simple">
+<li><p>使用 <code class="docutils literal notranslate"><span class="pre">--check-weight-update-equal</span></code> 验证 Megatron → vLLM 权重同步后的值是否正确。校验会在首次完整同步前主动清零参数。如果基线中非零的参数在同步完成后仍为零，可根据报错中的端点、rank 和参数名排查权重映射、checkpoint 分片和量化布局。</p></li>
+<li><p>使用 <code class="docutils literal notranslate"><span class="pre">--debug-rollout-only</span></code> 配合少量 GPU，快速测试 vLLM 能否从量化 checkpoint 正常生成文本。</p></li>
+</ul>
+</li>
+</ol>
+</section>
+<section id="id4">
+<span id="检查首次权重同步"></span><h2>检查首次权重同步<a class="headerlink" href="#id4" title="Link to this heading">#</a></h2>
+<p>在训练启动参数中加入 <code class="docutils literal notranslate"><span class="pre">--check-weight-update-equal</span></code>，检查新建 serving 引擎的首次权重同步。训练与推理初始化应对应同一份逻辑 checkpoint。检查会暂停接收更新的引擎，保存 target model 参数的 SHA-256 摘要，并通过 vLLM 的 <code class="docutils literal notranslate"><span class="pre">/weight_checker</span></code> 将参数清零。首次完整权重同步结束后，每个引擎分别与自己的基线比较，全部通过后恢复 rollout。</p>
+<p>推理 worker 使用 vLLM 的摘要函数对参数字节计算哈希，VIME 检查 rank 覆盖范围并保存各引擎的基线。供权后，VIME 将基线发回对应引擎，由 vLLM 的 <code class="docutils literal notranslate"><span class="pre">/weight_checker</span></code> 接口执行比较。错误包含引擎 endpoint，以及形如 <code class="docutils literal notranslate"><span class="pre">dp0:pp0:pcp0:tp0:&lt;tensor_name&gt;</span></code> 的参数 key。检查覆盖实际接收权重更新的第一个模型。冻结的 reference 和 reward 模型保留原有权重。如果某个参数在基线中已经全零，清零不会改变其字节内容，即使供权时漏传，该参数仍可能通过校验。</p>
+<p>CUDA 环境使用 <code class="docutils literal notranslate"><span class="pre">docker/Dockerfile</span></code>，Ascend 环境请参阅 <a class="reference internal" href="../platform_support/npu_tutorial.html"><span class="std std-doc">Ascend NPU 环境搭建指南</span></a>。推理后端需支持原生 <code class="docutils literal notranslate"><span class="pre">/weight_checker</span></code> 的 <code class="docutils literal notranslate"><span class="pre">checksum</span></code>、<code class="docutils literal notranslate"><span class="pre">reset</span></code> 和 <code class="docutils literal notranslate"><span class="pre">compare</span></code> 操作。外部引擎需设置 <code class="docutils literal notranslate"><span class="pre">VLLM_SERVER_DEV_MODE=1</span></code> 并传入 <code class="docutils literal notranslate"><span class="pre">--enable-scale-out</span></code>。校验期间请保持 worker 实例稳定。清零后重新加载初始 checkpoint 可能掩盖漏传的参数。</p>
+<p>在三张 CUDA GPU 上运行 <code class="docutils literal notranslate"><span class="pre">VIME_ACCELERATOR=cuda</span> <span class="pre">python</span> <span class="pre">tests/test_qwen3_moe_weight_checker.py</span></code>，Ascend 使用 <code class="docutils literal notranslate"><span class="pre">VIME_ACCELERATOR=npu</span></code>。共享用例先检查 worker 协议，再以两卡 Megatron EP2 训练和一卡 rollout 分别验证开启校验及默认启动时的首次供权和一个训练步。另有一个用例修改推理存档中的一项权重，检查发现差异后会报告对应参数，并阻止生成和训练。</p>
+<p>验证完整 48 层 Qwen3-30B-A3B 时，将 <code class="docutils literal notranslate"><span class="pre">VIME_TEST_WEIGHT_CHECKER_MODEL</span></code> 设为本地未量化权重目录，使用同样的设备设置运行 <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pytest</span> <span class="pre">-s</span> <span class="pre">tests/test_qwen3_moe_weight_checker.py::test_full_layer_first_weight_update</span></code>。该用例使用四张卡训练和四张卡启动一个 rollout 引擎，验证四个推理 rank 的权重校验覆盖及首个训练步。</p>
+<p>大模型可使用 <code class="docutils literal notranslate"><span class="pre">--weight-checker-timeout</span> <span class="pre">1800</span></code> 延长单个检查阶段及 HTTP 请求的超时，默认值为 300 秒。阶段的等待时间包含 Ray 调度和结果返回，请求耗尽其 HTTP 预算时整个阶段可能已超时。比较不一致、响应异常、rank 缺失、引擎变化或超时会使启动失败，并保持 rollout admission 暂停。超时后远端操作可能仍在执行，恢复流程需要先建立稳定的 serving 状态，再完整安装权重并恢复生成。</p>
+<p>复用已有 serving 和 debug-only 模式会明确记录 skipped。失败后要重新校验，请从预期 checkpoint 重新创建 serving 并建立新的训练 attachment，再执行首次完整同步。已有引擎可能持有与恢复后的 trainer 不同训练时刻的权重。新建 serving 时，训练与推理加载不同 checkpoint 会报告实际参数差异。</p>
+<p>首次供权启用 rollout offload 时，Vime 等待 KV cache 唤醒成功后才显式恢复引擎生成，并将 rollout producer 恢复到原先的准入状态。本次执行校验时，各端点的权重须先通过比较，再恢复 KV；关闭或跳过校验时，供权完成后直接恢复 KV。release-train 通过磁盘发布完整 checkpoint 时也遵循这一次序。如果 weights-only 唤醒意外恢复了生成，检查会再次暂停该引擎并报告调度状态变化。目标部署的集成测试需要覆盖对应后端的 sleep/wake 行为。</p>
+<p>检查对象、量化布局和 offload 支持范围遵循配套 vLLM 版本，具体参数范围和限制见 <a class="reference external" href="https://github.com/vllm-project/vllm/blob/544f182d9f0c9bfe8bd7645525951d5e3692a542/docs/training/weight_checker.md">vLLM Weight Checker 文档</a>。</p>
+</section>
+<section id="debug-vllm-illegal-memory-access-ima">
+<h2>Debug vllm illegal memory access (IMA)<a class="headerlink" href="#debug-vllm-illegal-memory-access-ima" title="Link to this heading">#</a></h2>
+<p>在进行大规模 RL 时，不时会遇到 vLLM IMA 的问题，以下是我们的一些 debug 建议：</p>
+<ol class="arabic">
+<li><p>开启 <code class="docutils literal notranslate"><span class="pre">CUDA_LAUNCH_BLOCKING=1</span></code></p></li>
+<li><p>开启关闭投机采样、 cuda graph 来查看问题是否消除</p>
+<p>IMA 经常出现在 cuda graph replay 的 padding 中，或者是投机采样与主模型的区别。经常可以通过两者的各种开关组合来缩小问题。</p>
+</li>
+<li><p>关闭 deepep</p>
+<p>如果训练和推理中开启了 deepep，可以关闭查看有没有差别</p>
+</li>
+<li><p>尝试 CUDA Core Dump 确定报错 kernel</p>
+<p>这里推荐 vllm 团队的这一文档：<a class="reference external" href="https://blog.vllm.ai/2025/08/11/cuda-debugging.html">CUDA Core Dump: An Effective Tool to Debug Memory Access Issues and Beyond</a></p>
+</li>
+</ol>
+</section>
+<section id="ray-distributed-debugger">
+<span id="使用-ray-distributed-debugger-单步调试"></span><h2>使用 Ray Distributed Debugger 单步调试<a class="headerlink" href="#ray-distributed-debugger" title="Link to this heading">#</a></h2>
+<p>Ray 提供了基于 debugpy 的<a class="reference external" href="https://docs.ray.io/en/latest/ray-observability/ray-distributed-debugger.html">分布式调试器</a>，可以在 driver 进程中设置断点并单步执行代码。</p>
+<ol class="arabic">
+<li><p>安装 debugpy：</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span><span class="nv">debugpy</span><span class="o">==</span><span class="m">1</span>.8.0
+</pre></div>
+</div>
+</li>
+<li><p>在启动脚本中启用 <code class="docutils literal notranslate"><span class="pre">RAY_DEBUG_POSTMORTEM</span></code>：</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nb">export</span><span class="w"> </span><span class="nv">RAY_DEBUG_POSTMORTEM</span><span class="o">=</span><span class="m">1</span>
+
+<span class="nv">RUNTIME_ENV_JSON</span><span class="o">=</span><span class="s2">"{</span>
+<span class="s2">  \"env_vars\": {</span>
+<span class="s2">    ...</span>
+<span class="s2">    \"RAY_DEBUG_POSTMORTEM\": \"</span><span class="si">${</span><span class="nv">RAY_DEBUG_POSTMORTEM</span><span class="k">:-</span><span class="nv">0</span><span class="si">}</span><span class="s2">\"</span>
+<span class="s2">  }</span>
+<span class="s2">}"</span>
+
+ray<span class="w"> </span>job<span class="w"> </span>submit<span class="w"> </span>--address<span class="o">=</span><span class="s2">"http://127.0.0.1:8265"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">   </span>--runtime-env-json<span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">RUNTIME_ENV_JSON</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">   </span>--<span class="w"> </span>python3<span class="w"> </span>train.py<span class="w"> </span><span class="o">[</span>args...<span class="o">]</span>
+</pre></div>
+</div>
+</li>
+<li><p>在 <code class="docutils literal notranslate"><span class="pre">train.py</span></code> 中的 <code class="docutils literal notranslate"><span class="pre">breakpoint()</span></code> 前添加 <code class="docutils literal notranslate"><span class="pre">ray.init()</span></code>：</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="n">ray</span><span class="o">.</span><span class="n">init</span><span class="p">()</span>
+    <span class="nb">breakpoint</span><span class="p">()</span>
+    <span class="n">args</span> <span class="o">=</span> <span class="n">parse_args</span><span class="p">()</span>
+    <span class="n">train</span><span class="p">(</span><span class="n">args</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>必须先调用 <code class="docutils literal notranslate"><span class="pre">ray.init()</span></code>，因为分布式调试器依赖 <code class="docutils literal notranslate"><span class="pre">core_worker</span></code>，只有 Ray 初始化后才可用。否则 <code class="docutils literal notranslate"><span class="pre">breakpoint()</span></code> 会报错 <code class="docutils literal notranslate"><span class="pre">AttributeError:</span> <span class="pre">'Worker'</span> <span class="pre">object</span> <span class="pre">has</span> <span class="pre">no</span> <span class="pre">attribute</span> <span class="pre">'core_worker'</span></code>。</p>
+</li>
+<li><p>通过 VS Code 连接调试器：</p>
+<p>在 VS Code 中安装 <a class="reference external" href="https://marketplace.visualstudio.com/items?itemName=ray-project.ray-distributed-debugger">Ray Distributed Debugger</a> 扩展。运行启动脚本提交 job 后，当 job 执行到 <code class="docutils literal notranslate"><span class="pre">breakpoint()</span></code> 暂停后，在 VS Code 的 Ray Dashboard 面板中点击活跃的断点即可 attach 调试器，之后可以直接在编辑器中单步执行、查看变量、设置新断点。</p>
+</li>
+</ol>
+<blockquote>
+<div><p><strong>注意</strong>：调试完成后务必移除 <code class="docutils literal notranslate"><span class="pre">ray.init()</span></code> 和 <code class="docutils literal notranslate"><span class="pre">breakpoint()</span></code>。不带参数的 <code class="docutils literal notranslate"><span class="pre">ray.init()</span></code> 在多节点训练中可能导致问题，因为 <code class="docutils literal notranslate"><span class="pre">ray</span> <span class="pre">job</span> <span class="pre">submit</span></code> 会注入特定的 namespace 和 runtime environment 配置。</p>
+</div></blockquote>
+</section>
+</section>
+
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="../operations/index.html"
+       title="上一页">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">上一页</p>
+        <p class="prev-next-title">调试、性能分析与恢复</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="trace.html"
+       title="下一页">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">下一页</p>
+        <p class="prev-next-title">Trace 可视化</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> 目录
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id1">对齐精度</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id2">训练推理单独 debug</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#decode">回放固定的 decode 序列</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id3">流式返回回放结果</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#int4-compressed-tensors-checkpoint">INT4 / Compressed-Tensors 量化 Checkpoint 问题</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id4">检查首次权重同步</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#debug-vllm-illegal-memory-access-ima">Debug vllm illegal memory access (IMA)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#ray-distributed-debugger">使用 Ray Distributed Debugger 单步调试</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+作者： Vime Team
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2025-2026, Vime.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    <p class="last-updated">
+  最后更新于 2026 年 12 月 30 日.
+  <br/>
+</p>
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

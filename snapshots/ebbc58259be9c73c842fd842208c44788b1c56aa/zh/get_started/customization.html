@@ -1,0 +1,1205 @@
+
+<!DOCTYPE html>
+
+
+<html lang="zh" data-content_root="../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>自定义指南 &#8212; Vime</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=4418a689" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom_log.css?v=5f5cb4b6" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+
+    <script src="../_static/documentation_options.js?v=ceb54874"></script>
+    <script src="../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=ccdb6887"></script>
+    <script src="../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'get_started/customization';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script data-layout="root" src="../_static/js/lang-toggle.js?v=74561ca3"></script>
+    <link rel="icon" href="../_static/logo.ico"/>
+    <link rel="index" title="索引" href="../genindex.html" />
+    <link rel="search" title="搜索" href="../search.html" />
+    <link rel="next" title="Agentic RL 训练路线图" href="agent.html" />
+    <link rel="prev" title="使用文档" href="usage.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="zh"/>
+  <meta name="docsearch:version" content="0.4.0" />
+    <meta name="docbuild:last-update" content="2026 年 12 月 30 日"/>
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">跳转至主要内容</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>回到顶部</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="版本警告"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="网页导航">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button class="btn search-button-field search-button__button pst-js-only" title="搜索" aria-label="搜索" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">搜索</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="搜索" aria-label="搜索" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">搜索</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="当前页面">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../_static/logo.jpg" class="logo__image only-light" alt="Vime - Home"/>
+    <img src="../_static/logo.jpg" class="logo__image only-dark pst-js-only" alt="Vime - Home"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="搜索" aria-label="搜索" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">搜索</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        <ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="../library.html">文档资料库</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2 current active has-children"><a class="reference internal" href="index.html">从这里开始</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="experiment-guide.html">Tutorial：搭建并理解一个 RL 实验</a></li>
+<li class="toctree-l3"><a class="reference internal" href="quick_start.html">运行环境准备</a></li>
+<li class="toctree-l3"><a class="reference internal" href="usage.html">使用文档</a></li>
+<li class="toctree-l3 current active"><a class="current reference internal" href="#">自定义指南</a></li>
+<li class="toctree-l3"><a class="reference internal" href="agent.html">Agentic RL 训练路线图</a></li>
+<li class="toctree-l3"><a class="reference internal" href="qa.html">常见 Q&amp;A</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2"><a class="reference internal" href="../training/index.html">训练与算法</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../rollout/index.html">Rollout 与调度</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../operations/index.html">调试、性能分析与恢复</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../examples/index.html">任务教程</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer_guide/index.html">开发与 CI</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../platform_support/index.html">硬件平台</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../blogs/index.html">设计文章与版本发布</a></li>
+</ul>
+</details></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-source-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Source repositories">
+    <i class="fab fa-github"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime" target="_blank"
+   class="btn btn-sm btn-source-repository-button dropdown-item"
+   title="源码库"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+<span class="btn__text-container">Repository</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime/blob/main/docs/zh/get_started/customization.md?plain=1" target="_blank"
+   class="btn btn-sm btn-source-file-button dropdown-item"
+   title="Show source"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-code"></i>
+  </span>
+<span class="btn__text-container">Show source</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime/edit/main/docs/zh/get_started/customization.md" target="_blank"
+   class="btn btn-sm btn-source-edit-button dropdown-item"
+   title="Suggest edit"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-pencil-alt"></i>
+  </span>
+<span class="btn__text-container">Suggest edit</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime/issues/new?title=Issue%20on%20page%20%2Fget_started/customization.html&body=Your%20issue%20content%20here." target="_blank"
+   class="btn btn-sm btn-source-issues-button dropdown-item"
+   title="创建议题"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-lightbulb"></i>
+  </span>
+<span class="btn__text-container">Open issue</span>
+</a>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="下载此页面">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../_sources/get_started/customization.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="下载源文件"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="列印成 PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="全屏模式"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="亮色"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="暗色"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>亮色</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>暗色</button></li>
+  </ul>
+</div>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="搜索" aria-label="搜索" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>自定义指南</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> 目录 </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id2">自定义接口概览</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#customization-agentic-workflow">通过 customization 接口实现 agentic workflow</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id3">详细接口参考</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rollout-function-path"><code class="docutils literal notranslate"><span class="pre">--rollout-function-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-generate-function-path"><code class="docutils literal notranslate"><span class="pre">--custom-generate-function-path</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#prompt">一个 prompt 产生多个训练样本</a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-rm-path"><code class="docutils literal notranslate"><span class="pre">--custom-rm-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#dynamic-sampling-filter-path"><code class="docutils literal notranslate"><span class="pre">--dynamic-sampling-filter-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#buffer-filter-path"><code class="docutils literal notranslate"><span class="pre">--buffer-filter-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rollout-sample-filter-path"><code class="docutils literal notranslate"><span class="pre">--rollout-sample-filter-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rollout-all-samples-process-path"><code class="docutils literal notranslate"><span class="pre">--rollout-all-samples-process-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rollout-data-postprocess-path"><code class="docutils literal notranslate"><span class="pre">--rollout-data-postprocess-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-loss-function-path"><code class="docutils literal notranslate"><span class="pre">--custom-loss-function-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-tis-function-path"><code class="docutils literal notranslate"><span class="pre">--custom-tis-function-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-pg-loss-reducer-function-path"><code class="docutils literal notranslate"><span class="pre">--custom-pg-loss-reducer-function-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-reward-post-process-path"><code class="docutils literal notranslate"><span class="pre">--custom-reward-post-process-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-convert-samples-to-train-data-path"><code class="docutils literal notranslate"><span class="pre">--custom-convert-samples-to-train-data-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#logging-functions">Logging functions</a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#rollout-custom-rollout-log-function-path">训练 Rollout 日志 (<code class="docutils literal notranslate"><span class="pre">--custom-rollout-log-function-path</span></code>)</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#rollout-custom-eval-rollout-log-function-path">评估 Rollout 日志 (<code class="docutils literal notranslate"><span class="pre">--custom-eval-rollout-log-function-path</span></code>)</a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#data-source-path"><code class="docutils literal notranslate"><span class="pre">--data-source-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#eval-function-path"><code class="docutils literal notranslate"><span class="pre">--eval-function-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#megatron-hooks">Megatron hooks</a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#megatron-custom-megatron-init-path">Megatron 初始化 (<code class="docutils literal notranslate"><span class="pre">--custom-megatron-init-path</span></code>)</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#log-prob-hook-custom-megatron-before-log-prob-hook-path">Log Prob 前 Hook (<code class="docutils literal notranslate"><span class="pre">--custom-megatron-before-log-prob-hook-path</span></code>)</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#hook-custom-megatron-before-train-step-hook-path">训练步骤前 Hook (<code class="docutils literal notranslate"><span class="pre">--custom-megatron-before-train-step-hook-path</span></code>)</a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#moe">MoE 路由重放</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#disk-post-write-hook-custom-update-weight-post-write-path">Disk 权重同步 Post-Write Hook（<code class="docutils literal notranslate"><span class="pre">--custom-update-weight-post-write-path</span></code>）</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id4">自定义函数路径的测试</a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="id1">
+<span id="自定义指南"></span><h1>自定义指南<a class="headerlink" href="#id1" title="Link to this heading">#</a></h1>
+<p>vime 通过函数路径参数提供了广泛的自定义能力。这些参数允许你在训练和推理流程的各个阶段注入自定义逻辑，而无需修改核心代码库。</p>
+<section id="id2">
+<span id="自定义接口概览"></span><h2>自定义接口概览<a class="headerlink" href="#id2" title="Link to this heading">#</a></h2>
+<p>下表总结了所有可用的自定义接口及其用途。</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head text-left"><p>接口参数</p></th>
+<th class="head text-left"><p>用途</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td class="text-left"><p><a class="reference internal" href="#rollout-function-path"><span class="std std-ref">--rollout-function-path</span></a></p></td>
+<td class="text-left"><p>覆盖整个 rollout 生成逻辑。</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><a class="reference internal" href="#custom-generate-function-path"><span class="std std-ref">--custom-generate-function-path</span></a></p></td>
+<td class="text-left"><p>仅覆盖生成步骤（例如用于 RAG 或工具调用）。</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><a class="reference internal" href="#custom-rm-path"><span class="std std-ref">--custom-rm-path</span></a></p></td>
+<td class="text-left"><p>实现自定义奖励计算逻辑。</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><a class="reference internal" href="#dynamic-sampling-filter-path"><span class="std std-ref">--dynamic-sampling-filter-path</span></a></p></td>
+<td class="text-left"><p>在动态采样过程中过滤样本（例如 DAPO）。</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><a class="reference internal" href="#buffer-filter-path"><span class="std std-ref">--buffer-filter-path</span></a></p></td>
+<td class="text-left"><p>在训练前过滤 rollout buffer 中的样本。</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><a class="reference internal" href="#rollout-sample-filter-path"><span class="std std-ref">--rollout-sample-filter-path</span></a></p></td>
+<td class="text-left"><p>决定单个样本是否参与损失计算。</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><a class="reference internal" href="#rollout-all-samples-process-path"><span class="std std-ref">--rollout-all-samples-process-path</span></a></p></td>
+<td class="text-left"><p>在 rollout 后处理所有样本（包括被过滤的样本）。</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><a class="reference internal" href="#rollout-data-postprocess-path"><span class="std std-ref">--rollout-data-postprocess-path</span></a></p></td>
+<td class="text-left"><p>在计算 log probabilities 后对 rollout 数据进行后处理。</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><a class="reference internal" href="#custom-loss-function-path"><span class="std std-ref">--custom-loss-function-path</span></a></p></td>
+<td class="text-left"><p>实现自定义训练损失计算。</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><a class="reference internal" href="#custom-tis-function-path"><span class="std std-ref">--custom-tis-function-path</span></a></p></td>
+<td class="text-left"><p>实现用于离策略（off-policy）校正的自定义重要性采样。</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><a class="reference internal" href="#custom-pg-loss-reducer-function-path"><span class="std std-ref">--custom-pg-loss-reducer-function-path</span></a></p></td>
+<td class="text-left"><p>自定义 pg_loss 的归约方式（如 Dr.GRPO）。</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><a class="reference internal" href="#custom-reward-post-process-path"><span class="std std-ref">--custom-reward-post-process-path</span></a></p></td>
+<td class="text-left"><p>在优势计算前对奖励进行自定义后处理。</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><a class="reference internal" href="#custom-convert-samples-to-train-data-path"><span class="std std-ref">--custom-convert-samples-to-train-data-path</span></a></p></td>
+<td class="text-left"><p>覆盖样本到训练数据格式的转换逻辑。</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><a class="reference internal" href="#logging-functions"><span class="std std-ref">--custom-rollout-log-function-path</span></a></p></td>
+<td class="text-left"><p>训练 rollout 的自定义日志记录。</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><a class="reference internal" href="#logging-functions"><span class="std std-ref">--custom-eval-rollout-log-function-path</span></a></p></td>
+<td class="text-left"><p>评估 rollout 的自定义日志记录。</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><a class="reference internal" href="#data-source-path"><span class="std std-ref">--data-source-path</span></a></p></td>
+<td class="text-left"><p>覆盖 rollout 提示词的数据源。</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><a class="reference internal" href="#eval-function-path"><span class="std std-ref">--eval-function-path</span></a></p></td>
+<td class="text-left"><p>专门为评估覆盖 rollout 函数。</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><a class="reference internal" href="#megatron-hooks"><span class="std std-ref">--custom-megatron-init-path</span></a></p></td>
+<td class="text-left"><p>Megatron 设置后的自定义初始化。</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><a class="reference internal" href="#megatron-hooks"><span class="std std-ref">--custom-megatron-before-log-prob-hook-path</span></a></p></td>
+<td class="text-left"><p>log probability 计算前的自定义逻辑。</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><a class="reference internal" href="#megatron-hooks"><span class="std std-ref">--custom-megatron-before-train-step-hook-path</span></a></p></td>
+<td class="text-left"><p>每个训练步骤前的自定义逻辑。</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="customization-agentic-workflow">
+<span id="通过-customization-接口实现-agentic-workflow"></span><h2>通过 customization 接口实现 agentic workflow<a class="headerlink" href="#customization-agentic-workflow" title="Link to this heading">#</a></h2>
+<p>agentic workflow——multi-turn tool use、sandbox interaction、environment feedback、verifier/test-based reward——是一类重要的训练数据生成 workflow。它们通过 vime 已有的 customization 接口接入，vime 本身并不需要变成一个单独的 agent framework。</p>
+<p>绝大多数 agentic 场景下，<strong>建议从 <code class="docutils literal notranslate"><span class="pre">--custom-generate-function-path</span></code> 加 <code class="docutils literal notranslate"><span class="pre">--custom-rm-path</span></code> 开始</strong>，只有在默认 rollout 循环无法满足需求时再去覆盖整个 rollout function。</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head text-left"><p>想做的事</p></th>
+<th class="head text-left"><p>应使用的接口</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td class="text-left"><p>让每条 sample 跑自定义的 agent loop、tool call、RAG、sandbox 执行、browser/terminal 交互或多轮生成，同时复用 vime 默认 rollout loop</p></td>
+<td class="text-left"><p><a class="reference internal" href="#custom-generate-function-path"><span class="std std-ref">--custom-generate-function-path</span></a></p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p>实现 verifier reward、test-based reward、environment 成功判定、rule-based reward 或调用外部 reward 服务</p></td>
+<td class="text-left"><p><a class="reference internal" href="#custom-rm-path"><span class="std std-ref">--custom-rm-path</span></a></p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p>替换整个 rollout 编排（只在 per-sample 自定义不够用时使用）</p></td>
+<td class="text-left"><p><a class="reference internal" href="#rollout-function-path"><span class="std std-ref">--rollout-function-path</span></a></p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p>控制任务采样、缓冲、回填，或自定义 prompt / task 数据源</p></td>
+<td class="text-left"><p><a class="reference internal" href="#data-source-path"><span class="std std-ref">--data-source-path</span></a></p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p>给 agentic 输出附加自定义 loss mask、metadata，或转换成训练数据</p></td>
+<td class="text-left"><p><a class="reference internal" href="#rollout-data-postprocess-path"><span class="std std-ref">--rollout-data-postprocess-path</span></a>、<a class="reference internal" href="#custom-convert-samples-to-train-data-path"><span class="std std-ref">--custom-convert-samples-to-train-data-path</span></a></p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p>调试长耗时的 custom generation、verifier、tool call 或 sandbox 调用</p></td>
+<td class="text-left"><p><a class="reference internal" href="../developer_guide/trace.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">vime.observability.trace_utils</span></code></span></a> 中的 trace 工具</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><a class="reference internal" href="../_examples_synced/multi_agent/README.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">examples/multi_agent</span></code></span></a> 通过 <code class="docutils literal notranslate"><span class="pre">--custom-generate-function-path</span></code> 实现每条 sample 的多 agent 生成；需要替换整个 rollout 编排时，参见 <a class="reference internal" href="../_examples_synced/fully_async/README.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">examples/fully_async</span></code></span></a>。</p>
+</section>
+<section id="id3">
+<span id="详细接口参考"></span><h2>详细接口参考<a class="headerlink" href="#id3" title="Link to this heading">#</a></h2>
+<section id="rollout-function-path">
+<span id="--rollout-function-path"></span><h3><code class="docutils literal notranslate"><span class="pre">--rollout-function-path</span></code><a class="headerlink" href="#rollout-function-path" title="Link to this heading">#</a></h3>
+<p><strong>默认值</strong>: <code class="docutils literal notranslate"><span class="pre">vime.rollout.vllm_rollout.generate_rollout</span></code></p>
+<p><strong>用途</strong>: 覆盖整个 rollout 生成逻辑。</p>
+<p><strong>函数签名</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">generate_rollout</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">rollout_id</span><span class="p">,</span> <span class="n">data_source</span><span class="p">,</span> <span class="n">evaluation</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RolloutFnTrainOutput</span> <span class="o">|</span> <span class="n">RolloutFnEvalOutput</span>
+</pre></div>
+</div>
+<p><strong>使用场景</strong>:</p>
+<ul class="simple">
+<li><p>实现复杂的多轮对话</p></li>
+<li><p>添加自定义采样策略</p></li>
+<li><p>在生成过程中集成外部工具或 API</p></li>
+</ul>
+<p><strong>示例</strong>: 参见 <a class="reference internal" href="../_examples_synced/fully_async/README.html"><span class="std std-doc">examples/fully_async</span></a></p>
+<p>选择 <code class="docutils literal notranslate"><span class="pre">--rollout-data-transport</span> <span class="pre">straw</span></code> 后，自定义 rollout 函数可以直接返回 Sample 列表，也可以放在 <code class="docutils literal notranslate"><span class="pre">RolloutFnTrainOutput</span></code> 中，由 manager 持久化。<code class="docutils literal notranslate"><span class="pre">RolloutFnTrainOutput.samples</span></code> 也接受 <code class="docutils literal notranslate"><span class="pre">DiskPayloadRef</span></code>。为了避免在内存中积累整个 batch，可以逐组保存已经生成、打分并筛选的结果。以下辅助函数接收 rollout 函数的 <code class="docutils literal notranslate"><span class="pre">data_source</span></code> 和逐组返回已完成数据的异步迭代器：</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">vime.data.transport</span><span class="w"> </span><span class="kn">import</span> <span class="n">publish_rollout_async</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">vime.rollout.base_types</span><span class="w"> </span><span class="kn">import</span> <span class="n">finalize_rollout_groups</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">generate_stored_batch</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">rollout_id</span><span class="p">,</span> <span class="n">data_source</span><span class="p">,</span> <span class="n">completed_groups</span><span class="p">):</span>
+    <span class="n">refs</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">async</span> <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">completed_groups</span><span class="p">:</span>
+        <span class="n">ref</span> <span class="o">=</span> <span class="k">await</span> <span class="n">publish_rollout_async</span><span class="p">(</span>
+            <span class="n">group</span><span class="p">,</span> <span class="n">args</span><span class="p">,</span> <span class="n">rollout_id</span><span class="p">,</span> <span class="n">group</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">controller</span><span class="o">=</span><span class="n">data_source</span><span class="o">.</span><span class="n">controller</span>
+        <span class="p">)</span>
+        <span class="n">refs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ref</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">finalize_rollout_groups</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">rollout_id</span><span class="p">,</span> <span class="n">refs</span><span class="p">,</span> <span class="n">controller</span><span class="o">=</span><span class="n">data_source</span><span class="o">.</span><span class="n">controller</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>数据源的 controller 负责将带 lease 的 group 提交到所属队列。<code class="docutils literal notranslate"><span class="pre">finalize_rollout_groups</span></code> 排序后调用一次配置的 batch sample filter，并保存 batch manifest；hook 修改 Sample 时会重新保存结果。Wrapper 需要 Sample 对象时，可调用 <code class="docutils literal notranslate"><span class="pre">vime.data.transport.load_rollout_samples(output.samples)</span></code>。</p>
+<p>straw 默认数据源为 <code class="docutils literal notranslate"><span class="pre">vime.data.queue_data_source.QueueDataSource</span></code>，通过 <code class="docutils literal notranslate"><span class="pre">get_samples(n)</span></code> 获取 prompt group，通过 <code class="docutils literal notranslate"><span class="pre">add_samples(groups)</span></code> 归还任务以供续跑。归还的 group 持久化后可由任意 reader 领取。自定义远端 worker 可以接收 <code class="docutils literal notranslate"><span class="pre">source.reader_config(&quot;worker_id&quot;)</span></code>，在自己的进程中调用 <code class="docutils literal notranslate"><span class="pre">config.open()</span></code>。Reader ID 必须唯一，<code class="docutils literal notranslate"><span class="pre">owner</span></code> 为保留名称；请求和写入结束后应关闭 reader。Reader 自动续租，关闭时归还未完成任务。</p>
+</section>
+<hr class="docutils" />
+<section id="custom-generate-function-path">
+<span id="--custom-generate-function-path"></span><h3><code class="docutils literal notranslate"><span class="pre">--custom-generate-function-path</span></code><a class="headerlink" href="#custom-generate-function-path" title="Link to this heading">#</a></h3>
+<p><strong>默认值</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code>（使用内置生成函数）</p>
+<p><strong>用途</strong>: 仅覆盖默认 rollout 函数中的生成步骤。</p>
+<p><strong>函数签名</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">custom_generate</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">sample</span><span class="p">:</span> <span class="n">Sample</span><span class="p">,</span> <span class="n">sampling_params</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Sample</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">]</span>
+</pre></div>
+</div>
+<p><strong>使用场景</strong>:</p>
+<ul class="simple">
+<li><p>实现工具调用（tool-calling）或函数调用（function-calling）能力</p></li>
+<li><p>添加检索增强生成（RAG）</p></li>
+<li><p>多轮对话处理</p></li>
+</ul>
+<section id="prompt">
+<span id="一个-prompt-产生多个训练样本"></span><h4>一个 prompt 产生多个训练样本<a class="headerlink" href="#prompt" title="Link to this heading">#</a></h4>
+<p>在 subagent、multi-agent、context compact 等 agentic 场景中，一次 prompt rollout 可能会自然拆成多个可训练片段。例如：主 agent 调用 subagent 后，subagent 的轨迹和主 agent 的后续轨迹都需要参与训练；或者发生 compact 后，compact 前后的上下文被切成多个 segment。</p>
+<p>这种情况下不需要重写整个 rollout 函数，<code class="docutils literal notranslate"><span class="pre">custom_generate</span></code> 可以直接返回 <code class="docutils literal notranslate"><span class="pre">list[Sample]</span></code>。关键是：这些由同一次 rollout 拆出来的 sibling samples 必须设置相同的 <code class="docutils literal notranslate"><span class="pre">rollout_id</span></code>，这样 vime 会在训练切分和 loss 聚合时把它们视作同一次 rollout，而不是重复计数为多次独立 rollout。</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">copy</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">vime.utils.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sample</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">custom_generate</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">sample</span><span class="p">:</span> <span class="n">Sample</span><span class="p">,</span> <span class="n">sampling_params</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">]:</span>
+    <span class="n">segments</span> <span class="o">=</span> <span class="k">await</span> <span class="n">run_agent_and_split_segments</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">sample</span><span class="p">,</span> <span class="n">sampling_params</span><span class="p">)</span>
+    <span class="n">rollout_id</span> <span class="o">=</span> <span class="n">sample</span><span class="o">.</span><span class="n">rollout_id</span> <span class="k">if</span> <span class="n">sample</span><span class="o">.</span><span class="n">rollout_id</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">sample</span><span class="o">.</span><span class="n">index</span>
+
+    <span class="n">samples</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">segment</span> <span class="ow">in</span> <span class="n">segments</span><span class="p">:</span>
+        <span class="n">s</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="n">sample</span><span class="p">)</span>
+        <span class="n">s</span><span class="o">.</span><span class="n">tokens</span> <span class="o">=</span> <span class="n">segment</span><span class="o">.</span><span class="n">tokens</span>
+        <span class="n">s</span><span class="o">.</span><span class="n">response</span> <span class="o">=</span> <span class="n">segment</span><span class="o">.</span><span class="n">response</span>
+        <span class="n">s</span><span class="o">.</span><span class="n">response_length</span> <span class="o">=</span> <span class="n">segment</span><span class="o">.</span><span class="n">response_length</span>
+        <span class="n">s</span><span class="o">.</span><span class="n">loss_mask</span> <span class="o">=</span> <span class="n">segment</span><span class="o">.</span><span class="n">loss_mask</span>
+        <span class="n">s</span><span class="o">.</span><span class="n">rollout_log_probs</span> <span class="o">=</span> <span class="n">segment</span><span class="o">.</span><span class="n">rollout_log_probs</span>
+        <span class="n">s</span><span class="o">.</span><span class="n">reward</span> <span class="o">=</span> <span class="n">segment</span><span class="o">.</span><span class="n">reward</span>
+        <span class="n">s</span><span class="o">.</span><span class="n">status</span> <span class="o">=</span> <span class="n">Sample</span><span class="o">.</span><span class="n">Status</span><span class="o">.</span><span class="n">COMPLETED</span>
+        <span class="n">s</span><span class="o">.</span><span class="n">rollout_id</span> <span class="o">=</span> <span class="n">rollout_id</span>
+        <span class="n">samples</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">samples</span>
+</pre></div>
+</div>
+<p>如果完整 trajectory 只有一个最终奖励，每个片段应保留同一个完整奖励及原始 <code class="docutils literal notranslate"><span class="pre">group_index</span></code>。GRPO 在每个题目组内按不同的 <code class="docutils literal notranslate"><span class="pre">rollout_id</span></code> 统计均值和标准差，再把同一 rollout 的 advantage 传给其所有片段。loss 已按整条 rollout 中未被屏蔽的 token 总数归一化，包括分布在不同 microbatch 中的片段，因此再把 reward 除以片段数会降低多片段轨迹的权重。多个分支共享的生成前缀也只能计算一次 loss。</p>
+<p><strong>示例</strong>: 参见 <a class="reference download internal" download="" href="../_downloads/fcb74b88a8b414d1a6f967a6f94cdf7b/rollout_with_multi_agents.py"><span class="xref download myst">examples/multi_agent/rollout_with_multi_agents.py</span></a></p>
+</section>
+</section>
+<hr class="docutils" />
+<section id="custom-rm-path">
+<span id="--custom-rm-path"></span><h3><code class="docutils literal notranslate"><span class="pre">--custom-rm-path</span></code><a class="headerlink" href="#custom-rm-path" title="Link to this heading">#</a></h3>
+<p><strong>默认值</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code>（基于 <code class="docutils literal notranslate"><span class="pre">--rm-type</span></code> 使用内置奖励模型）</p>
+<p><strong>用途</strong>: 实现自定义奖励计算逻辑。</p>
+<p><strong>函数签名</strong>（单样本模式）:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">custom_rm</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">sample</span><span class="p">:</span> <span class="n">Sample</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</pre></div>
+</div>
+<p><strong>函数签名</strong>（批量模式，当启用 <code class="docutils literal notranslate"><span class="pre">--group-rm</span></code> 时）:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">batched_custom_rm</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">samples</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span>
+</pre></div>
+</div>
+<p><strong>使用场景</strong>:</p>
+<ul class="simple">
+<li><p>自定义基于规则的奖励</p></li>
+<li><p>集成外部奖励模型服务</p></li>
+<li><p>多维度奖励信号</p></li>
+</ul>
+<p><strong>内置选项</strong> (<code class="docutils literal notranslate"><span class="pre">--rm-type</span></code>):</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">math</span></code>: 数学答案验证</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">dapo</span></code>: DAPO 风格评分</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">deepscaler</span></code>: DeepScaler 基于规则的奖励</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">f1</span></code>: F1 分数计算</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">gpqa</span></code>: GPQA 奖励计算</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ifbench</span></code>: IFBench 奖励计算</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">remote_rm</span></code>: 远程奖励模型服务（需要 <code class="docutils literal notranslate"><span class="pre">--rm-url</span></code>）</p></li>
+</ul>
+</section>
+<hr class="docutils" />
+<section id="dynamic-sampling-filter-path">
+<span id="--dynamic-sampling-filter-path"></span><h3><code class="docutils literal notranslate"><span class="pre">--dynamic-sampling-filter-path</span></code><a class="headerlink" href="#dynamic-sampling-filter-path" title="Link to this heading">#</a></h3>
+<p><strong>默认值</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code></p>
+<p><strong>用途</strong>: 在动态采样过程中过滤样本（例如 DAPO 风格的过滤）。</p>
+<p><strong>函数签名</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">filter_function</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">samples</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">],</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DynamicFilterOutput</span>
+</pre></div>
+</div>
+<p><strong>返回类型</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">DynamicFilterOutput</span><span class="p">:</span>
+    <span class="n">keep</span><span class="p">:</span> <span class="nb">bool</span>  <span class="c1"># 是否保留该样本组</span>
+    <span class="n">reason</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>  <span class="c1"># 过滤原因（用于日志）</span>
+</pre></div>
+</div>
+<p><strong>使用场景</strong>:</p>
+<ul class="simple">
+<li><p>过滤所有响应具有相同奖励的样本</p></li>
+<li><p>实现课程学习策略</p></li>
+<li><p>基于质量的样本选择</p></li>
+</ul>
+<p><strong>示例</strong>: <code class="docutils literal notranslate"><span class="pre">vime.rollout.filter_hub.dynamic_sampling_filters.check_reward_nonzero_std</span></code></p>
+</section>
+<hr class="docutils" />
+<section id="buffer-filter-path">
+<span id="--buffer-filter-path"></span><h3><code class="docutils literal notranslate"><span class="pre">--buffer-filter-path</span></code><a class="headerlink" href="#buffer-filter-path" title="Link to this heading">#</a></h3>
+<p><strong>默认值</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code></p>
+<p><strong>用途</strong>: 在训练前过滤 rollout buffer 中的样本。</p>
+<p><strong>函数签名</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">buffer_filter</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">rollout_id</span><span class="p">,</span> <span class="n">buffer</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">]],</span> <span class="n">num_samples</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">]]</span>
+</pre></div>
+</div>
+<p><strong>使用场景</strong>:</p>
+<ul class="simple">
+<li><p>在训练前移除低质量样本</p></li>
+<li><p>实现基于优先级的样本选择</p></li>
+<li><p>平衡样本分布</p></li>
+</ul>
+</section>
+<hr class="docutils" />
+<section id="rollout-sample-filter-path">
+<span id="--rollout-sample-filter-path"></span><h3><code class="docutils literal notranslate"><span class="pre">--rollout-sample-filter-path</span></code><a class="headerlink" href="#rollout-sample-filter-path" title="Link to this heading">#</a></h3>
+<p><strong>默认值</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code></p>
+<p><strong>用途</strong>: 决定单个样本是否参与损失计算。</p>
+<p><strong>函数签名</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">filter_function</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">samples</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</pre></div>
+</div>
+<p><strong>注意</strong>: 此函数应直接修改每个 <code class="docutils literal notranslate"><span class="pre">Sample</span></code> 对象的 <code class="docutils literal notranslate"><span class="pre">remove_sample</span></code> 属性。</p>
+<p><strong>使用场景</strong>:</p>
+<ul class="simple">
+<li><p>基于响应质量过滤样本</p></li>
+<li><p>实现选择性训练策略</p></li>
+</ul>
+</section>
+<hr class="docutils" />
+<section id="rollout-all-samples-process-path">
+<span id="--rollout-all-samples-process-path"></span><h3><code class="docutils literal notranslate"><span class="pre">--rollout-all-samples-process-path</span></code><a class="headerlink" href="#rollout-all-samples-process-path" title="Link to this heading">#</a></h3>
+<p><strong>默认值</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code></p>
+<p><strong>用途</strong>: 在 rollout 后处理所有样本（包括被过滤的样本）。</p>
+<p><strong>函数签名</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">process_function</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">samples</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">]],</span> <span class="n">data_source</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</pre></div>
+</div>
+<p><strong>使用场景</strong>:</p>
+<ul class="simple">
+<li><p>记录和分析所有生成的样本</p></li>
+<li><p>计算过滤和保留样本的统计数据</p></li>
+</ul>
+</section>
+<hr class="docutils" />
+<section id="rollout-data-postprocess-path">
+<span id="--rollout-data-postprocess-path"></span><h3><code class="docutils literal notranslate"><span class="pre">--rollout-data-postprocess-path</span></code><a class="headerlink" href="#rollout-data-postprocess-path" title="Link to this heading">#</a></h3>
+<p><strong>默认值</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code></p>
+<p><strong>用途</strong>: 在计算 log probabilities 后对 rollout 数据进行后处理。</p>
+<p><strong>函数签名</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">postprocess_function</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">samples</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</pre></div>
+</div>
+<p><strong>使用场景</strong>:</p>
+<ul class="simple">
+<li><p>基于计算值更新损失掩码</p></li>
+<li><p>向样本添加额外元数据</p></li>
+</ul>
+</section>
+<hr class="docutils" />
+<section id="custom-loss-function-path">
+<span id="--custom-loss-function-path"></span><h3><code class="docutils literal notranslate"><span class="pre">--custom-loss-function-path</span></code><a class="headerlink" href="#custom-loss-function-path" title="Link to this heading">#</a></h3>
+<p><strong>默认值</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code>（需要 <code class="docutils literal notranslate"><span class="pre">--loss-type</span> <span class="pre">custom_loss</span></code>）</p>
+<p><strong>用途</strong>: 实现自定义训练损失计算。</p>
+<p><strong>使用场景</strong>:</p>
+<ul class="simple">
+<li><p>新颖的 RL 目标函数</p></li>
+<li><p>多目标优化</p></li>
+<li><p>自定义正则化项</p></li>
+</ul>
+</section>
+<hr class="docutils" />
+<section id="custom-tis-function-path">
+<span id="--custom-tis-function-path"></span><h3><code class="docutils literal notranslate"><span class="pre">--custom-tis-function-path</span></code><a class="headerlink" href="#custom-tis-function-path" title="Link to this heading">#</a></h3>
+<p><strong>默认值</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code></p>
+<p><strong>用途</strong>: 实现用于离策略（off-policy）校正的自定义重要性采样。</p>
+<p><strong>使用场景</strong>:</p>
+<ul class="simple">
+<li><p>自定义重要性采样比率计算</p></li>
+<li><p>高级离策略校正方法</p></li>
+</ul>
+<p><strong>示例</strong>: <code class="docutils literal notranslate"><span class="pre">examples/train_infer_mismatch_helper/mis.py:compute_mis_weights_with_cp</span></code></p>
+</section>
+<hr class="docutils" />
+<section id="custom-pg-loss-reducer-function-path">
+<span id="--custom-pg-loss-reducer-function-path"></span><h3><code class="docutils literal notranslate"><span class="pre">--custom-pg-loss-reducer-function-path</span></code><a class="headerlink" href="#custom-pg-loss-reducer-function-path" title="Link to this heading">#</a></h3>
+<p><strong>默认值</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code></p>
+<p><strong>用途</strong>: 自定义 pg_loss 的归约方式，其他指标（pg_clipfrac、ppo_kl、entropy_loss 等）仍使用默认的 sum_of_sample_mean。</p>
+<p><strong>函数签名</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">get_pg_loss_reducer</span><span class="p">(</span>
+    <span class="n">total_lengths</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span>
+    <span class="n">response_lengths</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span>
+    <span class="n">loss_masks</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">],</span>
+    <span class="n">calculate_per_token_loss</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">],</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">]</span>
+</pre></div>
+</div>
+<p><strong>使用场景</strong>:</p>
+<ul class="simple">
+<li><p>Dr.GRPO：除以常数而非有效 token 数</p></li>
+<li><p>自定义损失归一化策略</p></li>
+</ul>
+</section>
+<hr class="docutils" />
+<section id="custom-reward-post-process-path">
+<span id="--custom-reward-post-process-path"></span><h3><code class="docutils literal notranslate"><span class="pre">--custom-reward-post-process-path</span></code><a class="headerlink" href="#custom-reward-post-process-path" title="Link to this heading">#</a></h3>
+<p><strong>默认值</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code>（使用默认的 GRPO 归一化）</p>
+<p><strong>用途</strong>: 在优势计算前对奖励进行自定义后处理。</p>
+<p><strong>使用场景</strong>:</p>
+<ul class="simple">
+<li><p>自定义奖励归一化策略</p></li>
+<li><p>奖励塑形（reward shaping）</p></li>
+</ul>
+</section>
+<hr class="docutils" />
+<section id="custom-convert-samples-to-train-data-path">
+<span id="--custom-convert-samples-to-train-data-path"></span><h3><code class="docutils literal notranslate"><span class="pre">--custom-convert-samples-to-train-data-path</span></code><a class="headerlink" href="#custom-convert-samples-to-train-data-path" title="Link to this heading">#</a></h3>
+<p><strong>默认值</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code>（使用内置转换逻辑）</p>
+<p><strong>用途</strong>: 覆盖样本到训练数据格式的转换逻辑。</p>
+<p><strong>函数签名</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">convert_samples_to_train_data</span><span class="p">(</span>
+    <span class="n">args</span><span class="p">,</span>
+    <span class="n">samples</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">]</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">]],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
+</pre></div>
+</div>
+<p><strong>返回类型</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nb">dict</span><span class="p">:</span> <span class="p">{</span>
+    <span class="s2">"tokens"</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]],</span>           <span class="c1"># 每个样本的 token ID</span>
+    <span class="s2">"response_lengths"</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span>        <span class="c1"># 响应长度</span>
+    <span class="s2">"rewards"</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>               <span class="c1"># 归一化后的奖励</span>
+    <span class="s2">"raw_reward"</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>            <span class="c1"># 原始奖励</span>
+    <span class="s2">"truncated"</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span>               <span class="c1"># 截断标志（0 或 1）</span>
+    <span class="s2">"sample_indices"</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span>          <span class="c1"># 样本索引</span>
+    <span class="s2">"loss_masks"</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]],</span>        <span class="c1"># 每个样本的损失掩码</span>
+    <span class="c1"># 可选字段：</span>
+    <span class="s2">"round_number"</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span>            <span class="c1"># 轮次编号（用于 rollout buffer）</span>
+    <span class="s2">"rollout_log_probs"</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span>            <span class="c1"># log 概率（用于离策略校正）</span>
+    <span class="s2">"rollout_routed_experts"</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span>       <span class="c1"># 路由专家（用于 MoE）</span>
+    <span class="s2">"metadata"</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span>                     <span class="c1"># 训练元数据</span>
+    <span class="s2">"multimodal_train_inputs"</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span>      <span class="c1"># 多模态张量（用于 VLM）</span>
+    <span class="s2">"teacher_log_probs"</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span>            <span class="c1"># 教师 log 概率（用于蒸馏）</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p><strong>使用场景</strong>:</p>
+<ul class="simple">
+<li><p>处理 <code class="docutils literal notranslate"><span class="pre">list[list[Sample]]</span></code> 输入</p></li>
+<li><p>自定义训练数据格式需求</p></li>
+</ul>
+</section>
+<hr class="docutils" />
+<section id="logging-functions">
+<h3>Logging functions<a class="headerlink" href="#logging-functions" title="Link to this heading">#</a></h3>
+<section id="rollout-custom-rollout-log-function-path">
+<span id="训练-rollout-日志---custom-rollout-log-function-path"></span><h4>训练 Rollout 日志 (<code class="docutils literal notranslate"><span class="pre">--custom-rollout-log-function-path</span></code>)<a class="headerlink" href="#rollout-custom-rollout-log-function-path" title="Link to this heading">#</a></h4>
+<p><strong>函数签名</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">log_rollout_data</span><span class="p">(</span><span class="n">rollout_id</span><span class="p">,</span> <span class="n">args</span><span class="p">,</span> <span class="n">samples</span><span class="p">,</span> <span class="n">rollout_extra_metrics</span><span class="p">,</span> <span class="n">rollout_time</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span>
+</pre></div>
+</div>
+<p><strong>返回值</strong>: <code class="docutils literal notranslate"><span class="pre">True</span></code> 跳过默认日志，<code class="docutils literal notranslate"><span class="pre">False</span></code> 继续默认日志。</p>
+</section>
+<section id="rollout-custom-eval-rollout-log-function-path">
+<span id="评估-rollout-日志---custom-eval-rollout-log-function-path"></span><h4>评估 Rollout 日志 (<code class="docutils literal notranslate"><span class="pre">--custom-eval-rollout-log-function-path</span></code>)<a class="headerlink" href="#rollout-custom-eval-rollout-log-function-path" title="Link to this heading">#</a></h4>
+<p><strong>函数签名</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">log_eval_rollout_data</span><span class="p">(</span><span class="n">rollout_id</span><span class="p">,</span> <span class="n">args</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">extra_metrics</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span>
+</pre></div>
+</div>
+<p><strong>返回值</strong>: <code class="docutils literal notranslate"><span class="pre">True</span></code> 跳过默认日志，<code class="docutils literal notranslate"><span class="pre">False</span></code> 继续默认日志。</p>
+</section>
+</section>
+<hr class="docutils" />
+<section id="data-source-path">
+<span id="--data-source-path"></span><h3><code class="docutils literal notranslate"><span class="pre">--data-source-path</span></code><a class="headerlink" href="#data-source-path" title="Link to this heading">#</a></h3>
+<p><strong>默认值</strong>: <code class="docutils literal notranslate"><span class="pre">vime.data.data_source.RolloutDataSourceWithBuffer</span></code></p>
+<p><strong>用途</strong>: 覆盖 rollout 提示词的数据源。</p>
+<p><strong>基类</strong>: <code class="docutils literal notranslate"><span class="pre">vime.data.data_source.DataSource</span></code></p>
+<p><strong>必需方法</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">CustomDataSource</span><span class="p">(</span><span class="n">DataSource</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_samples</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">num_samples</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""返回 num_samples 个样本"""</span>
+        
+    <span class="k">def</span><span class="w"> </span><span class="nf">add_samples</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">samples</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">]]):</span>
+<span class="w">        </span><span class="sd">"""将样本添加回数据源"""</span>
+        
+    <span class="k">def</span><span class="w"> </span><span class="nf">save</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rollout_id</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""保存状态用于 ckpt"""</span>
+        
+    <span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rollout_id</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""从 ckpt 加载状态"""</span>
+    
+    <span class="k">def</span><span class="w"> </span><span class="fm">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">        返回当前数据源中可用样本的数量。该数量可能会随着样本的获取或添加而变化。</span>
+<span class="sd">    """</span>
+</pre></div>
+</div>
+</section>
+<hr class="docutils" />
+<section id="eval-function-path">
+<span id="--eval-function-path"></span><h3><code class="docutils literal notranslate"><span class="pre">--eval-function-path</span></code><a class="headerlink" href="#eval-function-path" title="Link to this heading">#</a></h3>
+<p><strong>默认值</strong>: 与 <code class="docutils literal notranslate"><span class="pre">--rollout-function-path</span></code> 相同</p>
+<p><strong>用途</strong>: 专门为评估覆盖 rollout 函数。</p>
+<p><strong>使用场景</strong>:</p>
+<ul class="simple">
+<li><p>评估时使用不同的采样参数</p></li>
+<li><p>评估专用逻辑</p></li>
+</ul>
+</section>
+<hr class="docutils" />
+<section id="megatron-hooks">
+<h3>Megatron hooks<a class="headerlink" href="#megatron-hooks" title="Link to this heading">#</a></h3>
+<section id="megatron-custom-megatron-init-path">
+<span id="megatron-初始化---custom-megatron-init-path"></span><h4>Megatron 初始化 (<code class="docutils literal notranslate"><span class="pre">--custom-megatron-init-path</span></code>)<a class="headerlink" href="#megatron-custom-megatron-init-path" title="Link to this heading">#</a></h4>
+<p><strong>函数签名</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">custom_init</span><span class="p">(</span><span class="n">args</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</pre></div>
+</div>
+<p><strong>用途</strong>: Megatron 设置后的自定义初始化。</p>
+</section>
+<section id="log-prob-hook-custom-megatron-before-log-prob-hook-path">
+<span id="log-prob-前-hook---custom-megatron-before-log-prob-hook-path"></span><h4>Log Prob 前 Hook (<code class="docutils literal notranslate"><span class="pre">--custom-megatron-before-log-prob-hook-path</span></code>)<a class="headerlink" href="#log-prob-hook-custom-megatron-before-log-prob-hook-path" title="Link to this heading">#</a></h4>
+<p><strong>函数签名</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">custom_hook</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">store_prefix</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</pre></div>
+</div>
+<p><strong>用途</strong>: log probability 计算前的自定义逻辑。</p>
+</section>
+<section id="hook-custom-megatron-before-train-step-hook-path">
+<span id="训练步骤前-hook---custom-megatron-before-train-step-hook-path"></span><h4>训练步骤前 Hook (<code class="docutils literal notranslate"><span class="pre">--custom-megatron-before-train-step-hook-path</span></code>)<a class="headerlink" href="#hook-custom-megatron-before-train-step-hook-path" title="Link to this heading">#</a></h4>
+<p><strong>函数签名</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">custom_hook</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">rollout_id</span><span class="p">,</span> <span class="n">step_id</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">optimizer</span><span class="p">,</span> <span class="n">opt_param_scheduler</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</pre></div>
+</div>
+<p><strong>用途</strong>: 每个训练步骤前的自定义逻辑。</p>
+</section>
+</section>
+<hr class="docutils" />
+<section id="moe">
+<span id="moe-路由重放"></span><h3>MoE 路由重放<a class="headerlink" href="#moe" title="Link to this heading">#</a></h3>
+<p>通过记录和重放专家路由决策来稳定 MoE RL 训练。</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>参数</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--use-routing-replay</span></code></p></td>
+<td><p>训练中前向-反向路由一致性。(<a class="reference external" href="https://arxiv.org/abs/2507.18071">arXiv:2507.18071</a>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--use-rollout-routing-replay</span></code></p></td>
+<td><p>R3：在训练时重放 rollout 阶段的路由。vime 默认的 <code class="docutils literal notranslate"><span class="pre">vllm_rollout</span></code> 路径支持该功能。(<a class="reference external" href="https://arxiv.org/abs/2510.11370">arXiv:2510.11370</a>)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<hr class="docutils" />
+<section id="disk-post-write-hook-custom-update-weight-post-write-path">
+<span id="disk-权重同步-post-write-hook--custom-update-weight-post-write-path"></span><h3>Disk 权重同步 Post-Write Hook（<code class="docutils literal notranslate"><span class="pre">--custom-update-weight-post-write-path</span></code>）<a class="headerlink" href="#disk-post-write-hook-custom-update-weight-post-write-path" title="Link to this heading">#</a></h3>
+<p><strong>签名</strong>：</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">hook</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">version_dir</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">rollout_engines</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</pre></div>
+</div>
+<p><strong>用途</strong>：在 disk 权重同步（<code class="docutils literal notranslate"><span class="pre">--update-weight-transport</span> <span class="pre">disk</span></code>，full 或 delta 模式）的文件写完之后、
+engine 读取之前，在每个训练 rank 上调用。用于在非 POSIX 共享文件系统上发布写入——例如 commit
+一个对象存储挂载——否则其他 host 无法看到这些文件。hook 会在每个 rank 上被调用，需要自行去重
+（例如每个容器只执行一次）。</p>
+<p>读取侧的对应 hook 运行在推理引擎内部、engine 覆盖的每个 host 上，因此它是一个 vllm server
+参数而不是 vime hook：传入 <code class="docutils literal notranslate"><span class="pre">--vllm-custom-pull-weights-pre-read-hook</span> <span class="pre">&lt;import.path&gt;</span></code>，签名为
+<code class="docutils literal notranslate"><span class="pre">hook(source_dir:</span> <span class="pre">str,</span> <span class="pre">target_version:</span> <span class="pre">int)</span></code>——在 <code class="docutils literal notranslate"><span class="pre">pull_weights</span></code> 读取已发布权重之前调用
+（例如刷新挂载视图）。完整机制见 <a class="reference internal" href="../advanced/delta-weight-sync.html"><span class="std std-doc">Delta 权重同步</span></a>。</p>
+</section>
+</section>
+<section id="id4">
+<span id="自定义函数路径的测试"></span><h2>自定义函数路径的测试<a class="headerlink" href="#id4" title="Link to this heading">#</a></h2>
+<p>vime 现在也提供了一组 CPU 契约测试，用于校验这些 customization 接口。测试会通过字符串形式的导入路径来动态加载组件，因此既能回归仓库内置 hook，也能验证用户通过和训练时完全相同的 CLI 参数传入的自定义实现。</p>
+<p>这些测试统一放在 <code class="docutils literal notranslate"><span class="pre">tests/plugin_contracts/</span></code> 目录下，并按 hook 形态归并成少数几个文件：</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">tests/plugin_contracts/test_plugin_rollout_contracts.py</span></code>
+覆盖 <code class="docutils literal notranslate"><span class="pre">--rollout-function-path</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tests/plugin_contracts/test_plugin_generate_contracts.py</span></code>
+覆盖 <code class="docutils literal notranslate"><span class="pre">--custom-generate-function-path</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tests/plugin_contracts/test_plugin_path_loading_contracts.py</span></code>
+覆盖 <code class="docutils literal notranslate"><span class="pre">--eval-function-path</span></code>、<code class="docutils literal notranslate"><span class="pre">--custom-rm-path</span></code>、<code class="docutils literal notranslate"><span class="pre">--dynamic-sampling-filter-path</span></code>、<code class="docutils literal notranslate"><span class="pre">--buffer-filter-path</span></code>、<code class="docutils literal notranslate"><span class="pre">--data-source-path</span></code>、<code class="docutils literal notranslate"><span class="pre">--rollout-sample-filter-path</span></code>、<code class="docutils literal notranslate"><span class="pre">--rollout-all-samples-process-path</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tests/plugin_contracts/test_plugin_runtime_hook_contracts.py</span></code>
+覆盖 <code class="docutils literal notranslate"><span class="pre">--custom-rollout-log-function-path</span></code>、<code class="docutils literal notranslate"><span class="pre">--custom-eval-rollout-log-function-path</span></code>、<code class="docutils literal notranslate"><span class="pre">--custom-reward-post-process-path</span></code>、<code class="docutils literal notranslate"><span class="pre">--custom-convert-samples-to-train-data-path</span></code>、<code class="docutils literal notranslate"><span class="pre">--rollout-data-postprocess-path</span></code></p></li>
+</ul>
+<p>本地运行全部 customization 契约测试：</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>tests/plugin_contracts/test_plugin_rollout_contracts.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>tests/plugin_contracts/test_plugin_generate_contracts.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>tests/plugin_contracts/test_plugin_path_loading_contracts.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>tests/plugin_contracts/test_plugin_runtime_hook_contracts.py
+</pre></div>
+</div>
+<p>每个测试文件也支持直接通过 <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">tests/plugin_contracts/&lt;file&gt;.py</span></code> 执行。
+Buildkite 会在始终运行的 <code class="docutils literal notranslate"><span class="pre">plugin-contracts</span></code> CPU step 中执行全部四个契约测试。</p>
+<p>如果你要验证自己的自定义实现，可以直接设置环境变量，例如 <code class="docutils literal notranslate"><span class="pre">VIME_CONTRACT_ROLLOUT_FUNCTION_PATH</span></code>、<code class="docutils literal notranslate"><span class="pre">VIME_CONTRACT_CUSTOM_RM_PATH</span></code>，也可以在直接运行测试文件时传参，例如：</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>tests/plugin_contracts/test_plugin_rollout_contracts.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--rollout-function-path<span class="w"> </span>my_project.custom_rollout.generate_rollout
+</pre></div>
+</div>
+<p>验证时只需将插件路径替换成你的模块路径，断言逻辑（函数签名、返回结构、副作用）保持不变即可。</p>
+</section>
+</section>
+
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="usage.html"
+       title="上一页">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">上一页</p>
+        <p class="prev-next-title">使用文档</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="agent.html"
+       title="下一页">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">下一页</p>
+        <p class="prev-next-title">Agentic RL 训练路线图</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> 目录
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id2">自定义接口概览</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#customization-agentic-workflow">通过 customization 接口实现 agentic workflow</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id3">详细接口参考</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rollout-function-path"><code class="docutils literal notranslate"><span class="pre">--rollout-function-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-generate-function-path"><code class="docutils literal notranslate"><span class="pre">--custom-generate-function-path</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#prompt">一个 prompt 产生多个训练样本</a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-rm-path"><code class="docutils literal notranslate"><span class="pre">--custom-rm-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#dynamic-sampling-filter-path"><code class="docutils literal notranslate"><span class="pre">--dynamic-sampling-filter-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#buffer-filter-path"><code class="docutils literal notranslate"><span class="pre">--buffer-filter-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rollout-sample-filter-path"><code class="docutils literal notranslate"><span class="pre">--rollout-sample-filter-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rollout-all-samples-process-path"><code class="docutils literal notranslate"><span class="pre">--rollout-all-samples-process-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rollout-data-postprocess-path"><code class="docutils literal notranslate"><span class="pre">--rollout-data-postprocess-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-loss-function-path"><code class="docutils literal notranslate"><span class="pre">--custom-loss-function-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-tis-function-path"><code class="docutils literal notranslate"><span class="pre">--custom-tis-function-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-pg-loss-reducer-function-path"><code class="docutils literal notranslate"><span class="pre">--custom-pg-loss-reducer-function-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-reward-post-process-path"><code class="docutils literal notranslate"><span class="pre">--custom-reward-post-process-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-convert-samples-to-train-data-path"><code class="docutils literal notranslate"><span class="pre">--custom-convert-samples-to-train-data-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#logging-functions">Logging functions</a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#rollout-custom-rollout-log-function-path">训练 Rollout 日志 (<code class="docutils literal notranslate"><span class="pre">--custom-rollout-log-function-path</span></code>)</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#rollout-custom-eval-rollout-log-function-path">评估 Rollout 日志 (<code class="docutils literal notranslate"><span class="pre">--custom-eval-rollout-log-function-path</span></code>)</a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#data-source-path"><code class="docutils literal notranslate"><span class="pre">--data-source-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#eval-function-path"><code class="docutils literal notranslate"><span class="pre">--eval-function-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#megatron-hooks">Megatron hooks</a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#megatron-custom-megatron-init-path">Megatron 初始化 (<code class="docutils literal notranslate"><span class="pre">--custom-megatron-init-path</span></code>)</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#log-prob-hook-custom-megatron-before-log-prob-hook-path">Log Prob 前 Hook (<code class="docutils literal notranslate"><span class="pre">--custom-megatron-before-log-prob-hook-path</span></code>)</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#hook-custom-megatron-before-train-step-hook-path">训练步骤前 Hook (<code class="docutils literal notranslate"><span class="pre">--custom-megatron-before-train-step-hook-path</span></code>)</a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#moe">MoE 路由重放</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#disk-post-write-hook-custom-update-weight-post-write-path">Disk 权重同步 Post-Write Hook（<code class="docutils literal notranslate"><span class="pre">--custom-update-weight-post-write-path</span></code>）</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id4">自定义函数路径的测试</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+作者： Vime Team
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2025-2026, Vime.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    <p class="last-updated">
+  最后更新于 2026 年 12 月 30 日.
+  <br/>
+</p>
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>
