@@ -41,39 +41,98 @@ def execute():
     model_dir = shlex.quote(MODEL_DIR)
     prompt_data = shlex.quote(f"{DATASET_DIR}/dapo-math-17k.jsonl")
 
-    train_args = (
-        f"--hf-checkpoint {model_dir} --ref-load {model_dir} "
+    checkpoint_args = (
+        f"--hf-checkpoint {model_dir} "
+        f"--ref-load {model_dir} "
         f"--load {model_dir} "
-        f"--prompt-data {prompt_data} --input-key prompt --label-key label "
-        "--apply-chat-template --rollout-shuffle --rm-type deepscaler "
+    )
+
+    rollout_args = (
+        f"--prompt-data {prompt_data} "
+        "--input-key prompt "
+        "--label-key label "
+        "--apply-chat-template "
+        "--rollout-shuffle "
+        "--rm-type deepscaler "
         f"--num-rollout {NUM_ROLLOUT} "
-        "--rollout-batch-size 8 --n-samples-per-prompt 8 "
-        "--rollout-max-response-len 8192 --rollout-temperature 1 "
-        "--global-batch-size 64 --balance-data "
-        "--tensor-model-parallel-size 2 --sequence-parallel "
-        "--pipeline-model-parallel-size 1 --context-parallel-size 1 "
-        "--expert-model-parallel-size 8 --expert-tensor-parallel-size 1 "
+        "--rollout-batch-size 8 "
+        "--n-samples-per-prompt 8 "
+        "--rollout-max-response-len 8192 "
+        "--rollout-temperature 1 "
+        "--global-batch-size 64 "
+        "--balance-data "
+    )
+
+    parallel_args = (
+        "--tensor-model-parallel-size 2 "
+        "--sequence-parallel "
+        "--pipeline-model-parallel-size 1 "
+        "--context-parallel-size 1 "
+        "--expert-model-parallel-size 8 "
+        "--expert-tensor-parallel-size 1 "
         "--moe-token-dispatcher-type alltoall "
-        "--recompute-granularity full --recompute-method uniform "
-        "--recompute-num-layers 1 --micro-batch-size 1 "
-        "--use-dynamic-batch-size --max-tokens-per-gpu 9216 "
-        "--advantage-estimator grpo --kl-loss-coef 0.00 "
-        "--kl-loss-type low_var_kl --entropy-coef 0.00 "
-        "--eps-clip 0.2 --eps-clip-high 0.28 "
-        "--optimizer adam --lr 1e-6 --lr-decay-style constant "
-        "--weight-decay 0.1 --adam-beta1 0.9 --adam-beta2 0.98 "
-        "--optimizer-cpu-offload --overlap-cpu-optimizer-d2h-h2d "
+        "--recompute-granularity full "
+        "--recompute-method uniform "
+        "--recompute-num-layers 1 "
+        "--micro-batch-size 1 "
+        "--use-dynamic-batch-size "
+        "--max-tokens-per-gpu 9216 "
+    )
+
+    grpo_args = (
+        "--advantage-estimator grpo "
+        "--kl-loss-coef 0.00 "
+        "--kl-loss-type low_var_kl "
+        "--entropy-coef 0.00 "
+        "--eps-clip 0.2 "
+        "--eps-clip-high 0.28 "
+    )
+
+    optimizer_args = (
+        "--optimizer adam "
+        "--lr 1e-6 "
+        "--lr-decay-style constant "
+        "--weight-decay 0.1 "
+        "--adam-beta1 0.9 "
+        "--adam-beta2 0.98 "
+        "--optimizer-cpu-offload "
+        "--overlap-cpu-optimizer-d2h-h2d "
         "--use-precision-aware-optimizer "
+    )
+
+    vllm_args = (
         "--vllm-additional-config '{\"weight_nz_mode\":0}' "
-        "--rollout-num-gpus-per-engine 4 --vllm-enable-expert-parallel "
+        "--rollout-num-gpus-per-engine 4 "
+        "--vllm-enable-expert-parallel "
         "--vllm-gpu-memory-utilization 0.7 "
-        "--attention-dropout 0.0 --hidden-dropout 0.0 "
-        "--accumulate-allreduce-grads-in-fp32 --attention-softmax-in-fp32 "
-        "--attention-backend flash --use-flash-attn "
+    )
+
+    model_args = (
+        "--attention-dropout 0.0 "
+        "--hidden-dropout 0.0 "
+        "--accumulate-allreduce-grads-in-fp32 "
+        "--attention-softmax-in-fp32 "
+        "--attention-backend flash "
+        "--use-flash-attn "
+    )
+
+    runtime_args = (
         "--train-backend megatron "
-        "--actor-num-nodes 1 --actor-num-gpus-per-node 8 "
+        "--actor-num-nodes 1 "
+        "--actor-num-gpus-per-node 8 "
         "--rollout-num-gpus 8 "
         "--ci-test "
+    )
+
+    train_args = (
+        checkpoint_args
+        + rollout_args
+        + parallel_args
+        + grpo_args
+        + optimizer_args
+        + vllm_args
+        + model_args
+        + runtime_args
     )
 
     return run_guarded_training(
@@ -85,6 +144,8 @@ def execute():
             "VLLM_WORKER_MULTIPROC_METHOD": "spawn",
             "VLLM_ASCEND_ENABLE_NZ": "0",
             "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
+            "HCCL_BUFFSIZE": "512",  # 1024 -> 512
+            "HCCL_BUFFSIZE_EP": "2048",
         },
         num_rollout=NUM_ROLLOUT,
     )

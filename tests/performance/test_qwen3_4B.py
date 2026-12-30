@@ -40,37 +40,97 @@ def execute():
     model_dir = shlex.quote(MODEL_DIR)
     prompt_data = shlex.quote(f"{DATASET_DIR}/dapo-math-17k.jsonl")
 
-    train_args = (
-        f"--hf-checkpoint {model_dir} --ref-load {model_dir} "
-        f"--load {model_dir} --no-load-optim "
-        f"--prompt-data {prompt_data} --input-key prompt --label-key label "
-        "--apply-chat-template --rollout-shuffle --rm-type math "
+    checkpoint_args = (
+        f"--hf-checkpoint {model_dir} "
+        f"--ref-load {model_dir} "
+        f"--load {model_dir} "
+        "--no-load-optim "
+    )
+
+    rollout_args = (
+        f"--prompt-data {prompt_data} "
+        "--input-key prompt "
+        "--label-key label "
+        "--apply-chat-template "
+        "--rollout-shuffle "
+        "--rm-type math "
         f"--num-rollout {NUM_ROLLOUT} "
-        "--rollout-batch-size 32 --n-samples-per-prompt 8 "
-        "--rollout-max-response-len 2048 --rollout-temperature 1 "
-        "--global-batch-size 256 --balance-data "
-        "--tensor-model-parallel-size 4 --pipeline-model-parallel-size 1 "
-        "--context-parallel-size 1 --expert-model-parallel-size 1 "
-        "--recompute-granularity full --recompute-method uniform "
-        "--recompute-num-layers 1 --use-dynamic-batch-size "
+        "--rollout-batch-size 32 "
+        "--n-samples-per-prompt 8 "
+        "--rollout-max-response-len 2048 "
+        "--rollout-temperature 1 "
+        "--global-batch-size 256 "
+        "--balance-data "
+    )
+
+    parallel_args = (
+        "--tensor-model-parallel-size 4 "
+        "--pipeline-model-parallel-size 1 "
+        "--context-parallel-size 1 "
+        "--expert-model-parallel-size 1 "
+        "--recompute-granularity full "
+        "--recompute-method uniform "
+        "--recompute-num-layers 1 "
+        "--use-dynamic-batch-size "
         "--max-tokens-per-gpu 8192 "
-        "--advantage-estimator grpo --kl-loss-coef 0.0 "
-        "--kl-loss-type low_var_kl --entropy-coef 0.0 "
-        "--eps-clip 0.2 --eps-clip-high 0.28 "
-        "--optimizer adam --lr 1e-6 --lr-decay-style constant "
-        "--weight-decay 0.1 --adam-beta1 0.9 --adam-beta2 0.98 "
-        "--optimizer-cpu-offload --overlap-cpu-optimizer-d2h-h2d "
+        "--micro-batch-size 1 "
+    )
+
+    grpo_args = (
+        "--advantage-estimator grpo "
+        "--kl-loss-coef 0.0 "
+        "--kl-loss-type low_var_kl "
+        "--entropy-coef 0.0 "
+        "--eps-clip 0.2 "
+        "--eps-clip-high 0.28 "
+    )
+
+    optimizer_args = (
+        "--optimizer adam "
+        "--lr 1e-6 "
+        "--lr-decay-style constant "
+        "--weight-decay 0.1 "
+        "--adam-beta1 0.9 "
+        "--adam-beta2 0.98 "
+        "--optimizer-cpu-offload "
+        "--overlap-cpu-optimizer-d2h-h2d "
         "--use-precision-aware-optimizer "
+    )
+
+    vllm_args = (
         "--vllm-additional-config '{\"weight_nz_mode\":0}' "
-        "--rollout-num-gpus-per-engine 4 --vllm-enable-sleep-mode "
-        "--vllm-gpu-memory-utilization 0.7 --vllm-max-model-len 4096 "
-        "--attention-dropout 0.0 --hidden-dropout 0.0 "
-        "--accumulate-allreduce-grads-in-fp32 --attention-softmax-in-fp32 "
-        "--attention-backend flash --micro-batch-size 1 --use-flash-attn "
+        "--rollout-num-gpus-per-engine 4 "
+        "--vllm-enable-sleep-mode "
+        "--vllm-gpu-memory-utilization 0.7 "
+        "--vllm-max-model-len 4096 "
+    )
+
+    model_args = (
+        "--attention-dropout 0.0 "
+        "--hidden-dropout 0.0 "
+        "--accumulate-allreduce-grads-in-fp32 "
+        "--attention-softmax-in-fp32 "
+        "--attention-backend flash "
+        "--use-flash-attn "
+    )
+
+    runtime_args = (
         "--train-backend megatron "
-        "--actor-num-nodes 1 --actor-num-gpus-per-node 4 "
+        "--actor-num-nodes 1 "
+        "--actor-num-gpus-per-node 4 "
         "--rollout-num-gpus 4 "
         "--ci-test "
+    )
+
+    train_args = (
+        checkpoint_args
+        + rollout_args
+        + parallel_args
+        + grpo_args
+        + optimizer_args
+        + vllm_args
+        + model_args
+        + runtime_args
     )
 
     return run_guarded_training(
