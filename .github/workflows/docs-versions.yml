@@ -5,24 +5,24 @@ on:
   workflow_dispatch:
     inputs:
       operation:
-        description: "deploy = change homepage, preview = snapshot only, restore = latest, cleanup = remove unpinned history"
+        description: "选择操作。deploy 更新首页，preview 仅生成独立预览，restore 恢复最新版，pin 保护版本，unpin 取消保护，delete 删除指定版本，cleanup 清理历史版本并保留当前首页和受保护版本。"
         type: choice
         required: true
         default: deploy
         options: [deploy, preview, restore, pin, unpin, delete, cleanup]
       commit:
-        description: "Commit SHA (7–40 hex digits). Required for pin, unpin and delete. Ignored by restore and cleanup."
+        description: "提交号（7～40 位十六进制字符）。latest 表示 docs-preview 最新提交。pin、unpin、delete 必须填提交号，restore 和 cleanup 忽略此项。"
         type: string
         default: latest
       protect:
-        description: "Protect this snapshot from cleanup (deploy, preview, restore). Use unpin to remove protection."
+        description: "保护此版本，清理时保留。适用于 deploy、preview 和 restore。要取消保护，请选择 unpin。"
         type: boolean
         default: false
       label:
-        description: "Optional display name for a protected snapshot (pin or protect)"
+        description: "受保护版本的显示名称（可选），例如“首页改版前”。选择 pin 或勾选保护时可填。"
         type: string
       rebuild:
-        description: "Rebuild an existing snapshot from source instead of reusing it (deploy, preview, restore)"
+        description: "从源码重新构建此版本。未勾选时优先复用已有网页。适用于 deploy、preview 和 restore。"
         type: boolean
         default: false
 
