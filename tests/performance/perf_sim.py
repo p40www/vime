@@ -361,11 +361,8 @@ def _notify_improvement(case, results):
 def _history_pair(case, run):
     """Load both runs from the same source, independent of the regular demo baseline."""
     from_logs = case == "qwen3_30B_A3B"
-    if from_logs:
-        # Run 1 minimizes the guard's Step Time jitter across the five build 1066 logs.
-        baseline_run, candidates = "1", ("2", "3", "4", "5")
-    else:
-        baseline_run, candidates = "2", ("1", "3")
+    baseline_run = "2"
+    candidates = ("1", "3", "4", "5") if from_logs else ("1", "3")
     if run not in candidates:
         raise ValueError(f"Unexpected history run {run} for {case}")
 

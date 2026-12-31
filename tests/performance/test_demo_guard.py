@@ -200,8 +200,8 @@ class DemoLogHistoryTest(unittest.TestCase):
                 BUILDKITE="false",
             )
         )
-        self.base = sim._generate(self.case, seed=1, steps=pc.MAX_STEPS)
-        sim._write_log(self.base, self.root / "build1066-run1.log")
+        self.base = sim._generate(self.case, seed=2, steps=pc.MAX_STEPS)
+        sim._write_log(self.base, self.root / "build1066-run2.log")
 
     def test_engine_values_override_requested_tp_and_context(self):
         log = self.root / "args.log"
@@ -249,7 +249,7 @@ class DemoLogHistoryTest(unittest.TestCase):
             patch.object(summary, "publish_job") as publish,
             patch("builtins.print"),
         ):
-            for run in ("2", "3", "4", "5"):
+            for run in ("1", "3", "4", "5"):
                 with self.subTest(run=run), patch.dict(os.environ, PERF_HISTORY_RUN=run):
                     current = sim._generate(self.case, seed=int(run), steps=pc.MAX_STEPS)
                     sim._write_log(current, self.root / f"build1066-run{run}.log")
@@ -258,17 +258,17 @@ class DemoLogHistoryTest(unittest.TestCase):
                     self.assertNotIn("Baseline", params)
                     self.assertNotIn("Current", params)
                     result = json.loads((self.out / f"perf_{self.case}.json").read_text())
-                    self.assertEqual(result["mode"], f"HISTORY-1-VS-{run}")
-                    self.assertEqual(result["baseline"], "build1066-run1.log")
+                    self.assertEqual(result["mode"], f"HISTORY-2-VS-{run}")
+                    self.assertEqual(result["baseline"], "build1066-run2.log")
                     self.assertEqual(result["candidate"], f"build1066-run{run}.log")
                     self.assertEqual(result["curves"]["step_time"], [round(t, 4) for t in current["step_time"]])
-                    baseline = json.loads((self.out / f"test_{self.case}_baseline_1.json").read_text())
+                    baseline = json.loads((self.out / f"test_{self.case}_baseline_2.json").read_text())
                     self.assertEqual(baseline["curves"], self.base)
                     self.assertEqual(len(result["results"]), 8)
 
     def test_30b_rejects_self_comparison_and_missing_or_incomplete_logs(self):
         with self.assertRaises(ValueError):
-            sim._history_pair(self.case, "1")
+            sim._history_pair(self.case, "2")
         with self.assertRaises(FileNotFoundError):
             sim._history_pair(self.case, "3")
         (self.root / "build1066-run3.log").write_text("partial log", encoding="utf-8")
