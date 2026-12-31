@@ -95,9 +95,6 @@ def render(steps, build_url):
     for status, (_, color, title) in STATES.items():
         if counts[status]:
             stats.append(f'<span class="{color} bold">{counts[status]} {title}</span>')
-    expected = sum(step["env"].get("DEMO_MODE") == "FAIL" for step in steps)
-    if expected:
-        stats.append(f"含 {expected} 个预期失败的模拟任务")
     header = _columns("状态", "任务名称", "失败项", "异常指标或步耗时变化")
     parts = [
         "### Vime 性能看护",
