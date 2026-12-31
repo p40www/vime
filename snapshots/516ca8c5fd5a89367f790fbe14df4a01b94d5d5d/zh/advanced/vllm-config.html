@@ -1,0 +1,1240 @@
+
+<!DOCTYPE html>
+
+
+<html lang="zh" data-content_root="../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>vLLM Config：高级引擎部署 &#8212; Vime</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=4418a689" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom_log.css?v=1490a3ff" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+
+    <script src="../_static/documentation_options.js?v=ceb54874"></script>
+    <script src="../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=ccdb6887"></script>
+    <script src="../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'advanced/vllm-config';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script data-layout="root" src="../_static/js/lang-toggle.js?v=76fc5132"></script>
+    <link rel="icon" href="../_static/logo.ico"/>
+    <link rel="index" title="索引" href="../genindex.html" />
+    <link rel="search" title="搜索" href="../search.html" />
+    <link rel="next" title="投机采样" href="speculative-decoding.html" />
+    <link rel="prev" title="Delta 权重同步" href="delta-weight-sync.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="zh"/>
+  <meta name="docsearch:version" content="0.4.0" />
+    <meta name="docbuild:last-update" content="2026 年 12 月 31 日"/>
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">跳转至主要内容</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>回到顶部</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="版本警告"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="网页导航">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button class="btn search-button-field search-button__button pst-js-only" title="搜索" aria-label="搜索" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">搜索</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="搜索" aria-label="搜索" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">搜索</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="当前页面">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../_static/logo.jpg" class="logo__image only-light" alt="Vime - Home"/>
+    <img src="../_static/logo.jpg" class="logo__image only-dark pst-js-only" alt="Vime - Home"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="搜索" aria-label="搜索" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">搜索</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        <ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="../library.html">文档资料库</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../get_started/index.html">从这里开始</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../training/index.html">训练与算法</a></li>
+<li class="toctree-l2 current active has-children"><a class="reference internal" href="../rollout/index.html">Rollout 与调度</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="rl-systems.html">看懂你正在搭建的 RL 系统</a></li>
+<li class="toctree-l3"><a class="reference internal" href="rollout-scheduling.html">同步、partial 与 distributed fully async rollout</a></li>
+<li class="toctree-l3"><a class="reference internal" href="straw.html">使用 straw 持久化 rollout</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pd-disaggregation.html">PD 分离</a></li>
+<li class="toctree-l3"><a class="reference internal" href="external-rollout-engines.html">External Rollout Engines 配置路线图</a></li>
+<li class="toctree-l3"><a class="reference internal" href="delta-weight-sync.html">Delta 权重同步</a></li>
+<li class="toctree-l3 current active"><a class="current reference internal" href="#">vLLM Config：高级引擎部署</a></li>
+<li class="toctree-l3"><a class="reference internal" href="speculative-decoding.html">投机采样</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2"><a class="reference internal" href="../operations/index.html">调试、性能分析与恢复</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../examples/index.html">任务教程</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer_guide/index.html">开发与 CI</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../platform_support/index.html">硬件平台</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../blogs/index.html">设计文章与版本发布</a></li>
+</ul>
+</details></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-source-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Source repositories">
+    <i class="fab fa-github"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime" target="_blank"
+   class="btn btn-sm btn-source-repository-button dropdown-item"
+   title="源码库"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+<span class="btn__text-container">Repository</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime/blob/main/docs/zh/advanced/vllm-config.md?plain=1" target="_blank"
+   class="btn btn-sm btn-source-file-button dropdown-item"
+   title="Show source"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-code"></i>
+  </span>
+<span class="btn__text-container">Show source</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime/edit/main/docs/zh/advanced/vllm-config.md" target="_blank"
+   class="btn btn-sm btn-source-edit-button dropdown-item"
+   title="Suggest edit"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-pencil-alt"></i>
+  </span>
+<span class="btn__text-container">Suggest edit</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime/issues/new?title=Issue%20on%20page%20%2Fadvanced/vllm-config.html&body=Your%20issue%20content%20here." target="_blank"
+   class="btn btn-sm btn-source-issues-button dropdown-item"
+   title="创建议题"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-lightbulb"></i>
+  </span>
+<span class="btn__text-container">Open issue</span>
+</a>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="下载此页面">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../_sources/advanced/vllm-config.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="下载源文件"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="列印成 PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="全屏模式"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="亮色"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="暗色"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>亮色</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>暗色</button></li>
+  </ul>
+</div>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="搜索" aria-label="搜索" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+<div class="guide-nav d-print-none">
+  
+<nav class="vime-nav" aria-label="文档导航">
+  <a href="../index.html#install">快速开始</a>
+  <a href="../index.html#tasks">任务示例</a>
+  <a href="../index.html#systems">训练与部署</a>
+  <a href="../index.html#developers">开发者</a>
+  <a href="../index.html#community">社区</a>
+  <a href="../library.html">所有文档</a>
+</nav>
+  <a class="guide-version" href="https://github.com/vllm-project/vime/releases">latest ↗</a>
+</div>
+
+
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>vLLM Config：高级引擎部署</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> 目录 </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id1">架构概览</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#vllm-python">独立的 vLLM Python 环境</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id2">配置格式</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id3">字段参考</a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#id4">模型级字段</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#id5">服务器组级字段</a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#worker">Worker 类型</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id6">使用模式</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id7">1. 基本单模型部署</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pd">2. PD 分离</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id8">3. 多模型服务</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id9">4. 多模型 + PD 分离</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#gpu">5. 占位组用于 GPU 预留</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#engineargs">6. 按组覆盖 EngineArgs</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#vllm">7. 独立 vLLM 启动器</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#router">Router 配置</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id10">Router 策略</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#agent">多轮 Agent 的会话亲和路由</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id11">解析规则</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id12">互斥</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#agentic">完整示例：多模型 Agentic 训练</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#faq">FAQ</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#q-pd-regular">Q: 同一模型内可以混用 PD 和 regular 组吗？</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#q-num-gpus-num-gpus-per-engine">Q: 如果 <code class="docutils literal notranslate"><span class="pre">num_gpus</span></code> 不能被 <code class="docutils literal notranslate"><span class="pre">num_gpus_per_engine</span></code> 整除怎么办？</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#q-model-path">Q: 同一模型内的不同服务器组可以使用不同的 model path 吗？</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#q-router">Q: 运行时如何获取特定模型的 router 地址？</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#q-vllm-config">Q: 可以不训练，只用 <code class="docutils literal notranslate"><span class="pre">--vllm-config</span></code> 做推理吗？</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#q-vllm-config-prefill-num-servers">Q: <code class="docutils literal notranslate"><span class="pre">--vllm-config</span></code> 和 <code class="docutils literal notranslate"><span class="pre">--prefill-num-servers</span></code> 是什么关系？</a></li>
+</ul>
+</li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="vllm-config">
+<span id="vllm-config高级引擎部署"></span><h1>vLLM Config：高级引擎部署<a class="headerlink" href="#vllm-config" title="Link to this heading">#</a></h1>
+<p><code class="docutils literal notranslate"><span class="pre">--vllm-config</span></code> 是一个基于 YAML 的配置系统，用于在 vime 中精细控制 vLLM 引擎的部署。它支持<strong>多模型服务</strong>、<strong>Prefill-Decode (PD) 分离</strong>、<strong>异构服务器组</strong>，甚至可以作为复杂推理拓扑的<strong>独立 vLLM 启动器</strong>。</p>
+<hr class="docutils" />
+<section id="id1">
+<span id="架构概览"></span><h2>架构概览<a class="headerlink" href="#id1" title="Link to this heading">#</a></h2>
+<p>在默认配置（不使用 <code class="docutils literal notranslate"><span class="pre">--vllm-config</span></code>）下，vime 部署单个模型，放在单个 router 后面，使用统一的服务器组：</p>
+<p><img alt="架构概览" src="../_images/arch.png" /></p>
+<p>使用 <code class="docutils literal notranslate"><span class="pre">--vllm-config</span></code> 后，vLLM 部署扩展为多模型、多 router 拓扑：</p>
+<p><img alt="vllm-config 架构" src="../_images/vllm_config.png" /></p>
+<p><strong>核心设计原则：</strong></p>
+<ul class="simple">
+<li><p><strong>每个模型拥有独立的 router。</strong> 模型在路由层隔离，支持独立的负载均衡和容错。</p></li>
+<li><p><strong>同一模型内的服务器组可以异构。</strong> 不同组可以有不同的 TP 大小、worker 类型（prefill/decode/regular）和 vLLM server 参数覆盖。</p></li>
+<li><p><strong>权重同步按模型维度。</strong> 只有 <code class="docutils literal notranslate"><span class="pre">update_weights:</span> <span class="pre">true</span></code> 的模型会接收来自训练的权重更新。冻结的模型（reference、reward 等）保持原样。</p></li>
+</ul>
+</section>
+<hr class="docutils" />
+<section id="vllm-python">
+<span id="独立的-vllm-python-环境"></span><h2>独立的 vLLM Python 环境<a class="headerlink" href="#vllm-python" title="Link to this heading">#</a></h2>
+<p>通过 <code class="docutils literal notranslate"><span class="pre">--vllm-python-executable</span></code>，可以让 vime 管理的 vLLM 服务使用与 Megatron 不同的 Python 环境：</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>train.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--vllm-python-executable<span class="w"> </span>/path/to/vllm-env/bin/python<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>...
+</pre></div>
+</div>
+<p>Ray 控制 actor 和 router 继续使用训练环境，只有 vLLM 服务及其 worker 使用指定的 executable，服务参数通过 JSON 传递。默认部署和 <code class="docutils literal notranslate"><span class="pre">--vllm-config</span></code> 均支持该选项，包括 PD 分离和多节点引擎。不设置该选项时，继续使用原来的 multiprocessing 启动方式。</p>
+<p>两个环境都需要能导入同一份 vime checkout，可通过安装或作业的 <code class="docutils literal notranslate"><span class="pre">PYTHONPATH</span></code> 提供。训练环境仍需 vLLM 的 Python 辅助模块及 router 包；两个环境应使用一致的 vLLM 版本，以匹配参数定义和权重更新协议。推理环境需要自身的 vLLM 依赖，但不需要 Megatron。两个环境可以各自保留 PyTorch、Triton、CUDA 库和编译扩展，不要把另一个环境的整个 <code class="docutils literal notranslate"><span class="pre">site-packages</span></code> 加入 <code class="docutils literal notranslate"><span class="pre">PYTHONPATH</span></code>。</p>
+<p>使用 conda 环境时，可以自行编写 wrapper，例如 <code class="docutils literal notranslate"><span class="pre">serve-python.sh</span></code>，将占位符替换为你自己的 conda 安装路径和环境名称：</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="ch">#!/usr/bin/env bash</span>
+<span class="nb">set</span><span class="w"> </span>-e
+<span class="nb">source</span><span class="w"> </span>/path/to/miniconda/etc/profile.d/conda.sh
+conda<span class="w"> </span>activate<span class="w"> </span>your-serving-env
+<span class="nb">exec</span><span class="w"> </span>python<span class="w"> </span><span class="s2">"</span><span class="nv">$@</span><span class="s2">"</span>
+</pre></div>
+</div>
+<p>为脚本添加可执行权限，并将其路径传给 vime：</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>chmod<span class="w"> </span>+x<span class="w"> </span>/path/to/serve-python.sh
+python<span class="w"> </span>train.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--vllm-python-executable<span class="w"> </span>/path/to/serve-python.sh<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>...
+</pre></div>
+</div>
+<p>通过 <code class="docutils literal notranslate"><span class="pre">exec</span> <span class="pre">python</span> <span class="pre">&quot;$&#64;&quot;</span></code> 透传 Python 参数并保留进程归属关系。每个 rollout 节点上都须能通过配置的路径访问 wrapper、conda 安装和推理环境。</p>
+<p>环境选择不会改变权重同步方式：CUDA IPC 和 NCCL 仍需满足库和硬件兼容性要求；无法满足时使用 disk transport，详见<a class="reference internal" href="external-rollout-engines.html#id2"><span class="std std-ref">外部 rollout 引擎</span></a>。</p>
+</section>
+<section id="id2">
+<span id="配置格式"></span><h2>配置格式<a class="headerlink" href="#id2" title="Link to this heading">#</a></h2>
+<p>配置文件是一个 YAML 文档，顶层 <code class="docutils literal notranslate"><span class="pre">vllm</span></code> 键包含一个模型定义列表：</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">vllm</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;model_name&gt;</span><span class="w">              </span><span class="c1"># 必填。模型的唯一标识符。</span>
+<span class="w">    </span><span class="nt">model_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;path&gt;</span><span class="w">              </span><span class="c1"># 可选。HF checkpoint 路径。默认使用 --hf-checkpoint。</span>
+<span class="w">    </span><span class="nt">update_weights</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;bool&gt;</span><span class="w">          </span><span class="c1"># 可选。是否从训练同步权重。自动推断。</span>
+<span class="w">    </span><span class="nt">num_gpus_per_engine</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;int&gt;</span><span class="w">      </span><span class="c1"># 可选。该模型所有组中单引擎的默认 worker GPU 总数。</span>
+<span class="w">    </span><span class="nt">server_groups</span><span class="p">:</span><span class="w">                  </span><span class="c1"># 必填。服务器组配置列表。</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">worker_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;type&gt;</span><span class="w">         </span><span class="c1"># 必填。可选：regular、prefill、decode、placeholder。</span>
+<span class="w">        </span><span class="nt">num_gpus</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;int&gt;</span><span class="w">             </span><span class="c1"># 必填。分配给该组的 GPU 总数。</span>
+<span class="w">        </span><span class="nt">num_gpus_per_engine</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;int&gt;</span><span class="w">  </span><span class="c1"># 可选。该组中单引擎的 worker GPU 总数覆盖。</span>
+<span class="w">        </span><span class="nt">overrides</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;dict&gt;</span><span class="w">           </span><span class="c1"># 可选。vLLM EngineArgs 字段覆盖。</span>
+</pre></div>
+</div>
+<section id="id3">
+<span id="字段参考"></span><h3>字段参考<a class="headerlink" href="#id3" title="Link to this heading">#</a></h3>
+<section id="id4">
+<span id="模型级字段"></span><h4>模型级字段<a class="headerlink" href="#id4" title="Link to this heading">#</a></h4>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>字段</p></th>
+<th class="head"><p>类型</p></th>
+<th class="head"><p>默认值</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">name</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">str</span></code></p></td>
+<td><p><strong>必填</strong></p></td>
+<td><p>模型唯一名称（如 <code class="docutils literal notranslate"><span class="pre">&quot;actor&quot;</span></code>、<code class="docutils literal notranslate"><span class="pre">&quot;ref&quot;</span></code>、<code class="docutils literal notranslate"><span class="pre">&quot;reward&quot;</span></code>）。用作 <code class="docutils literal notranslate"><span class="pre">args.vllm_model_routers</span></code> 的 key。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">model_path</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">str</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">args.hf_checkpoint</span></code></p></td>
+<td><p>HuggingFace checkpoint 路径。同一模型内的所有服务器组必须使用相同的 model path。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">update_weights</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
+<td><p>自动推断</p></td>
+<td><p>该模型是否接收训练权重更新。未设置时自动推断：如果 <code class="docutils literal notranslate"><span class="pre">model_path</span></code> 与 <code class="docutils literal notranslate"><span class="pre">--hf-checkpoint</span></code> 匹配则为 <code class="docutils literal notranslate"><span class="pre">true</span></code>，否则为 <code class="docutils literal notranslate"><span class="pre">false</span></code>。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">num_gpus_per_engine</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">int</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">args.rollout_num_gpus_per_engine</span></code></p></td>
+<td><p>该模型中单引擎的默认 worker GPU 总数。各组可单独覆盖。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">server_groups</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">list</span></code></p></td>
+<td><p><strong>必填</strong></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ServerGroupConfig</span></code> 条目列表，定义引擎拓扑。（<code class="docutils literal notranslate"><span class="pre">engine_groups</span></code> 作为向后兼容别名仍可使用。）</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="id5">
+<span id="服务器组级字段"></span><h4>服务器组级字段<a class="headerlink" href="#id5" title="Link to this heading">#</a></h4>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>字段</p></th>
+<th class="head"><p>类型</p></th>
+<th class="head"><p>默认值</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">worker_type</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">str</span></code></p></td>
+<td><p><strong>必填</strong></p></td>
+<td><p>引擎类型：<code class="docutils literal notranslate"><span class="pre">regular</span></code>（标准）、<code class="docutils literal notranslate"><span class="pre">prefill</span></code>（PD prefill worker）、<code class="docutils literal notranslate"><span class="pre">decode</span></code>（PD decode worker）或 <code class="docutils literal notranslate"><span class="pre">placeholder</span></code>（占位，不启动引擎）。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">num_gpus</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">int</span></code></p></td>
+<td><p><strong>必填</strong></p></td>
+<td><p>该组的 GPU 总数。必须 &gt; 0。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">num_gpus_per_engine</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">int</span></code></p></td>
+<td><p>模型的 <code class="docutils literal notranslate"><span class="pre">num_gpus_per_engine</span></code></p></td>
+<td><p>单个引擎实例的 worker GPU 总数：TP × DP × PP × PCP（prefill 上下文并行）。只有 DP、PP 和 PCP 都为 1 时才等于 TP。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">overrides</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">dict</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">{}</span></code></p></td>
+<td><p>vLLM <code class="docutils literal notranslate"><span class="pre">EngineArgs</span></code> 字段覆盖。优先级最高，覆盖 <code class="docutils literal notranslate"><span class="pre">--vllm-*</span></code> CLI 参数和模型级默认值。</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</section>
+<section id="worker">
+<span id="worker-类型"></span><h3>Worker 类型<a class="headerlink" href="#worker" title="Link to this heading">#</a></h3>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>类型</p></th>
+<th class="head"><p>说明</p></th>
+<th class="head"><p>使用场景</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">regular</span></code></p></td>
+<td><p>标准 vLLM 引擎</p></td>
+<td><p>默认模式，同时处理 prefill 和 decode</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">prefill</span></code></p></td>
+<td><p>PD 分离的 prefill worker</p></td>
+<td><p>专门处理 prompt；与 <code class="docutils literal notranslate"><span class="pre">decode</span></code> worker 配对</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">decode</span></code></p></td>
+<td><p>PD 分离的 decode worker</p></td>
+<td><p>专门生成 token；与 <code class="docutils literal notranslate"><span class="pre">prefill</span></code> worker 配对</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">placeholder</span></code></p></td>
+<td><p>占位，不创建引擎</p></td>
+<td><p>为训练共置预留 GPU 或留作未来使用</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</section>
+<hr class="docutils" />
+<section id="id6">
+<span id="使用模式"></span><h2>使用模式<a class="headerlink" href="#id6" title="Link to this heading">#</a></h2>
+<section id="id7">
+<span id="1-基本单模型部署"></span><h3>1. 基本单模型部署<a class="headerlink" href="#id7" title="Link to this heading">#</a></h3>
+<p>最简单的配置，复现默认行为：</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="c1"># vllm_basic.yaml</span>
+<span class="nt">vllm</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">default</span>
+<span class="w">    </span><span class="nt">server_groups</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">worker_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">regular</span>
+<span class="w">        </span><span class="nt">num_gpus</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8</span>
+</pre></div>
+</div>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>train.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--vllm-config<span class="w"> </span>vllm_basic.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--rollout-num-gpus<span class="w"> </span><span class="m">8</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--rollout-num-gpus-per-engine<span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>...
+</pre></div>
+</div>
+<p>这将创建 4 个引擎（8 GPU ÷ 2 GPU/引擎），位于单个 router 之后。</p>
+</section>
+<section id="pd">
+<span id="2-pd-分离"></span><h3>2. PD 分离<a class="headerlink" href="#pd" title="Link to this heading">#</a></h3>
+<p>将 prefill 和 decode 阶段分离到专用服务器组，以提升多轮和 agentic 场景的吞吐量：</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="c1"># vllm_pd.yaml</span>
+<span class="nt">vllm</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actor</span>
+<span class="w">    </span><span class="nt">server_groups</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">worker_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">prefill</span>
+<span class="w">        </span><span class="nt">num_gpus</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4</span>
+<span class="w">        </span><span class="nt">num_gpus_per_engine</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span><span class="w">    </span><span class="c1"># 默认 DP/PP 下为 2 个 prefill 引擎，TP=2</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">worker_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">decode</span>
+<span class="w">        </span><span class="nt">num_gpus</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">12</span>
+<span class="w">        </span><span class="nt">num_gpus_per_engine</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4</span><span class="w">    </span><span class="c1"># 默认 DP/PP 下为 3 个 decode 引擎，TP=4</span>
+</pre></div>
+</div>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>train.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--vllm-config<span class="w"> </span>vllm_pd.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--rollout-num-gpus<span class="w"> </span><span class="m">16</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>...
+</pre></div>
+</div>
+<p><strong>为什么需要 PD 分离？</strong> 在多轮场景中，prefill 和 decode 具有不同的计算特性。Prefill 是计算密集型（处理整个 prompt），而 decode 是内存带宽密集型（逐 token 生成）。分离它们可以：</p>
+<ul class="simple">
+<li><p>为 prefill 使用更小的 TP（提高每 GPU 吞吐量）</p></li>
+<li><p>为 decode 使用更大的 TP（降低延迟）</p></li>
+<li><p>独立扩展 prefill 和 decode 的容量</p></li>
+</ul>
+<blockquote>
+<div><p><strong>注意：</strong> PD 分离使用 vllm-router，并设置 <code class="docutils literal notranslate"><span class="pre">pd_disaggregation=True</span></code>。</p>
+</div></blockquote>
+</section>
+<section id="id8">
+<span id="3-多模型服务"></span><h3>3. 多模型服务<a class="headerlink" href="#id8" title="Link to this heading">#</a></h3>
+<p>同时部署多个模型，每个模型拥有独立的 router：</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="c1"># vllm_multi_model.yaml</span>
+<span class="nt">vllm</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actor</span>
+<span class="w">    </span><span class="nt">update_weights</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">              </span><span class="c1"># 接收训练权重更新</span>
+<span class="w">    </span><span class="nt">server_groups</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">worker_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">regular</span>
+<span class="w">        </span><span class="nt">num_gpus</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8</span>
+<span class="w">        </span><span class="nt">num_gpus_per_engine</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4</span>
+
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ref</span>
+<span class="w">    </span><span class="nt">model_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/path/to/ref_model</span><span class="w">    </span><span class="c1"># 不同的模型 checkpoint</span>
+<span class="w">    </span><span class="nt">update_weights</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span><span class="w">              </span><span class="c1"># 冻结，不更新权重</span>
+<span class="w">    </span><span class="nt">server_groups</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">worker_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">regular</span>
+<span class="w">        </span><span class="nt">num_gpus</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4</span>
+<span class="w">        </span><span class="nt">num_gpus_per_engine</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">reward</span>
+<span class="w">    </span><span class="nt">model_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/path/to/reward_model</span>
+<span class="w">    </span><span class="nt">update_weights</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="w">    </span><span class="nt">server_groups</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">worker_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">regular</span>
+<span class="w">        </span><span class="nt">num_gpus</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4</span>
+<span class="w">        </span><span class="nt">num_gpus_per_engine</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+</pre></div>
+</div>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>train.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--vllm-config<span class="w"> </span>vllm_multi_model.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--rollout-num-gpus<span class="w"> </span><span class="m">16</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--hf-checkpoint<span class="w"> </span>/path/to/actor_model<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--rollout-function-path<span class="w"> </span>my_rollout.generate_rollout<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>...
+</pre></div>
+</div>
+<p><strong>在自定义 rollout 函数中访问模型：</strong></p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">vime.rollout.vllm_rollout</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_model_url</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">vime.utils.http_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">post</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">my_generate</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">sample</span><span class="p">,</span> <span class="n">sampling_params</span><span class="p">):</span>
+    <span class="c1"># 路由到 actor 模型（默认端点为 /inference/v1/generate）</span>
+    <span class="n">actor_url</span> <span class="o">=</span> <span class="n">get_model_url</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="s2">"actor"</span><span class="p">)</span>
+    <span class="n">output</span> <span class="o">=</span> <span class="k">await</span> <span class="n">post</span><span class="p">(</span><span class="n">actor_url</span><span class="p">,</span> <span class="p">{</span>
+        <span class="s2">"token_ids"</span><span class="p">:</span> <span class="n">sample</span><span class="o">.</span><span class="n">tokens</span><span class="p">,</span>
+        <span class="s2">"sampling_params"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"max_tokens"</span><span class="p">:</span> <span class="mi">1024</span><span class="p">,</span> <span class="s2">"temperature"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">"top_p"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">"logprobs"</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span>
+    <span class="p">})</span>
+    <span class="c1"># output["choices"][0] 含 token_ids、logprobs.content[i].logprob 及 finish_reason</span>
+
+    <span class="c1"># 路由到 reference 模型</span>
+    <span class="n">ref_url</span> <span class="o">=</span> <span class="n">get_model_url</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="s2">"ref"</span><span class="p">)</span>
+    <span class="n">ref_output</span> <span class="o">=</span> <span class="k">await</span> <span class="n">post</span><span class="p">(</span><span class="n">ref_url</span><span class="p">,</span> <span class="p">{</span>
+        <span class="s2">"token_ids"</span><span class="p">:</span> <span class="n">sample</span><span class="o">.</span><span class="n">tokens</span><span class="p">,</span>
+        <span class="s2">"sampling_params"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"max_tokens"</span><span class="p">:</span> <span class="mi">1024</span><span class="p">,</span> <span class="s2">"temperature"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">"top_p"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">"logprobs"</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span>
+    <span class="p">})</span>
+
+    <span class="c1"># 路由到 reward 模型（如 OpenAI 兼容 API）</span>
+    <span class="n">reward_url</span> <span class="o">=</span> <span class="n">get_model_url</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="s2">"reward"</span><span class="p">,</span> <span class="s2">"/v1/chat/completions"</span><span class="p">)</span>
+    <span class="n">reward_output</span> <span class="o">=</span> <span class="k">await</span> <span class="n">post</span><span class="p">(</span><span class="n">reward_url</span><span class="p">,</span> <span class="p">{</span><span class="o">...</span><span class="p">})</span>
+
+    <span class="o">...</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">get_model_url()</span></code> 从 <code class="docutils literal notranslate"><span class="pre">args.vllm_model_routers</span></code>（一个将模型名称映射到 <code class="docutils literal notranslate"><span class="pre">(ip,</span> <span class="pre">port)</span></code> 元组的字典）中读取，该字典在引擎启动后自动填充。</p>
+</section>
+<section id="id9">
+<span id="4-多模型--pd-分离"></span><h3>4. 多模型 + PD 分离<a class="headerlink" href="#id9" title="Link to this heading">#</a></h3>
+<p>将多模型与 PD 分离结合，实现最大灵活性：</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="c1"># vllm_full.yaml</span>
+<span class="nt">vllm</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actor</span>
+<span class="w">    </span><span class="nt">update_weights</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">server_groups</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">worker_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">prefill</span>
+<span class="w">        </span><span class="nt">num_gpus</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4</span>
+<span class="w">        </span><span class="nt">num_gpus_per_engine</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">worker_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">decode</span>
+<span class="w">        </span><span class="nt">num_gpus</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8</span>
+<span class="w">        </span><span class="nt">num_gpus_per_engine</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4</span>
+
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ref</span>
+<span class="w">    </span><span class="nt">model_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/path/to/ref_model</span>
+<span class="w">    </span><span class="nt">update_weights</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="w">    </span><span class="nt">server_groups</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">worker_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">regular</span>
+<span class="w">        </span><span class="nt">num_gpus</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4</span>
+<span class="w">        </span><span class="nt">num_gpus_per_engine</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+</pre></div>
+</div>
+</section>
+<section id="gpu">
+<span id="5-占位组用于-gpu-预留"></span><h3>5. 占位组用于 GPU 预留<a class="headerlink" href="#gpu" title="Link to this heading">#</a></h3>
+<p>使用 <code class="docutils literal notranslate"><span class="pre">placeholder</span></code> 组来预留 GPU 而不创建引擎。这在共置训练场景中很有用，部分 GPU 需要为训练预留：</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">vllm</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actor</span>
+<span class="w">    </span><span class="nt">server_groups</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">worker_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">regular</span>
+<span class="w">        </span><span class="nt">num_gpus</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">6</span>
+<span class="w">        </span><span class="nt">num_gpus_per_engine</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">worker_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">placeholder</span>
+<span class="w">        </span><span class="nt">num_gpus</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span><span class="w">                   </span><span class="c1"># 预留 2 个 GPU（不创建引擎）</span>
+</pre></div>
+</div>
+</section>
+<section id="engineargs">
+<span id="6-按组覆盖-engineargs"></span><h3>6. 按组覆盖 EngineArgs<a class="headerlink" href="#engineargs" title="Link to this heading">#</a></h3>
+<p>使用 <code class="docutils literal notranslate"><span class="pre">overrides</span></code> 将 vLLM <code class="docutils literal notranslate"><span class="pre">EngineArgs</span></code> 字段应用到特定服务器组，而不影响其他组：</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">vllm</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actor</span>
+<span class="w">    </span><span class="nt">server_groups</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">worker_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">regular</span>
+<span class="w">        </span><span class="nt">num_gpus</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8</span>
+<span class="w">        </span><span class="nt">num_gpus_per_engine</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4</span>
+<span class="w">        </span><span class="nt">overrides</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">gpu_memory_utilization</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.85</span>
+<span class="w">          </span><span class="nt">max_model_len</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">32768</span>
+<span class="w">          </span><span class="nt">enable_chunked_prefill</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">          </span><span class="nt">max_num_batched_tokens</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4096</span>
+<span class="w">          </span><span class="nt">compilation_config</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3</span>
+</pre></div>
+</div>
+<p>覆盖具有<strong>最高优先级</strong>，会覆盖基础的 <code class="docutils literal notranslate"><span class="pre">--vllm-*</span></code> CLI 参数和模型级默认值。这对以下场景特别有用：</p>
+<ul class="simple">
+<li><p>不同组使用不同的内存配置</p></li>
+<li><p>prefill 和 decode 使用不同的 context length</p></li>
+<li><p>在特定组上启用实验性功能</p></li>
+</ul>
+</section>
+<section id="vllm">
+<span id="7-独立-vllm-启动器"></span><h3>7. 独立 vLLM 启动器<a class="headerlink" href="#vllm" title="Link to this heading">#</a></h3>
+<p>虽然 <code class="docutils literal notranslate"><span class="pre">--vllm-config</span></code> 是为 vime 的训练流水线设计的，但它也可以作为纯推理场景的强大启动器，通过外部 engine 地址或配置 vime 仅关注推理服务。</p>
+<p><strong>使用预启动的外部引擎：</strong></p>
+<p>对于复杂的生产部署，你可能希望独立预启动 vLLM 引擎，然后将其连接到 vime：</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># 步骤 1：外部启动 vLLM 引擎</span>
+<span class="nv">VLLM_SERVER_DEV_MODE</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>vllm<span class="w"> </span>serve<span class="w"> </span>/path/to/model<span class="w"> </span>--port<span class="w"> </span><span class="m">10090</span><span class="w"> </span>...
+<span class="nv">VLLM_SERVER_DEV_MODE</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>vllm<span class="w"> </span>serve<span class="w"> </span>/path/to/model<span class="w"> </span>--port<span class="w"> </span><span class="m">10091</span><span class="w"> </span>...
+
+<span class="c1"># 步骤 2：将 vime 连接到外部引擎</span>
+python<span class="w"> </span>train.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--rollout-external-engine-addrs<span class="w"> </span>host1:10090<span class="w"> </span>host2:10091<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>...
+</pre></div>
+</div>
+<p>vime 会请求每个外部引擎的 <code class="docutils literal notranslate"><span class="pre">/server_info</span></code>，自动推断
+<code class="docutils literal notranslate"><span class="pre">rollout_num_gpus</span></code>、单个 engine 的 GPU 数、vLLM 并行参数，以及
+prefill/decode worker 类型。如果没有提供 <code class="docutils literal notranslate"><span class="pre">--vllm-router-ip/--vllm-router-port</span></code>，
+vime 会自己启动 router，并把这些外部引擎注册进去。</p>
+<blockquote>
+<div><p><strong>注意：</strong> <code class="docutils literal notranslate"><span class="pre">--vllm-config</span></code> 和 <code class="docutils literal notranslate"><span class="pre">--rollout-external-engine-addrs</span></code> 互斥。当你希望 vime 管理完整的引擎生命周期时，使用 <code class="docutils literal notranslate"><span class="pre">--vllm-config</span></code>；当引擎已预部署时，使用 <code class="docutils literal notranslate"><span class="pre">--rollout-external-engine-addrs</span></code>。</p>
+</div></blockquote>
+<p>关于 external engine 的选择、update from disk 和 delta disk transport，见 <a class="reference internal" href="external-rollout-engines.html"><span class="std std-doc">External Rollout Engines 配置路线图</span></a>。</p>
+</section>
+</section>
+<hr class="docutils" />
+<section id="router">
+<span id="router-配置"></span><h2>Router 配置<a class="headerlink" href="#router" title="Link to this heading">#</a></h2>
+<p>每个模型都有独立的 router（默认使用 vllm-router）。</p>
+<section id="id10">
+<span id="router-策略"></span><h3>Router 策略<a class="headerlink" href="#id10" title="Link to this heading">#</a></h3>
+<p>你可以配置路由策略：</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>--router-policy<span class="w"> </span>round_robin<span class="w">     </span><span class="c1"># 简单轮询</span>
+--router-policy<span class="w"> </span>consistent_hash<span class="w"> </span><span class="c1"># 多轮会话亲和</span>
+--router-policy<span class="w"> </span>cache_aware<span class="w">     </span><span class="c1"># 缓存感知路由（默认）</span>
+</pre></div>
+</div>
+</section>
+<section id="agent">
+<span id="多轮-agent-的会话亲和路由"></span><h3>多轮 Agent 的会话亲和路由<a class="headerlink" href="#agent" title="Link to this heading">#</a></h3>
+<p>对于多轮对话和 agentic 场景，会话亲和确保同一对话的所有请求路由到同一个 backend worker。这可以显著提升 prefix cache 命中率，因为 worker 已经缓存了对话历史。</p>
+<p>vime 自动为每个 sample 分配一个唯一的 <code class="docutils literal notranslate"><span class="pre">session_id</span></code>（存储在 <code class="docutils literal notranslate"><span class="pre">sample.session_id</span></code> 中）。当 router 策略为 <code class="docutils literal notranslate"><span class="pre">consistent_hash</span></code> 时，该 ID 通过 <code class="docutils literal notranslate"><span class="pre">x-session-id</span></code> header 传递，vllm-router 使用它将同一会话的所有轮次确定性地路由到同一个 worker。</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>--router-policy<span class="w"> </span>consistent_hash
+</pre></div>
+</div>
+<p><strong>工作原理：</strong></p>
+<ol class="arabic simple">
+<li><p>每个 sample 通过 UUID 分配唯一的 <code class="docutils literal notranslate"><span class="pre">session_id</span></code></p></li>
+<li><p>每次请求时，vime 在 HTTP header 中传递 <code class="docutils literal notranslate"><span class="pre">x-session-id:</span> <span class="pre">&lt;session_id&gt;</span></code></p></li>
+<li><p>vllm-router 的 consistent-hash 策略将该 key 映射到特定的 worker</p></li>
+<li><p>后续轮次复用相同的 <code class="docutils literal notranslate"><span class="pre">session_id</span></code>，确保命中同一个 worker</p></li>
+</ol>
+</section>
+</section>
+<hr class="docutils" />
+<section id="id11">
+<span id="解析规则"></span><h2>解析规则<a class="headerlink" href="#id11" title="Link to this heading">#</a></h2>
+<p>加载配置时，vime 按以下优先级顺序解析：</p>
+<ol class="arabic simple">
+<li><p><strong>每引擎 GPU 数回退：</strong> 组 <code class="docutils literal notranslate"><span class="pre">num_gpus_per_engine</span></code> → 模型 <code class="docutils literal notranslate"><span class="pre">num_gpus_per_engine</span></code> → <code class="docutils literal notranslate"><span class="pre">args.rollout_num_gpus_per_engine</span></code></p></li>
+<li><p><strong>模型路径回退：</strong> 组 <code class="docutils literal notranslate"><span class="pre">overrides.model_path</span></code> → 模型 <code class="docutils literal notranslate"><span class="pre">model_path</span></code> → <code class="docutils literal notranslate"><span class="pre">args.hf_checkpoint</span></code></p></li>
+<li><p><strong>权重更新推断：</strong> 如果 <code class="docutils literal notranslate"><span class="pre">update_weights</span></code> 未设置：</p>
+<ul class="simple">
+<li><p>如果有效的 model path 与 <code class="docutils literal notranslate"><span class="pre">--hf-checkpoint</span></code> 匹配，则为 <code class="docutils literal notranslate"><span class="pre">true</span></code></p></li>
+<li><p>否则为 <code class="docutils literal notranslate"><span class="pre">false</span></code>（会有警告）</p></li>
+</ul>
+</li>
+<li><p><strong>GPU 总数校验：</strong> 所有模型所有组的 <code class="docutils literal notranslate"><span class="pre">num_gpus</span></code> 总和必须等于 <code class="docutils literal notranslate"><span class="pre">--rollout-num-gpus</span></code>。</p></li>
+</ol>
+</section>
+<hr class="docutils" />
+<section id="id12">
+<span id="互斥"></span><h2>互斥<a class="headerlink" href="#id12" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">--vllm-config</span></code> 与以下选项互斥：</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>选项</p></th>
+<th class="head"><p>冲突原因</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--prefill-num-servers</span></code></p></td>
+<td><p>PD 分离通过 YAML 中的 <code class="docutils literal notranslate"><span class="pre">server_groups</span></code> 配置</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--rollout-external-engine-addrs</span></code></p></td>
+<td><p>外部引擎有自己的拓扑；config 在内部管理生命周期</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<hr class="docutils" />
+<section id="agentic">
+<span id="完整示例多模型-agentic-训练"></span><h2>完整示例：多模型 Agentic 训练<a class="headerlink" href="#agentic" title="Link to this heading">#</a></h2>
+<p>下面是一个完整的示例，展示在 32 个 GPU 上使用 PD 分离进行多模型 agentic RL 训练：</p>
+<p><strong>配置文件 (<code class="docutils literal notranslate"><span class="pre">vllm_agent.yaml</span></code>)：</strong></p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">vllm</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actor</span>
+<span class="w">    </span><span class="nt">update_weights</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">server_groups</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">worker_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">prefill</span>
+<span class="w">        </span><span class="nt">num_gpus</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4</span>
+<span class="w">        </span><span class="nt">num_gpus_per_engine</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<span class="w">        </span><span class="nt">overrides</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">enable_chunked_prefill</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">          </span><span class="nt">max_num_batched_tokens</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8192</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">worker_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">decode</span>
+<span class="w">        </span><span class="nt">num_gpus</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">12</span>
+<span class="w">        </span><span class="nt">num_gpus_per_engine</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4</span>
+<span class="w">        </span><span class="nt">overrides</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">gpu_memory_utilization</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.88</span>
+
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ref</span>
+<span class="w">    </span><span class="nt">model_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/data/models/Qwen3-32B</span>
+<span class="w">    </span><span class="nt">update_weights</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="w">    </span><span class="nt">server_groups</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">worker_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">regular</span>
+<span class="w">        </span><span class="nt">num_gpus</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8</span>
+<span class="w">        </span><span class="nt">num_gpus_per_engine</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4</span>
+
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">reward</span>
+<span class="w">    </span><span class="nt">model_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/data/models/reward-model</span>
+<span class="w">    </span><span class="nt">update_weights</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="w">    </span><span class="nt">server_groups</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">worker_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">regular</span>
+<span class="w">        </span><span class="nt">num_gpus</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8</span>
+<span class="w">        </span><span class="nt">num_gpus_per_engine</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4</span>
+</pre></div>
+</div>
+<p><strong>启动命令：</strong></p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>train.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--vllm-config<span class="w"> </span>vllm_agent.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--hf-checkpoint<span class="w"> </span>/data/models/Qwen3-8B<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--rollout-num-gpus<span class="w"> </span><span class="m">32</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--rollout-function-path<span class="w"> </span>my_agent.rollout.generate_rollout<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--custom-rm-path<span class="w"> </span>my_agent.reward.reward_func<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--advantage-estimator<span class="w"> </span>grpo<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--n-samples-per-prompt<span class="w"> </span><span class="m">8</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>...
+</pre></div>
+</div>
+<p><strong>自定义 rollout 函数 (<code class="docutils literal notranslate"><span class="pre">my_agent/rollout.py</span></code>)：</strong></p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoTokenizer</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">vime.rollout.vllm_rollout</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_model_url</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">vime.utils.http_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">post</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">generate_with_models</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">sample</span><span class="p">,</span> <span class="n">sampling_params</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""使用 actor 生成，用 reward 模型打分，与 reference 比较。"""</span>
+    
+    <span class="c1"># 从 actor 生成（默认端点为 /inference/v1/generate）</span>
+    <span class="n">actor_url</span> <span class="o">=</span> <span class="n">get_model_url</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="s2">"actor"</span><span class="p">)</span>
+    <span class="n">actor_output</span> <span class="o">=</span> <span class="k">await</span> <span class="n">post</span><span class="p">(</span><span class="n">actor_url</span><span class="p">,</span> <span class="p">{</span>
+        <span class="s2">"token_ids"</span><span class="p">:</span> <span class="n">sample</span><span class="o">.</span><span class="n">tokens</span><span class="p">,</span>
+        <span class="s2">"sampling_params"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"max_tokens"</span><span class="p">:</span> <span class="mi">1024</span><span class="p">,</span> <span class="s2">"temperature"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">"top_p"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">"logprobs"</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span>
+    <span class="p">})</span>
+    <span class="n">response_ids</span> <span class="o">=</span> <span class="n">actor_output</span><span class="p">[</span><span class="s2">"choices"</span><span class="p">][</span><span class="mi">0</span><span class="p">][</span><span class="s2">"token_ids"</span><span class="p">]</span>
+
+    <span class="c1"># 获取 reference logprobs 用于 KL penalty。max_tokens=1 + prompt_logprobs 对提交的</span>
+    <span class="c1"># token_ids 打分；从顶层 "prompt_logprobs" 字段读取。</span>
+    <span class="n">ref_url</span> <span class="o">=</span> <span class="n">get_model_url</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="s2">"ref"</span><span class="p">)</span>
+    <span class="n">ref_output</span> <span class="o">=</span> <span class="k">await</span> <span class="n">post</span><span class="p">(</span><span class="n">ref_url</span><span class="p">,</span> <span class="p">{</span>
+        <span class="s2">"token_ids"</span><span class="p">:</span> <span class="n">sample</span><span class="o">.</span><span class="n">tokens</span> <span class="o">+</span> <span class="n">response_ids</span><span class="p">,</span>
+        <span class="s2">"sampling_params"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"max_tokens"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"temperature"</span><span class="p">:</span> <span class="mf">0.0</span><span class="p">,</span> <span class="s2">"prompt_logprobs"</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span>
+    <span class="p">})</span>
+
+    <span class="c1"># 用 reward 模型为 actor response 打分（OpenAI 兼容）</span>
+    <span class="n">tokenizer</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">hf_checkpoint</span><span class="p">,</span> <span class="n">trust_remote_code</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">response_text</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="n">response_ids</span><span class="p">,</span> <span class="n">skip_special_tokens</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">prompt_messages</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">sample</span><span class="o">.</span><span class="n">prompt</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">sample</span><span class="o">.</span><span class="n">prompt</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span>
+        <span class="k">else</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">sample</span><span class="o">.</span><span class="n">prompt</span><span class="p">}]</span>
+    <span class="p">)</span>
+    <span class="n">reward_url</span> <span class="o">=</span> <span class="n">get_model_url</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="s2">"reward"</span><span class="p">,</span> <span class="s2">"/v1/chat/completions"</span><span class="p">)</span>
+    <span class="n">reward_output</span> <span class="o">=</span> <span class="k">await</span> <span class="n">post</span><span class="p">(</span><span class="n">reward_url</span><span class="p">,</span> <span class="p">{</span>
+        <span class="s2">"model"</span><span class="p">:</span> <span class="s2">"reward"</span><span class="p">,</span>
+        <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span><span class="o">*</span><span class="n">prompt_messages</span><span class="p">,</span> <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">response_text</span><span class="p">}],</span>
+    <span class="p">})</span>
+    
+    <span class="c1"># ... 处理输出并返回 Sample</span>
+</pre></div>
+</div>
+</section>
+<hr class="docutils" />
+<section id="faq">
+<h2>FAQ<a class="headerlink" href="#faq" title="Link to this heading">#</a></h2>
+<section id="q-pd-regular">
+<span id="q-同一模型内可以混用-pd-和-regular-组吗"></span><h3>Q: 同一模型内可以混用 PD 和 regular 组吗？<a class="headerlink" href="#q-pd-regular" title="Link to this heading">#</a></h3>
+<p>不可以。PD 分离要求一个模型的服务器组要么全部是 prefill/decode 对，要么全部是 regular。不支持在同一模型内混用 <code class="docutils literal notranslate"><span class="pre">regular</span></code> 与 <code class="docutils literal notranslate"><span class="pre">prefill</span></code>/<code class="docutils literal notranslate"><span class="pre">decode</span></code>。</p>
+</section>
+<section id="q-num-gpus-num-gpus-per-engine">
+<span id="q-如果-num_gpus-不能被-num_gpus_per_engine-整除怎么办"></span><h3>Q: 如果 <code class="docutils literal notranslate"><span class="pre">num_gpus</span></code> 不能被 <code class="docutils literal notranslate"><span class="pre">num_gpus_per_engine</span></code> 整除怎么办？<a class="headerlink" href="#q-num-gpus-num-gpus-per-engine" title="Link to this heading">#</a></h3>
+<p>对于跨节点引擎（<code class="docutils literal notranslate"><span class="pre">num_gpus_per_engine</span> <span class="pre">&gt;</span> <span class="pre">num_gpus_per_node</span></code>），划分基于每节点的本地 GPU 数量。例如，每节点 8 个 GPU 且 <code class="docutils literal notranslate"><span class="pre">num_gpus_per_engine:</span> <span class="pre">16</span></code> 时，每个引擎横跨 2 个节点。</p>
+</section>
+<section id="q-model-path">
+<span id="q-同一模型内的不同服务器组可以使用不同的-model-path-吗"></span><h3>Q: 同一模型内的不同服务器组可以使用不同的 model path 吗？<a class="headerlink" href="#q-model-path" title="Link to this heading">#</a></h3>
+<p>不可以。同一模型内的所有服务器组必须共享相同的 <code class="docutils literal notranslate"><span class="pre">model_path</span></code>。这在 <code class="docutils literal notranslate"><span class="pre">resolve()</span></code> 时会被校验。如果需要不同的模型，请定义为独立的模型条目。</p>
+</section>
+<section id="q-router">
+<span id="q-运行时如何获取特定模型的-router-地址"></span><h3>Q: 运行时如何获取特定模型的 router 地址？<a class="headerlink" href="#q-router" title="Link to this heading">#</a></h3>
+<p>使用 <code class="docutils literal notranslate"><span class="pre">vime.rollout.vllm_rollout</span></code> 中的 <code class="docutils literal notranslate"><span class="pre">get_model_url(args,</span> <span class="pre">&quot;model_name&quot;,</span> <span class="pre">&quot;/endpoint&quot;)</span></code>。它从 <code class="docutils literal notranslate"><span class="pre">args.vllm_model_routers</span></code>（一个 <code class="docutils literal notranslate"><span class="pre">{</span> <span class="pre">model_name:</span> <span class="pre">(ip,</span> <span class="pre">port)</span> <span class="pre">}</span></code> 字典）中读取，该字典在引擎启动后自动填充。</p>
+</section>
+<section id="q-vllm-config">
+<span id="q-可以不训练只用---vllm-config-做推理吗"></span><h3>Q: 可以不训练，只用 <code class="docutils literal notranslate"><span class="pre">--vllm-config</span></code> 做推理吗？<a class="headerlink" href="#q-vllm-config" title="Link to this heading">#</a></h3>
+<p>虽然 <code class="docutils literal notranslate"><span class="pre">--vllm-config</span></code> 是为 vime 的训练循环设计的，但你可以通过配置仅 rollout 的运行来实现纯推理场景。对于完全独立的 vLLM 推理服务，建议直接使用公开的 <code class="docutils literal notranslate"><span class="pre">vllm</span> <span class="pre">serve</span></code> 命令，或使用 <code class="docutils literal notranslate"><span class="pre">--rollout-external-engine-addrs</span></code> 连接预部署的引擎。</p>
+</section>
+<section id="q-vllm-config-prefill-num-servers">
+<span id="q---vllm-config-和---prefill-num-servers-是什么关系"></span><h3>Q: <code class="docutils literal notranslate"><span class="pre">--vllm-config</span></code> 和 <code class="docutils literal notranslate"><span class="pre">--prefill-num-servers</span></code> 是什么关系？<a class="headerlink" href="#q-vllm-config-prefill-num-servers" title="Link to this heading">#</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">--prefill-num-servers</span></code> 是启用 PD 分离的旧方式（它创建一个带有 prefill + decode 组的单模型）。<code class="docutils literal notranslate"><span class="pre">--vllm-config</span></code> 是更新、更灵活的方式。两者互斥。我们推荐所有新部署迁移到 <code class="docutils literal notranslate"><span class="pre">--vllm-config</span></code>。</p>
+</section>
+</section>
+</section>
+
+
+                </article>
+              
+
+
+<div class="guide-links d-print-none">
+  <a href="../index.html#lab">配置实验 →</a>
+  <a href="https://github.com/vllm-project/vime/issues/new/choose">反馈问题 ↗</a>
+</div>
+
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="delta-weight-sync.html"
+       title="上一页">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">上一页</p>
+        <p class="prev-next-title">Delta 权重同步</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="speculative-decoding.html"
+       title="下一页">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">下一页</p>
+        <p class="prev-next-title">投机采样</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> 目录
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id1">架构概览</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#vllm-python">独立的 vLLM Python 环境</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id2">配置格式</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id3">字段参考</a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#id4">模型级字段</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#id5">服务器组级字段</a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#worker">Worker 类型</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id6">使用模式</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id7">1. 基本单模型部署</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pd">2. PD 分离</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id8">3. 多模型服务</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id9">4. 多模型 + PD 分离</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#gpu">5. 占位组用于 GPU 预留</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#engineargs">6. 按组覆盖 EngineArgs</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#vllm">7. 独立 vLLM 启动器</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#router">Router 配置</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id10">Router 策略</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#agent">多轮 Agent 的会话亲和路由</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id11">解析规则</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id12">互斥</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#agentic">完整示例：多模型 Agentic 训练</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#faq">FAQ</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#q-pd-regular">Q: 同一模型内可以混用 PD 和 regular 组吗？</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#q-num-gpus-num-gpus-per-engine">Q: 如果 <code class="docutils literal notranslate"><span class="pre">num_gpus</span></code> 不能被 <code class="docutils literal notranslate"><span class="pre">num_gpus_per_engine</span></code> 整除怎么办？</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#q-model-path">Q: 同一模型内的不同服务器组可以使用不同的 model path 吗？</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#q-router">Q: 运行时如何获取特定模型的 router 地址？</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#q-vllm-config">Q: 可以不训练，只用 <code class="docutils literal notranslate"><span class="pre">--vllm-config</span></code> 做推理吗？</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#q-vllm-config-prefill-num-servers">Q: <code class="docutils literal notranslate"><span class="pre">--vllm-config</span></code> 和 <code class="docutils literal notranslate"><span class="pre">--prefill-num-servers</span></code> 是什么关系？</a></li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+作者： Vime Team
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2025-2026, Vime.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    <p class="last-updated">
+  最后更新于 2026 年 12 月 31 日.
+  <br/>
+</p>
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

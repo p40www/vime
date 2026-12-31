@@ -1,0 +1,780 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Vime Community &#8212; Vime</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=4418a689" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom_log.css?v=1490a3ff" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+
+    <script src="../_static/documentation_options.js?v=183391d5"></script>
+    <script src="../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=ccdb6887"></script>
+    <script src="../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'community/contributors';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script data-layout="root" src="../_static/js/lang-toggle.js?v=76fc5132"></script>
+    <link rel="icon" href="../_static/logo.ico"/>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Hardware platforms" href="../platform_support/index.html" />
+    <link rel="prev" title="Vime Governance" href="governance.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.4.0" />
+    <meta name="docbuild:last-update" content="Dec 31, 2026"/>
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../_static/logo.jpg" class="logo__image only-light" alt="Vime - Home"/>
+    <img src="../_static/logo.jpg" class="logo__image only-dark pst-js-only" alt="Vime - Home"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        <ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="../library.html">Documentation library</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../get_started/index.html">Start here</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../training/index.html">Training &amp; algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../rollout/index.html">Rollout &amp; scheduling</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../operations/index.html">Debugging, profiling &amp; recovery</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../examples/index.html">Task tutorials</a></li>
+<li class="toctree-l2 current active has-children"><a class="reference internal" href="../developer_guide/index.html">Development &amp; CI</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="../developer_guide/ci.html">CI (Continuous Integration)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer_guide/install_flashqla.html">Installing FlashQLA</a></li>
+<li class="toctree-l3"><a class="reference internal" href="governance.html">Vime Governance</a></li>
+<li class="toctree-l3 current active"><a class="current reference internal" href="#">Vime Community</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2"><a class="reference internal" href="../platform_support/index.html">Hardware platforms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../blogs/index.html">Design notes &amp; releases</a></li>
+</ul>
+</details></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-source-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Source repositories">
+    <i class="fab fa-github"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime" target="_blank"
+   class="btn btn-sm btn-source-repository-button dropdown-item"
+   title="Source repository"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+<span class="btn__text-container">Repository</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime/blob/main/docs/en/community/contributors.md?plain=1" target="_blank"
+   class="btn btn-sm btn-source-file-button dropdown-item"
+   title="Show source"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-code"></i>
+  </span>
+<span class="btn__text-container">Show source</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime/edit/main/docs/en/community/contributors.md" target="_blank"
+   class="btn btn-sm btn-source-edit-button dropdown-item"
+   title="Suggest edit"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-pencil-alt"></i>
+  </span>
+<span class="btn__text-container">Suggest edit</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime/issues/new?title=Issue%20on%20page%20%2Fcommunity/contributors.html&body=Your%20issue%20content%20here." target="_blank"
+   class="btn btn-sm btn-source-issues-button dropdown-item"
+   title="Open an issue"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-lightbulb"></i>
+  </span>
+<span class="btn__text-container">Open issue</span>
+</a>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../_sources/community/contributors.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+<div class="guide-nav d-print-none">
+  
+<nav class="vime-nav" aria-label="Documentation sections">
+  <a href="../index.html#install">Quick start</a>
+  <a href="../index.html#tasks">Examples</a>
+  <a href="../index.html#systems">Training & deployment</a>
+  <a href="../index.html#developers">Developers</a>
+  <a href="../index.html#community">Community</a>
+  <a href="../library.html">All docs</a>
+</nav>
+  <a class="guide-version" href="https://github.com/vllm-project/vime/releases">latest ↗</a>
+</div>
+
+
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Vime Community</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#maintainers">Maintainers</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#committers">Committers</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#contributors">Contributors</a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="vime-community">
+<h1>Vime Community<a class="headerlink" href="#vime-community" title="Link to this heading">#</a></h1>
+<p>See <a class="reference internal" href="governance.html"><span class="std std-doc">Governance</span></a> for the responsibilities of each role and
+how to nominate someone.</p>
+<section id="maintainers">
+<h2>Maintainers<a class="headerlink" href="#maintainers" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><a class="reference external" href="https://github.com/aoshen02">&#64;aoshen02</a></p></li>
+<li><p><a class="reference external" href="https://github.com/CalvinXKY">&#64;CalvinXKY</a></p></li>
+<li><p><a class="reference external" href="https://github.com/Meihan-chen">&#64;Meihan-chen</a></p></li>
+</ul>
+</section>
+<section id="committers">
+<h2>Committers<a class="headerlink" href="#committers" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><a class="reference external" href="https://github.com/momo609">&#64;momo609</a></p></li>
+</ul>
+</section>
+<section id="contributors">
+<h2>Contributors<a class="headerlink" href="#contributors" title="Link to this heading">#</a></h2>
+<p>Vime would not be possible without the following contributors.</p>
+<!-- CONTRIBUTORS:START -->
+<p>Updated on 2026/12/23:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Contributor</p></th>
+<th class="head"><p>Date</p></th>
+<th class="head"><p>Commit ID</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/HaoPang823">&#64;HaoPang823</a> <!-- id:154589003 --></p></td>
+<td><p>2026/12/22</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/f7a41bdd46a4203337725cd21b691ed15a65afc5">f7a41bd</a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/YuhanBai">&#64;YuhanBai</a> <!-- id:62033556 --></p></td>
+<td><p>2026/12/18</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/4c6f1832213988e8901f4ae57a6a438450b885d2">4c6f183</a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/Davida1999">&#64;Davida1999</a> <!-- id:72294128 --></p></td>
+<td><p>2026/12/07</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/4d490699a59e06c3737a3dfcdad88300a121e9a6">4d49069</a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/ccijunk">&#64;ccijunk</a> <!-- id:50870921 --></p></td>
+<td><p>2026/11/26</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/eb8c2cd7c245eb89bb3fe78f00e9de4491544a8a">eb8c2cd</a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/p40www">&#64;p40www</a> <!-- id:152180690 --></p></td>
+<td><p>2026/11/25</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/475680a86923d9f0a40f0d0892ab00fc4e299b51">475680a</a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/jhinpan">&#64;jhinpan</a> <!-- id:47354855 --></p></td>
+<td><p>2026/11/05</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/720d223ad79b47ed233ce4a74d9cb952db9ec1c2">720d223</a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/pancake0003">&#64;pancake0003</a> <!-- id:146360951 --></p></td>
+<td><p>2026/10/14</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/d7e40fe8ed9fd9ab61ecb0ec2259b3cc4568af36">d7e40fe</a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/Treemann">&#64;Treemann</a> <!-- id:8315383 --></p></td>
+<td><p>2026/10/10</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/6ebe1c605a9cc9b04bdaa1383b66b49b220a6dd5">6ebe1c6</a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/wangx700">&#64;wangx700</a> <!-- id:242316500 --></p></td>
+<td><p>2026/10/10</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/5397545d05dd3ae5649cef82a8ebaf8d260403f5">5397545</a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/LOGO127">&#64;LOGO127</a> <!-- id:226539827 --></p></td>
+<td><p>2026/09/15</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/fd3a3c20243eba88e25b33551eec6f5ae064b4cf">fd3a3c2</a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/inaniloquentee">&#64;inaniloquentee</a> <!-- id:108318514 --></p></td>
+<td><p>2026/09/12</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/b07c70fc4ccccf3757bc7ebb778e9ed63976e737">b07c70f</a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/is-not">&#64;is-not</a> <!-- id:66939863 --></p></td>
+<td><p>2026/09/10</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/083aea636596ad221fb995a70e314af659d47032">083aea6</a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/momo609">&#64;momo609</a> <!-- id:18210557 --></p></td>
+<td><p>2026/09/01</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/35eac6bcebf7763ecad7c02e354824706ec71ac1">35eac6b</a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/natedemoss">&#64;natedemoss</a> <!-- id:198101284 --></p></td>
+<td><p>2026/08/29</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/0ed9b5888f5fa2726800ff35c35a4ee8e796e293">0ed9b58</a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/Gianthard-cyh">&#64;Gianthard-cyh</a> <!-- id:45843411 --></p></td>
+<td><p>2026/08/03</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/8144096e3f4fb0fb670c37b8f2d84015f7e92320">8144096</a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/yuxinshan">&#64;yuxinshan</a> <!-- id:82206277 --></p></td>
+<td><p>2026/07/25</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/821c93383a4b1941a2b3091fd323ca2512cfb9b7">821c933</a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/Windfeng8">&#64;Windfeng8</a> <!-- id:126474910 --></p></td>
+<td><p>2026/07/22</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/ca1bacf466d5aa19f60ab41a558381bcb4cc2197">ca1bacf</a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/ShuoleiWang">&#64;ShuoleiWang</a> <!-- id:46160365 --></p></td>
+<td><p>2026/07/16</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/93182da047620cc733a39b9934a71fc48d183c8e">93182da</a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/FeathBow">&#64;FeathBow</a> <!-- id:110832131 --></p></td>
+<td><p>2026/07/16</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/db6c87def656573c6e0f6c5682365f473d1b03f0">db6c87d</a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/yuchenwang3">&#64;yuchenwang3</a> <!-- id:93700456 --></p></td>
+<td><p>2026/07/14</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/6cefd8463f7fa6b80b6692175975d91975f6bd3c">6cefd84</a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/BreezyB1n">&#64;BreezyB1n</a> <!-- id:160214624 --></p></td>
+<td><p>2026/07/14</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/e0ca8283416fb03a1ff9b27cd92feb96108f87bf">e0ca828</a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/Fulin-Gao">&#64;Fulin-Gao</a> <!-- id:49235982 --></p></td>
+<td><p>2026/07/10</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/3b3e728b42108c484c270aba6f17964c139d59aa">3b3e728</a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/indianspeedster">&#64;indianspeedster</a> <!-- id:38083203 --></p></td>
+<td><p>2026/07/06</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/e70b319289d7e08cae69d98da9d23931b0a5d237">e70b319</a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/yzeyu71">&#64;yzeyu71</a> <!-- id:40078195 c67acc89becbbe74da6523c12f0f76fb1a2c8fd0 --></p></td>
+<td><p>2026/07/01</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/aed16658740ab55c317a4392eef16fc2460aaa88">aed1665</a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/miracle0517">&#64;miracle0517</a> <!-- id:55039911 --></p></td>
+<td><p>2026/06/30</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/7558b26caa6ee140ed2b3133598209b0700c573c">7558b26</a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/ajinkyajawale14499">&#64;ajinkyajawale14499</a> <!-- id:26092430 --></p></td>
+<td><p>2026/06/27</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/429b3d289c281393aed2580b6c59483034c3138d">429b3d2</a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/floatlibai">&#64;floatlibai</a> <!-- id:196178764 --></p></td>
+<td><p>2026/06/22</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/141a107286177ec7ff2b6959363724f697c3c677">141a107</a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/khluu">&#64;khluu</a> <!-- id:51931015 --></p></td>
+<td><p>2026/06/16</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/4a550b6046f6c16d0542b42590151611a5bf2be9">4a550b6</a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/youkaichao">&#64;youkaichao</a> <!-- id:23236638 --></p></td>
+<td><p>2026/06/08</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/540952b515cd3fd8ceeed9e13841131e2bdeeaff">540952b</a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/gcanlin">&#64;gcanlin</a> <!-- id:105424474 --></p></td>
+<td><p>2026/05/30</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/6e80b644d2b4d393c968d1616e126f06c900b68b">6e80b64</a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/princepride">&#64;princepride</a> <!-- id:29850264 --></p></td>
+<td><p>2026/05/28</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/8ffcabfdb7ee29bffa7548d2e6f134b191aac54e">8ffcabf</a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/Meihan-chen">&#64;Meihan-chen</a> <!-- id:239345480 --></p></td>
+<td><p>2026/05/27</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/cfa56143ed4f53fd9db6aa5295b74de9b02b3dec">cfa5614</a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/knlnguyen1901">&#64;knlnguyen1901</a> <!-- id:221011037 --></p></td>
+<td><p>2026/05/27</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/43f922c50cf3dc78bd9f7bcc8b779e9cbaac0510">43f922c</a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/andakai">&#64;andakai</a> <!-- id:77474977 --></p></td>
+<td><p>2026/05/22</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/4c74767c6523ebeb7812069b76328f6a1eaec9b6">4c74767</a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/aoshen02">&#64;aoshen02</a> <!-- id:281812371 --></p></td>
+<td><p>2026/05/18</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/e9f99dc6cba866688ad28d8f3653892fd7bb4c58">e9f99dc</a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/CalvinXKY">&#64;CalvinXKY</a> <!-- id:33612283 --></p></td>
+<td><p>2026/05/14</p></td>
+<td><p><a class="reference external" href="https://github.com/vllm-project/vime/commit/7e207d4b1b1a18c7480c230bc07e642c3f3804eb">7e207d4</a></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- CONTRIBUTORS:END -->
+</section>
+</section>
+
+
+                </article>
+              
+
+
+<div class="guide-links d-print-none">
+  <a href="../index.html#lab">Build an experiment →</a>
+  <a href="https://github.com/vllm-project/vime/issues/new/choose">Report a problem ↗</a>
+</div>
+
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="governance.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Vime Governance</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../platform_support/index.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Hardware platforms</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#maintainers">Maintainers</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#committers">Committers</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#contributors">Contributors</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By Vime Team
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2025-2026, Vime.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    <p class="last-updated">
+  Last updated on Dec 31, 2026.
+  <br/>
+</p>
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

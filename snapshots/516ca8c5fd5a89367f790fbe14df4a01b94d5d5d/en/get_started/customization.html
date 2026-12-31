@@ -1,0 +1,1242 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Customization Guide &#8212; Vime</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=4418a689" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom_log.css?v=1490a3ff" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+
+    <script src="../_static/documentation_options.js?v=183391d5"></script>
+    <script src="../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=ccdb6887"></script>
+    <script src="../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'get_started/customization';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script data-layout="root" src="../_static/js/lang-toggle.js?v=76fc5132"></script>
+    <link rel="icon" href="../_static/logo.ico"/>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Agentic RL Training Roadmap" href="agent.html" />
+    <link rel="prev" title="Usage Guide" href="usage.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.4.0" />
+    <meta name="docbuild:last-update" content="Dec 31, 2026"/>
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../_static/logo.jpg" class="logo__image only-light" alt="Vime - Home"/>
+    <img src="../_static/logo.jpg" class="logo__image only-dark pst-js-only" alt="Vime - Home"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        <ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="../library.html">Documentation library</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2 current active has-children"><a class="reference internal" href="index.html">Start here</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="experiment-guide.html">Tutorial: build and understand an RL experiment</a></li>
+<li class="toctree-l3"><a class="reference internal" href="quick_start.html">Environment setup</a></li>
+<li class="toctree-l3"><a class="reference internal" href="usage.html">Usage Guide</a></li>
+<li class="toctree-l3 current active"><a class="current reference internal" href="#">Customization Guide</a></li>
+<li class="toctree-l3"><a class="reference internal" href="agent.html">Agentic RL Training Roadmap</a></li>
+<li class="toctree-l3"><a class="reference internal" href="qa.html">FAQ</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2"><a class="reference internal" href="../training/index.html">Training &amp; algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../rollout/index.html">Rollout &amp; scheduling</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../operations/index.html">Debugging, profiling &amp; recovery</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../examples/index.html">Task tutorials</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer_guide/index.html">Development &amp; CI</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../platform_support/index.html">Hardware platforms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../blogs/index.html">Design notes &amp; releases</a></li>
+</ul>
+</details></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-source-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Source repositories">
+    <i class="fab fa-github"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime" target="_blank"
+   class="btn btn-sm btn-source-repository-button dropdown-item"
+   title="Source repository"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+<span class="btn__text-container">Repository</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime/blob/main/docs/en/get_started/customization.md?plain=1" target="_blank"
+   class="btn btn-sm btn-source-file-button dropdown-item"
+   title="Show source"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-code"></i>
+  </span>
+<span class="btn__text-container">Show source</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime/edit/main/docs/en/get_started/customization.md" target="_blank"
+   class="btn btn-sm btn-source-edit-button dropdown-item"
+   title="Suggest edit"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-pencil-alt"></i>
+  </span>
+<span class="btn__text-container">Suggest edit</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime/issues/new?title=Issue%20on%20page%20%2Fget_started/customization.html&body=Your%20issue%20content%20here." target="_blank"
+   class="btn btn-sm btn-source-issues-button dropdown-item"
+   title="Open an issue"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-lightbulb"></i>
+  </span>
+<span class="btn__text-container">Open issue</span>
+</a>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../_sources/get_started/customization.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+<div class="guide-nav d-print-none">
+  
+<nav class="vime-nav" aria-label="Documentation sections">
+  <a href="../index.html#install">Quick start</a>
+  <a href="../index.html#tasks">Examples</a>
+  <a href="../index.html#systems">Training & deployment</a>
+  <a href="../index.html#developers">Developers</a>
+  <a href="../index.html#community">Community</a>
+  <a href="../library.html">All docs</a>
+</nav>
+  <a class="guide-version" href="https://github.com/vllm-project/vime/releases">latest ↗</a>
+</div>
+
+
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Customization Guide</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#overview-of-customization-interfaces">Overview of Customization Interfaces</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#agentic-workflows-through-customization-interfaces">Agentic workflows through customization interfaces</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#detailed-interface-reference">Detailed Interface Reference</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rollout-function-path"><code class="docutils literal notranslate"><span class="pre">--rollout-function-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-generate-function-path"><code class="docutils literal notranslate"><span class="pre">--custom-generate-function-path</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#returning-multiple-training-samples-for-one-prompt">Returning multiple training samples for one prompt</a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-rm-path"><code class="docutils literal notranslate"><span class="pre">--custom-rm-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#dynamic-sampling-filter-path"><code class="docutils literal notranslate"><span class="pre">--dynamic-sampling-filter-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#buffer-filter-path"><code class="docutils literal notranslate"><span class="pre">--buffer-filter-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rollout-sample-filter-path"><code class="docutils literal notranslate"><span class="pre">--rollout-sample-filter-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rollout-all-samples-process-path"><code class="docutils literal notranslate"><span class="pre">--rollout-all-samples-process-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rollout-data-postprocess-path"><code class="docutils literal notranslate"><span class="pre">--rollout-data-postprocess-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-loss-function-path"><code class="docutils literal notranslate"><span class="pre">--custom-loss-function-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-tis-function-path"><code class="docutils literal notranslate"><span class="pre">--custom-tis-function-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-pg-loss-reducer-function-path"><code class="docutils literal notranslate"><span class="pre">--custom-pg-loss-reducer-function-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-reward-post-process-path"><code class="docutils literal notranslate"><span class="pre">--custom-reward-post-process-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-convert-samples-to-train-data-path"><code class="docutils literal notranslate"><span class="pre">--custom-convert-samples-to-train-data-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#logging-functions">Logging functions</a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#training-rollout-logging-custom-rollout-log-function-path">Training Rollout Logging (<code class="docutils literal notranslate"><span class="pre">--custom-rollout-log-function-path</span></code>)</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#evaluation-rollout-logging-custom-eval-rollout-log-function-path">Evaluation Rollout Logging (<code class="docutils literal notranslate"><span class="pre">--custom-eval-rollout-log-function-path</span></code>)</a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#data-source-path"><code class="docutils literal notranslate"><span class="pre">--data-source-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#eval-function-path"><code class="docutils literal notranslate"><span class="pre">--eval-function-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#megatron-hooks">Megatron hooks</a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#megatron-initialization-custom-megatron-init-path">Megatron Initialization (<code class="docutils literal notranslate"><span class="pre">--custom-megatron-init-path</span></code>)</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#before-log-prob-hook-custom-megatron-before-log-prob-hook-path">Before Log Prob Hook (<code class="docutils literal notranslate"><span class="pre">--custom-megatron-before-log-prob-hook-path</span></code>)</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#before-train-step-hook-custom-megatron-before-train-step-hook-path">Before Train Step Hook (<code class="docutils literal notranslate"><span class="pre">--custom-megatron-before-train-step-hook-path</span></code>)</a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#moe-routing-replay">MoE Routing Replay</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#disk-weight-sync-post-write-hook-custom-update-weight-post-write-path">Disk Weight-Sync Post-Write Hook (<code class="docutils literal notranslate"><span class="pre">--custom-update-weight-post-write-path</span></code>)</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#testing-custom-function-paths">Testing Custom Function Paths</a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="customization-guide">
+<h1>Customization Guide<a class="headerlink" href="#customization-guide" title="Link to this heading">#</a></h1>
+<p>vime provides extensive customization capabilities through function path arguments. These allow you to inject custom logic at various stages of the training and rollout pipeline without modifying the core codebase.</p>
+<section id="overview-of-customization-interfaces">
+<h2>Overview of Customization Interfaces<a class="headerlink" href="#overview-of-customization-interfaces" title="Link to this heading">#</a></h2>
+<p>Below is a summary of all available customization interfaces and their purposes.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head text-left"><p>Interface Argument</p></th>
+<th class="head text-left"><p>Purpose</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td class="text-left"><p><a class="reference internal" href="#rollout-function-path"><span class="std std-ref">–rollout-function-path</span></a></p></td>
+<td class="text-left"><p>Override the entire rollout generation logic.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><a class="reference internal" href="#custom-generate-function-path"><span class="std std-ref">–custom-generate-function-path</span></a></p></td>
+<td class="text-left"><p>Override only the generation step (e.g., for RAG or tool use).</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><a class="reference internal" href="#custom-rm-path"><span class="std std-ref">–custom-rm-path</span></a></p></td>
+<td class="text-left"><p>Implement custom reward computation logic.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><a class="reference internal" href="#dynamic-sampling-filter-path"><span class="std std-ref">–dynamic-sampling-filter-path</span></a></p></td>
+<td class="text-left"><p>Filter samples during dynamic sampling (e.g., DAPO).</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><a class="reference internal" href="#buffer-filter-path"><span class="std std-ref">–buffer-filter-path</span></a></p></td>
+<td class="text-left"><p>Filter samples in the rollout buffer before training.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><a class="reference internal" href="#rollout-sample-filter-path"><span class="std std-ref">–rollout-sample-filter-path</span></a></p></td>
+<td class="text-left"><p>Determine if individual samples participate in loss calculation.</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><a class="reference internal" href="#rollout-all-samples-process-path"><span class="std std-ref">–rollout-all-samples-process-path</span></a></p></td>
+<td class="text-left"><p>Process all samples (including filtered ones) after rollout.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><a class="reference internal" href="#rollout-data-postprocess-path"><span class="std std-ref">–rollout-data-postprocess-path</span></a></p></td>
+<td class="text-left"><p>Post-process rollout data after log probs are computed.</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><a class="reference internal" href="#custom-loss-function-path"><span class="std std-ref">–custom-loss-function-path</span></a></p></td>
+<td class="text-left"><p>Implement custom training loss computation.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><a class="reference internal" href="#custom-tis-function-path"><span class="std std-ref">–custom-tis-function-path</span></a></p></td>
+<td class="text-left"><p>Implement custom importance sampling for off-policy correction.</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><a class="reference internal" href="#custom-pg-loss-reducer-function-path"><span class="std std-ref">–custom-pg-loss-reducer-function-path</span></a></p></td>
+<td class="text-left"><p>Customize pg_loss reduction (e.g., for Dr.GRPO).</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><a class="reference internal" href="#custom-reward-post-process-path"><span class="std std-ref">–custom-reward-post-process-path</span></a></p></td>
+<td class="text-left"><p>Custom post-processing of rewards before advantage computation.</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><a class="reference internal" href="#custom-convert-samples-to-train-data-path"><span class="std std-ref">–custom-convert-samples-to-train-data-path</span></a></p></td>
+<td class="text-left"><p>Override the conversion of samples to training data format.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><a class="reference internal" href="#logging-functions"><span class="std std-ref">–custom-rollout-log-function-path</span></a></p></td>
+<td class="text-left"><p>Custom logging for training rollouts.</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><a class="reference internal" href="#logging-functions"><span class="std std-ref">–custom-eval-rollout-log-function-path</span></a></p></td>
+<td class="text-left"><p>Custom logging for evaluation rollouts.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><a class="reference internal" href="#data-source-path"><span class="std std-ref">–data-source-path</span></a></p></td>
+<td class="text-left"><p>Override the data source for rollout prompts.</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><a class="reference internal" href="#eval-function-path"><span class="std std-ref">–eval-function-path</span></a></p></td>
+<td class="text-left"><p>Override the rollout function specifically for evaluation.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><a class="reference internal" href="#megatron-hooks"><span class="std std-ref">–custom-megatron-init-path</span></a></p></td>
+<td class="text-left"><p>Custom initialization after Megatron setup.</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><a class="reference internal" href="#megatron-hooks"><span class="std std-ref">–custom-megatron-before-log-prob-hook-path</span></a></p></td>
+<td class="text-left"><p>Custom logic before log probability computation.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><a class="reference internal" href="#megatron-hooks"><span class="std std-ref">–custom-megatron-before-train-step-hook-path</span></a></p></td>
+<td class="text-left"><p>Custom logic before each training step.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="agentic-workflows-through-customization-interfaces">
+<h2>Agentic workflows through customization interfaces<a class="headerlink" href="#agentic-workflows-through-customization-interfaces" title="Link to this heading">#</a></h2>
+<p>Agentic workflows — multi-turn tool use, sandbox interaction, environment feedback, verifier/test-based rewards — are an important class of data generation workflows. They plug into vime through the existing customization interfaces; vime does not require a separate agent framework.</p>
+<p>For most agentic use cases, <strong>start with <code class="docutils literal notranslate"><span class="pre">--custom-generate-function-path</span></code> plus <code class="docutils literal notranslate"><span class="pre">--custom-rm-path</span></code></strong>, and only override the full rollout function when the default rollout loop is insufficient.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head text-left"><p>If you need to …</p></th>
+<th class="head text-left"><p>Use</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td class="text-left"><p>Run a custom agent loop, tool calls, RAG, sandbox execution, browser/terminal interaction, or multi-turn generation for each sample, while reusing vime’s default rollout loop</p></td>
+<td class="text-left"><p><a class="reference internal" href="#custom-generate-function-path"><span class="std std-ref">–custom-generate-function-path</span></a></p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p>Compute verifier rewards, test-based rewards, environment success checks, rule-based rewards, or call an external reward service</p></td>
+<td class="text-left"><p><a class="reference internal" href="#custom-rm-path"><span class="std std-ref">–custom-rm-path</span></a></p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p>Replace the entire rollout orchestration (only when per-sample customization is not enough)</p></td>
+<td class="text-left"><p><a class="reference internal" href="#rollout-function-path"><span class="std std-ref">–rollout-function-path</span></a></p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p>Control task sampling, buffering, requeueing, or custom prompt/task sources</p></td>
+<td class="text-left"><p><a class="reference internal" href="#data-source-path"><span class="std std-ref">–data-source-path</span></a></p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p>Attach custom loss masks, metadata, or convert agentic outputs into training data</p></td>
+<td class="text-left"><p><a class="reference internal" href="#rollout-data-postprocess-path"><span class="std std-ref">–rollout-data-postprocess-path</span></a>, <a class="reference internal" href="#custom-convert-samples-to-train-data-path"><span class="std std-ref">–custom-convert-samples-to-train-data-path</span></a></p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p>Debug long-running custom generation, verifier calls, tool calls, or sandbox steps</p></td>
+<td class="text-left"><p>trace utilities in <a class="reference internal" href="../developer_guide/trace.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">vime.observability.trace_utils</span></code></span></a></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><a class="reference internal" href="../_examples_synced/multi_agent/README.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">examples/multi_agent</span></code></span></a> uses <code class="docutils literal notranslate"><span class="pre">--custom-generate-function-path</span></code> for per-sample multi-agent generation; when the entire rollout orchestration must be replaced, see <a class="reference internal" href="../_examples_synced/fully_async/README.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">examples/fully_async</span></code></span></a>.</p>
+</section>
+<section id="detailed-interface-reference">
+<h2>Detailed Interface Reference<a class="headerlink" href="#detailed-interface-reference" title="Link to this heading">#</a></h2>
+<section id="rollout-function-path">
+<span id="--rollout-function-path"></span><h3><code class="docutils literal notranslate"><span class="pre">--rollout-function-path</span></code><a class="headerlink" href="#rollout-function-path" title="Link to this heading">#</a></h3>
+<p><strong>Default</strong>: <code class="docutils literal notranslate"><span class="pre">vime.rollout.vllm_rollout.generate_rollout</span></code></p>
+<p><strong>Purpose</strong>: Override the entire rollout generation logic.</p>
+<p><strong>Signature</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">generate_rollout</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">rollout_id</span><span class="p">,</span> <span class="n">data_source</span><span class="p">,</span> <span class="n">evaluation</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RolloutFnTrainOutput</span> <span class="o">|</span> <span class="n">RolloutFnEvalOutput</span>
+</pre></div>
+</div>
+<p><strong>Use Cases</strong>:</p>
+<ul class="simple">
+<li><p>Implementing complex multi-turn conversations</p></li>
+<li><p>Adding custom sampling strategies</p></li>
+<li><p>Integrating external tools or APIs during generation</p></li>
+</ul>
+<p><strong>Example</strong>: See <a class="reference internal" href="../_examples_synced/fully_async/README.html"><span class="std std-doc">examples/fully_async</span></a></p>
+<p>With <code class="docutils literal notranslate"><span class="pre">--rollout-data-transport</span> <span class="pre">straw</span></code>, custom rollout functions can return
+Sample lists directly or in <code class="docutils literal notranslate"><span class="pre">RolloutFnTrainOutput</span></code>; the manager persists them.
+<code class="docutils literal notranslate"><span class="pre">RolloutFnTrainOutput.samples</span></code> also accepts a <code class="docutils literal notranslate"><span class="pre">DiskPayloadRef</span></code>. To avoid holding
+an entire batch in memory, publish generated, scored and selected groups as they
+finish. The following helper takes the rollout function’s <code class="docutils literal notranslate"><span class="pre">data_source</span></code> and an
+async iterator of completed groups:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">vime.data.transport</span><span class="w"> </span><span class="kn">import</span> <span class="n">publish_rollout_async</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">vime.rollout.base_types</span><span class="w"> </span><span class="kn">import</span> <span class="n">finalize_rollout_groups</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">generate_stored_batch</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">rollout_id</span><span class="p">,</span> <span class="n">data_source</span><span class="p">,</span> <span class="n">completed_groups</span><span class="p">):</span>
+    <span class="n">refs</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">async</span> <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">completed_groups</span><span class="p">:</span>
+        <span class="n">ref</span> <span class="o">=</span> <span class="k">await</span> <span class="n">publish_rollout_async</span><span class="p">(</span>
+            <span class="n">group</span><span class="p">,</span> <span class="n">args</span><span class="p">,</span> <span class="n">rollout_id</span><span class="p">,</span> <span class="n">group</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">controller</span><span class="o">=</span><span class="n">data_source</span><span class="o">.</span><span class="n">controller</span>
+        <span class="p">)</span>
+        <span class="n">refs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ref</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">finalize_rollout_groups</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">rollout_id</span><span class="p">,</span> <span class="n">refs</span><span class="p">,</span> <span class="n">controller</span><span class="o">=</span><span class="n">data_source</span><span class="o">.</span><span class="n">controller</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The controller from the data source commits leased groups to their queue.
+<code class="docutils literal notranslate"><span class="pre">finalize_rollout_groups</span></code> sorts groups, applies the configured batch sample
+filter once and stores the batch manifest. If the hook changes Samples, its
+result is saved again. Use <code class="docutils literal notranslate"><span class="pre">vime.data.transport.load_rollout_samples(output.samples)</span></code>
+when a wrapper needs the Sample objects.</p>
+<p>The default straw data source is <code class="docutils literal notranslate"><span class="pre">vime.data.queue_data_source.QueueDataSource</span></code>.
+It provides <code class="docutils literal notranslate"><span class="pre">get_samples(n)</span></code> and <code class="docutils literal notranslate"><span class="pre">add_samples(groups)</span></code> to acquire prompt groups
+and return work for continuation. Returned groups are persisted and available
+to any reader. For a custom remote worker, pass <code class="docutils literal notranslate"><span class="pre">source.reader_config(&quot;worker_id&quot;)</span></code>
+and call <code class="docutils literal notranslate"><span class="pre">config.open()</span></code> in that process. Reader IDs must be unique (<code class="docutils literal notranslate"><span class="pre">owner</span></code> is
+reserved); close the reader after its requests and writes finish. Readers renew
+leases automatically and return unfinished work when closed.</p>
+</section>
+<hr class="docutils" />
+<section id="custom-generate-function-path">
+<span id="--custom-generate-function-path"></span><h3><code class="docutils literal notranslate"><span class="pre">--custom-generate-function-path</span></code><a class="headerlink" href="#custom-generate-function-path" title="Link to this heading">#</a></h3>
+<p><strong>Default</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code> (uses built-in generate function)</p>
+<p><strong>Purpose</strong>: Override only the generation step within the default rollout function.</p>
+<p><strong>Signature</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">custom_generate</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">sample</span><span class="p">:</span> <span class="n">Sample</span><span class="p">,</span> <span class="n">sampling_params</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Sample</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">]</span>
+</pre></div>
+</div>
+<p><strong>Use Cases</strong>:</p>
+<ul class="simple">
+<li><p>Implementing tool-calling or function-calling capabilities</p></li>
+<li><p>Adding retrieval-augmented generation (RAG)</p></li>
+<li><p>Multi-turn conversation handling</p></li>
+</ul>
+<section id="returning-multiple-training-samples-for-one-prompt">
+<h4>Returning multiple training samples for one prompt<a class="headerlink" href="#returning-multiple-training-samples-for-one-prompt" title="Link to this heading">#</a></h4>
+<p>In agentic settings such as subagents, multi-agent execution, or context compaction, one prompt rollout can naturally split into multiple trainable segments. For example, a subagent trajectory and the main-agent continuation may both need to be trained, or the context before and after compaction may be represented as separate segments.</p>
+<p>You do not need to replace the whole rollout function for this. A <code class="docutils literal notranslate"><span class="pre">custom_generate</span></code> function may return <code class="docutils literal notranslate"><span class="pre">list[Sample]</span></code>. The key contract is that sibling samples produced by the same rollout must share the same <code class="docutils literal notranslate"><span class="pre">rollout_id</span></code>, so vime keeps them together for train-step splitting and loss aggregation instead of counting them as independent rollouts.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">copy</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">vime.utils.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sample</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">custom_generate</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">sample</span><span class="p">:</span> <span class="n">Sample</span><span class="p">,</span> <span class="n">sampling_params</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">]:</span>
+    <span class="n">segments</span> <span class="o">=</span> <span class="k">await</span> <span class="n">run_agent_and_split_segments</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">sample</span><span class="p">,</span> <span class="n">sampling_params</span><span class="p">)</span>
+    <span class="n">rollout_id</span> <span class="o">=</span> <span class="n">sample</span><span class="o">.</span><span class="n">rollout_id</span> <span class="k">if</span> <span class="n">sample</span><span class="o">.</span><span class="n">rollout_id</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">sample</span><span class="o">.</span><span class="n">index</span>
+
+    <span class="n">samples</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">segment</span> <span class="ow">in</span> <span class="n">segments</span><span class="p">:</span>
+        <span class="n">s</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="n">sample</span><span class="p">)</span>
+        <span class="n">s</span><span class="o">.</span><span class="n">tokens</span> <span class="o">=</span> <span class="n">segment</span><span class="o">.</span><span class="n">tokens</span>
+        <span class="n">s</span><span class="o">.</span><span class="n">response</span> <span class="o">=</span> <span class="n">segment</span><span class="o">.</span><span class="n">response</span>
+        <span class="n">s</span><span class="o">.</span><span class="n">response_length</span> <span class="o">=</span> <span class="n">segment</span><span class="o">.</span><span class="n">response_length</span>
+        <span class="n">s</span><span class="o">.</span><span class="n">loss_mask</span> <span class="o">=</span> <span class="n">segment</span><span class="o">.</span><span class="n">loss_mask</span>
+        <span class="n">s</span><span class="o">.</span><span class="n">rollout_log_probs</span> <span class="o">=</span> <span class="n">segment</span><span class="o">.</span><span class="n">rollout_log_probs</span>
+        <span class="n">s</span><span class="o">.</span><span class="n">reward</span> <span class="o">=</span> <span class="n">segment</span><span class="o">.</span><span class="n">reward</span>
+        <span class="n">s</span><span class="o">.</span><span class="n">status</span> <span class="o">=</span> <span class="n">Sample</span><span class="o">.</span><span class="n">Status</span><span class="o">.</span><span class="n">COMPLETED</span>
+        <span class="n">s</span><span class="o">.</span><span class="n">rollout_id</span> <span class="o">=</span> <span class="n">rollout_id</span>
+        <span class="n">samples</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">samples</span>
+</pre></div>
+</div>
+<p>If one full trajectory has a single outcome reward, assign that same reward to every segment and preserve the original <code class="docutils literal notranslate"><span class="pre">group_index</span></code>. GRPO computes prompt-group statistics over distinct <code class="docutils literal notranslate"><span class="pre">rollout_id</span></code> values and copies each rollout’s advantage to its segments. The loss reducer already averages over all unmasked tokens in the rollout, including across microbatches, so dividing the reward by the segment count would underweight trajectories with more segments. Shared generated prefixes must contribute loss only once.</p>
+<p><strong>Example</strong>: See <a class="reference download internal" download="" href="../_downloads/fcb74b88a8b414d1a6f967a6f94cdf7b/rollout_with_multi_agents.py"><span class="xref download myst">examples/multi_agent/rollout_with_multi_agents.py</span></a></p>
+</section>
+</section>
+<hr class="docutils" />
+<section id="custom-rm-path">
+<span id="--custom-rm-path"></span><h3><code class="docutils literal notranslate"><span class="pre">--custom-rm-path</span></code><a class="headerlink" href="#custom-rm-path" title="Link to this heading">#</a></h3>
+<p><strong>Default</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code> (uses built-in reward models based on <code class="docutils literal notranslate"><span class="pre">--rm-type</span></code>)</p>
+<p><strong>Purpose</strong>: Implement custom reward computation logic.</p>
+<p><strong>Signature</strong> (single sample mode):</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">custom_rm</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">sample</span><span class="p">:</span> <span class="n">Sample</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</pre></div>
+</div>
+<p><strong>Signature</strong> (batch mode, when <code class="docutils literal notranslate"><span class="pre">--group-rm</span></code> is enabled):</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">batched_custom_rm</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">samples</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span>
+</pre></div>
+</div>
+<p><strong>Use Cases</strong>:</p>
+<ul class="simple">
+<li><p>Custom rule-based rewards</p></li>
+<li><p>Integration with external reward model services</p></li>
+<li><p>Multi-dimensional reward signals</p></li>
+</ul>
+<p><strong>Built-in Options</strong> (<code class="docutils literal notranslate"><span class="pre">--rm-type</span></code>):</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">math</span></code>: Mathematical answer verification</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">dapo</span></code>: DAPO-style scoring</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">deepscaler</span></code>: DeepScaler rule-based reward</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">f1</span></code>: F1 score computation</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">gpqa</span></code>: GPQA reward computation</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ifbench</span></code>: IFBench reward computation</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">remote_rm</span></code>: Remote reward model service (requires <code class="docutils literal notranslate"><span class="pre">--rm-url</span></code>)</p></li>
+</ul>
+</section>
+<hr class="docutils" />
+<section id="dynamic-sampling-filter-path">
+<span id="--dynamic-sampling-filter-path"></span><h3><code class="docutils literal notranslate"><span class="pre">--dynamic-sampling-filter-path</span></code><a class="headerlink" href="#dynamic-sampling-filter-path" title="Link to this heading">#</a></h3>
+<p><strong>Default</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code></p>
+<p><strong>Purpose</strong>: Filter samples during dynamic sampling (e.g., DAPO-style filtering).</p>
+<p><strong>Signature</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">filter_function</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">samples</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">],</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DynamicFilterOutput</span>
+</pre></div>
+</div>
+<p><strong>Return Type</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">DynamicFilterOutput</span><span class="p">:</span>
+    <span class="n">keep</span><span class="p">:</span> <span class="nb">bool</span>  <span class="c1"># Whether to keep this sample group</span>
+    <span class="n">reason</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>  <span class="c1"># Reason for filtering (for logging)</span>
+</pre></div>
+</div>
+<p><strong>Use Cases</strong>:</p>
+<ul class="simple">
+<li><p>Filtering out samples where all responses have the same reward</p></li>
+<li><p>Implementing curriculum learning strategies</p></li>
+<li><p>Quality-based sample selection</p></li>
+</ul>
+<p><strong>Example</strong>: <code class="docutils literal notranslate"><span class="pre">vime.rollout.filter_hub.dynamic_sampling_filters.check_reward_nonzero_std</span></code></p>
+</section>
+<hr class="docutils" />
+<section id="buffer-filter-path">
+<span id="--buffer-filter-path"></span><h3><code class="docutils literal notranslate"><span class="pre">--buffer-filter-path</span></code><a class="headerlink" href="#buffer-filter-path" title="Link to this heading">#</a></h3>
+<p><strong>Default</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code></p>
+<p><strong>Purpose</strong>: Filter samples in the rollout buffer before training.</p>
+<p><strong>Signature</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">buffer_filter</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">rollout_id</span><span class="p">,</span> <span class="n">buffer</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">]],</span> <span class="n">num_samples</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">]]</span>
+</pre></div>
+</div>
+<p><strong>Use Cases</strong>:</p>
+<ul class="simple">
+<li><p>Removing low-quality samples before training</p></li>
+<li><p>Implementing priority-based sample selection</p></li>
+<li><p>Balancing sample distributions</p></li>
+</ul>
+</section>
+<hr class="docutils" />
+<section id="rollout-sample-filter-path">
+<span id="--rollout-sample-filter-path"></span><h3><code class="docutils literal notranslate"><span class="pre">--rollout-sample-filter-path</span></code><a class="headerlink" href="#rollout-sample-filter-path" title="Link to this heading">#</a></h3>
+<p><strong>Default</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code></p>
+<p><strong>Purpose</strong>: Determine whether individual samples participate in loss calculation.</p>
+<p><strong>Signature</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">filter_function</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">samples</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</pre></div>
+</div>
+<p><strong>Note</strong>: This function should directly modify the <code class="docutils literal notranslate"><span class="pre">remove_sample</span></code> attribute of each <code class="docutils literal notranslate"><span class="pre">Sample</span></code> object.</p>
+<p><strong>Use Cases</strong>:</p>
+<ul class="simple">
+<li><p>Filtering samples based on response quality</p></li>
+<li><p>Implementing selective training strategies</p></li>
+</ul>
+</section>
+<hr class="docutils" />
+<section id="rollout-all-samples-process-path">
+<span id="--rollout-all-samples-process-path"></span><h3><code class="docutils literal notranslate"><span class="pre">--rollout-all-samples-process-path</span></code><a class="headerlink" href="#rollout-all-samples-process-path" title="Link to this heading">#</a></h3>
+<p><strong>Default</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code></p>
+<p><strong>Purpose</strong>: Process all samples (including filtered ones) after rollout.</p>
+<p><strong>Signature</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">process_function</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">samples</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">]],</span> <span class="n">data_source</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</pre></div>
+</div>
+<p><strong>Use Cases</strong>:</p>
+<ul class="simple">
+<li><p>Logging and analysis of all generated samples</p></li>
+<li><p>Computing statistics across filtered and kept samples</p></li>
+</ul>
+</section>
+<hr class="docutils" />
+<section id="rollout-data-postprocess-path">
+<span id="--rollout-data-postprocess-path"></span><h3><code class="docutils literal notranslate"><span class="pre">--rollout-data-postprocess-path</span></code><a class="headerlink" href="#rollout-data-postprocess-path" title="Link to this heading">#</a></h3>
+<p><strong>Default</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code></p>
+<p><strong>Purpose</strong>: Post-process rollout data after log probabilities are computed.</p>
+<p><strong>Signature</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">postprocess_function</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">samples</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</pre></div>
+</div>
+<p><strong>Use Cases</strong>:</p>
+<ul class="simple">
+<li><p>Updating loss masks based on computed values</p></li>
+<li><p>Adding additional metadata to samples</p></li>
+</ul>
+</section>
+<hr class="docutils" />
+<section id="custom-loss-function-path">
+<span id="--custom-loss-function-path"></span><h3><code class="docutils literal notranslate"><span class="pre">--custom-loss-function-path</span></code><a class="headerlink" href="#custom-loss-function-path" title="Link to this heading">#</a></h3>
+<p><strong>Default</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code> (requires <code class="docutils literal notranslate"><span class="pre">--loss-type</span> <span class="pre">custom_loss</span></code>)</p>
+<p><strong>Purpose</strong>: Implement custom training loss computation.</p>
+<p><strong>Use Cases</strong>:</p>
+<ul class="simple">
+<li><p>Novel RL objectives</p></li>
+<li><p>Multi-objective optimization</p></li>
+<li><p>Custom regularization terms</p></li>
+</ul>
+</section>
+<hr class="docutils" />
+<section id="custom-tis-function-path">
+<span id="--custom-tis-function-path"></span><h3><code class="docutils literal notranslate"><span class="pre">--custom-tis-function-path</span></code><a class="headerlink" href="#custom-tis-function-path" title="Link to this heading">#</a></h3>
+<p><strong>Default</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code></p>
+<p><strong>Purpose</strong>: Implement custom importance sampling for off-policy correction.</p>
+<p><strong>Use Cases</strong>:</p>
+<ul class="simple">
+<li><p>Custom importance sampling ratio computation</p></li>
+<li><p>Advanced off-policy correction methods</p></li>
+</ul>
+<p><strong>Example</strong>: <code class="docutils literal notranslate"><span class="pre">examples/train_infer_mismatch_helper/mis.py:compute_mis_weights_with_cp</span></code></p>
+</section>
+<hr class="docutils" />
+<section id="custom-pg-loss-reducer-function-path">
+<span id="--custom-pg-loss-reducer-function-path"></span><h3><code class="docutils literal notranslate"><span class="pre">--custom-pg-loss-reducer-function-path</span></code><a class="headerlink" href="#custom-pg-loss-reducer-function-path" title="Link to this heading">#</a></h3>
+<p><strong>Default</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code></p>
+<p><strong>Purpose</strong>: Customize the reduction of pg_loss while other metrics (pg_clipfrac, ppo_kl, entropy_loss, etc.) still use the default sum_of_sample_mean.</p>
+<p><strong>Signature</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">get_pg_loss_reducer</span><span class="p">(</span>
+    <span class="n">total_lengths</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span>
+    <span class="n">response_lengths</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span>
+    <span class="n">loss_masks</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">],</span>
+    <span class="n">calculate_per_token_loss</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">],</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">]</span>
+</pre></div>
+</div>
+<p><strong>Use Cases</strong>:</p>
+<ul class="simple">
+<li><p>Dr.GRPO: Divide by a constant instead of effective token count</p></li>
+<li><p>Custom loss normalization strategies</p></li>
+</ul>
+</section>
+<hr class="docutils" />
+<section id="custom-reward-post-process-path">
+<span id="--custom-reward-post-process-path"></span><h3><code class="docutils literal notranslate"><span class="pre">--custom-reward-post-process-path</span></code><a class="headerlink" href="#custom-reward-post-process-path" title="Link to this heading">#</a></h3>
+<p><strong>Default</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code> (uses default GRPO normalization)</p>
+<p><strong>Purpose</strong>: Custom post-processing of rewards before advantage computation.</p>
+<p><strong>Use Cases</strong>:</p>
+<ul class="simple">
+<li><p>Custom reward normalization strategies</p></li>
+<li><p>Reward shaping</p></li>
+</ul>
+</section>
+<hr class="docutils" />
+<section id="custom-convert-samples-to-train-data-path">
+<span id="--custom-convert-samples-to-train-data-path"></span><h3><code class="docutils literal notranslate"><span class="pre">--custom-convert-samples-to-train-data-path</span></code><a class="headerlink" href="#custom-convert-samples-to-train-data-path" title="Link to this heading">#</a></h3>
+<p><strong>Default</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code> (uses built-in conversion logic)</p>
+<p><strong>Purpose</strong>: Override the conversion of samples to training data format.</p>
+<p><strong>Signature</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">convert_samples_to_train_data</span><span class="p">(</span>
+    <span class="n">args</span><span class="p">,</span>
+    <span class="n">samples</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">]</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">]],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
+</pre></div>
+</div>
+<p><strong>Return Type</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nb">dict</span><span class="p">:</span> <span class="p">{</span>
+    <span class="s2">"tokens"</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]],</span>           <span class="c1"># Token IDs for each sample</span>
+    <span class="s2">"response_lengths"</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span>        <span class="c1"># Response lengths</span>
+    <span class="s2">"rewards"</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>               <span class="c1"># Normalized rewards</span>
+    <span class="s2">"raw_reward"</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>            <span class="c1"># Raw rewards</span>
+    <span class="s2">"truncated"</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span>               <span class="c1"># Truncation flags (0 or 1)</span>
+    <span class="s2">"sample_indices"</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span>          <span class="c1"># Sample indices</span>
+    <span class="s2">"loss_masks"</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]],</span>        <span class="c1"># Loss masks for each sample</span>
+    <span class="c1"># Optional fields:</span>
+    <span class="s2">"round_number"</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span>            <span class="c1"># Round numbers (for rollout buffer)</span>
+    <span class="s2">"rollout_log_probs"</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span>            <span class="c1"># Log probs (for off-policy correction)</span>
+    <span class="s2">"rollout_routed_experts"</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span>       <span class="c1"># Routed experts (for MoE)</span>
+    <span class="s2">"metadata"</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span>                     <span class="c1"># Train metadata</span>
+    <span class="s2">"multimodal_train_inputs"</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span>      <span class="c1"># Multimodal tensors (for VLM)</span>
+    <span class="s2">"teacher_log_probs"</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span>            <span class="c1"># Teacher log probs (for distillation)</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p><strong>Use Cases</strong>:</p>
+<ul class="simple">
+<li><p>Handling <code class="docutils literal notranslate"><span class="pre">list[list[Sample]]</span></code> inputs</p></li>
+<li><p>Custom data format requirements for training</p></li>
+</ul>
+</section>
+<hr class="docutils" />
+<section id="logging-functions">
+<h3>Logging functions<a class="headerlink" href="#logging-functions" title="Link to this heading">#</a></h3>
+<section id="training-rollout-logging-custom-rollout-log-function-path">
+<span id="training-rollout-logging---custom-rollout-log-function-path"></span><h4>Training Rollout Logging (<code class="docutils literal notranslate"><span class="pre">--custom-rollout-log-function-path</span></code>)<a class="headerlink" href="#training-rollout-logging-custom-rollout-log-function-path" title="Link to this heading">#</a></h4>
+<p><strong>Signature</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">log_rollout_data</span><span class="p">(</span><span class="n">rollout_id</span><span class="p">,</span> <span class="n">args</span><span class="p">,</span> <span class="n">samples</span><span class="p">,</span> <span class="n">rollout_extra_metrics</span><span class="p">,</span> <span class="n">rollout_time</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span>
+</pre></div>
+</div>
+<p><strong>Return</strong>: <code class="docutils literal notranslate"><span class="pre">True</span></code> to skip default logging, <code class="docutils literal notranslate"><span class="pre">False</span></code> to continue with default logging.</p>
+</section>
+<section id="evaluation-rollout-logging-custom-eval-rollout-log-function-path">
+<span id="evaluation-rollout-logging---custom-eval-rollout-log-function-path"></span><h4>Evaluation Rollout Logging (<code class="docutils literal notranslate"><span class="pre">--custom-eval-rollout-log-function-path</span></code>)<a class="headerlink" href="#evaluation-rollout-logging-custom-eval-rollout-log-function-path" title="Link to this heading">#</a></h4>
+<p><strong>Signature</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">log_eval_rollout_data</span><span class="p">(</span><span class="n">rollout_id</span><span class="p">,</span> <span class="n">args</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">extra_metrics</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span>
+</pre></div>
+</div>
+<p><strong>Return</strong>: <code class="docutils literal notranslate"><span class="pre">True</span></code> to skip default logging, <code class="docutils literal notranslate"><span class="pre">False</span></code> to continue with default logging.</p>
+</section>
+</section>
+<hr class="docutils" />
+<section id="data-source-path">
+<span id="--data-source-path"></span><h3><code class="docutils literal notranslate"><span class="pre">--data-source-path</span></code><a class="headerlink" href="#data-source-path" title="Link to this heading">#</a></h3>
+<p><strong>Default</strong>: <code class="docutils literal notranslate"><span class="pre">vime.data.data_source.RolloutDataSourceWithBuffer</span></code></p>
+<p><strong>Purpose</strong>: Override the data source for rollout prompts.</p>
+<p><strong>Base Class</strong>: <code class="docutils literal notranslate"><span class="pre">vime.data.data_source.DataSource</span></code></p>
+<p><strong>Required Methods</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">CustomDataSource</span><span class="p">(</span><span class="n">DataSource</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_samples</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">num_samples</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""Return num_samples samples"""</span>
+        
+    <span class="k">def</span><span class="w"> </span><span class="nf">add_samples</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">samples</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">]]):</span>
+<span class="w">        </span><span class="sd">"""Add samples back to the data source"""</span>
+        
+    <span class="k">def</span><span class="w"> </span><span class="nf">save</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rollout_id</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Save state for checkpointing"""</span>
+        
+    <span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rollout_id</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Load state from checkpoint"""</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Length of the data source. May change when samples are added/fetched."""</span>
+</pre></div>
+</div>
+</section>
+<hr class="docutils" />
+<section id="eval-function-path">
+<span id="--eval-function-path"></span><h3><code class="docutils literal notranslate"><span class="pre">--eval-function-path</span></code><a class="headerlink" href="#eval-function-path" title="Link to this heading">#</a></h3>
+<p><strong>Default</strong>: Same as <code class="docutils literal notranslate"><span class="pre">--rollout-function-path</span></code></p>
+<p><strong>Purpose</strong>: Override the rollout function specifically for evaluation.</p>
+<p><strong>Use Cases</strong>:</p>
+<ul class="simple">
+<li><p>Different sampling parameters for evaluation</p></li>
+<li><p>Evaluation-specific logic</p></li>
+</ul>
+</section>
+<hr class="docutils" />
+<section id="megatron-hooks">
+<h3>Megatron hooks<a class="headerlink" href="#megatron-hooks" title="Link to this heading">#</a></h3>
+<section id="megatron-initialization-custom-megatron-init-path">
+<span id="megatron-initialization---custom-megatron-init-path"></span><h4>Megatron Initialization (<code class="docutils literal notranslate"><span class="pre">--custom-megatron-init-path</span></code>)<a class="headerlink" href="#megatron-initialization-custom-megatron-init-path" title="Link to this heading">#</a></h4>
+<p><strong>Signature</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">custom_init</span><span class="p">(</span><span class="n">args</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</pre></div>
+</div>
+<p><strong>Purpose</strong>: Custom initialization after Megatron setup.</p>
+</section>
+<section id="before-log-prob-hook-custom-megatron-before-log-prob-hook-path">
+<span id="before-log-prob-hook---custom-megatron-before-log-prob-hook-path"></span><h4>Before Log Prob Hook (<code class="docutils literal notranslate"><span class="pre">--custom-megatron-before-log-prob-hook-path</span></code>)<a class="headerlink" href="#before-log-prob-hook-custom-megatron-before-log-prob-hook-path" title="Link to this heading">#</a></h4>
+<p><strong>Signature</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">custom_hook</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">store_prefix</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</pre></div>
+</div>
+<p><strong>Purpose</strong>: Custom logic before log probability computation.</p>
+</section>
+<section id="before-train-step-hook-custom-megatron-before-train-step-hook-path">
+<span id="before-train-step-hook---custom-megatron-before-train-step-hook-path"></span><h4>Before Train Step Hook (<code class="docutils literal notranslate"><span class="pre">--custom-megatron-before-train-step-hook-path</span></code>)<a class="headerlink" href="#before-train-step-hook-custom-megatron-before-train-step-hook-path" title="Link to this heading">#</a></h4>
+<p><strong>Signature</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">custom_hook</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">rollout_id</span><span class="p">,</span> <span class="n">step_id</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">optimizer</span><span class="p">,</span> <span class="n">opt_param_scheduler</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</pre></div>
+</div>
+<p><strong>Purpose</strong>: Custom logic before each training step.</p>
+</section>
+</section>
+<hr class="docutils" />
+<section id="moe-routing-replay">
+<h3>MoE Routing Replay<a class="headerlink" href="#moe-routing-replay" title="Link to this heading">#</a></h3>
+<p>Stabilize MoE RL training by recording and replaying expert routing decisions to ensure consistency.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Argument</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--use-routing-replay</span></code></p></td>
+<td><p>Forward-backward routing consistency in training. (<a class="reference external" href="https://arxiv.org/abs/2507.18071">arXiv:2507.18071</a>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--use-rollout-routing-replay</span></code></p></td>
+<td><p>R3: Replay routing from rollout during training. Supported by vime’s default <code class="docutils literal notranslate"><span class="pre">vllm_rollout</span></code> path. (<a class="reference external" href="https://arxiv.org/abs/2510.11370">arXiv:2510.11370</a>)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<hr class="docutils" />
+<section id="disk-weight-sync-post-write-hook-custom-update-weight-post-write-path">
+<span id="disk-weight-sync-post-write-hook---custom-update-weight-post-write-path"></span><h3>Disk Weight-Sync Post-Write Hook (<code class="docutils literal notranslate"><span class="pre">--custom-update-weight-post-write-path</span></code>)<a class="headerlink" href="#disk-weight-sync-post-write-hook-custom-update-weight-post-write-path" title="Link to this heading">#</a></h3>
+<p><strong>Signature</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">hook</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">version_dir</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">rollout_engines</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</pre></div>
+</div>
+<p><strong>Purpose</strong>: Called on each trainer rank after a disk weight sync’s files are written
+(<code class="docutils literal notranslate"><span class="pre">--update-weight-transport</span> <span class="pre">disk</span></code>, full or delta mode), before the engines read them. Use it to
+publish the writes on a non-POSIX shared filesystem — e.g. upload pending writes to the
+backing object store — where another host cannot see the files without an explicit sync. The hook is called
+on every rank and must gate itself (e.g. once per container).</p>
+<p>The read-side counterpart runs inside the inference engine, on every host it spans, and is
+therefore a vLLM server argument rather than a vime hook: pass
+<code class="docutils literal notranslate"><span class="pre">--vllm-custom-pull-weights-pre-read-hook</span> <span class="pre">&lt;import.path&gt;</span></code> with signature
+<code class="docutils literal notranslate"><span class="pre">hook(source_dir:</span> <span class="pre">str,</span> <span class="pre">target_version:</span> <span class="pre">int)</span></code> — called before <code class="docutils literal notranslate"><span class="pre">pull_weights</span></code> reads the
+published weights (e.g. refresh the mount’s view). See
+<a class="reference internal" href="../advanced/delta-weight-sync.html"><span class="std std-doc">Delta Weight Sync</span></a> for the full mechanism.</p>
+</section>
+</section>
+<section id="testing-custom-function-paths">
+<h2>Testing Custom Function Paths<a class="headerlink" href="#testing-custom-function-paths" title="Link to this heading">#</a></h2>
+<p>vime also provides CPU-only contract tests for customization interfaces. These tests resolve components through import-path strings, so they can validate both built-in hooks and user-defined implementations passed through the same CLI arguments used by training.</p>
+<p>The tests live under <code class="docutils literal notranslate"><span class="pre">tests/plugin_contracts/</span></code> and are grouped by hook shape:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">tests/plugin_contracts/test_plugin_rollout_contracts.py</span></code>
+Covers <code class="docutils literal notranslate"><span class="pre">--rollout-function-path</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tests/plugin_contracts/test_plugin_generate_contracts.py</span></code>
+Covers <code class="docutils literal notranslate"><span class="pre">--custom-generate-function-path</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tests/plugin_contracts/test_plugin_path_loading_contracts.py</span></code>
+Covers <code class="docutils literal notranslate"><span class="pre">--eval-function-path</span></code>, <code class="docutils literal notranslate"><span class="pre">--custom-rm-path</span></code>, <code class="docutils literal notranslate"><span class="pre">--dynamic-sampling-filter-path</span></code>, <code class="docutils literal notranslate"><span class="pre">--buffer-filter-path</span></code>, <code class="docutils literal notranslate"><span class="pre">--data-source-path</span></code>, <code class="docutils literal notranslate"><span class="pre">--rollout-sample-filter-path</span></code>, and <code class="docutils literal notranslate"><span class="pre">--rollout-all-samples-process-path</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tests/plugin_contracts/test_plugin_runtime_hook_contracts.py</span></code>
+Covers <code class="docutils literal notranslate"><span class="pre">--custom-rollout-log-function-path</span></code>, <code class="docutils literal notranslate"><span class="pre">--custom-eval-rollout-log-function-path</span></code>, <code class="docutils literal notranslate"><span class="pre">--custom-reward-post-process-path</span></code>, <code class="docutils literal notranslate"><span class="pre">--custom-convert-samples-to-train-data-path</span></code>, and <code class="docutils literal notranslate"><span class="pre">--rollout-data-postprocess-path</span></code></p></li>
+</ul>
+<p>Run all customization contract tests locally:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>tests/plugin_contracts/test_plugin_rollout_contracts.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>tests/plugin_contracts/test_plugin_generate_contracts.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>tests/plugin_contracts/test_plugin_path_loading_contracts.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>tests/plugin_contracts/test_plugin_runtime_hook_contracts.py
+</pre></div>
+</div>
+<p>Each test file can also be executed directly with <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">tests/plugin_contracts/&lt;file&gt;.py</span></code>.
+Buildkite runs all four contract files in its always-on <code class="docutils literal notranslate"><span class="pre">plugin-contracts</span></code> CPU step.</p>
+<p>For user-defined implementations, you can either export environment variables such as <code class="docutils literal notranslate"><span class="pre">VIME_CONTRACT_ROLLOUT_FUNCTION_PATH</span></code> and <code class="docutils literal notranslate"><span class="pre">VIME_CONTRACT_CUSTOM_RM_PATH</span></code>, or pass overrides directly when running a test file, for example:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>tests/plugin_contracts/test_plugin_rollout_contracts.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--rollout-function-path<span class="w"> </span>my_project.custom_rollout.generate_rollout
+</pre></div>
+</div>
+<p>To validate your own custom implementation, replace the plugin paths used in these tests with your module path and keep the same assertions on signatures, return structure, and side effects.</p>
+</section>
+</section>
+
+
+                </article>
+              
+
+
+<div class="guide-links d-print-none">
+  <a href="../index.html#lab">Build an experiment →</a>
+  <a href="https://github.com/vllm-project/vime/issues/new/choose">Report a problem ↗</a>
+</div>
+
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="usage.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Usage Guide</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="agent.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Agentic RL Training Roadmap</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#overview-of-customization-interfaces">Overview of Customization Interfaces</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#agentic-workflows-through-customization-interfaces">Agentic workflows through customization interfaces</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#detailed-interface-reference">Detailed Interface Reference</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rollout-function-path"><code class="docutils literal notranslate"><span class="pre">--rollout-function-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-generate-function-path"><code class="docutils literal notranslate"><span class="pre">--custom-generate-function-path</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#returning-multiple-training-samples-for-one-prompt">Returning multiple training samples for one prompt</a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-rm-path"><code class="docutils literal notranslate"><span class="pre">--custom-rm-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#dynamic-sampling-filter-path"><code class="docutils literal notranslate"><span class="pre">--dynamic-sampling-filter-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#buffer-filter-path"><code class="docutils literal notranslate"><span class="pre">--buffer-filter-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rollout-sample-filter-path"><code class="docutils literal notranslate"><span class="pre">--rollout-sample-filter-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rollout-all-samples-process-path"><code class="docutils literal notranslate"><span class="pre">--rollout-all-samples-process-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rollout-data-postprocess-path"><code class="docutils literal notranslate"><span class="pre">--rollout-data-postprocess-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-loss-function-path"><code class="docutils literal notranslate"><span class="pre">--custom-loss-function-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-tis-function-path"><code class="docutils literal notranslate"><span class="pre">--custom-tis-function-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-pg-loss-reducer-function-path"><code class="docutils literal notranslate"><span class="pre">--custom-pg-loss-reducer-function-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-reward-post-process-path"><code class="docutils literal notranslate"><span class="pre">--custom-reward-post-process-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-convert-samples-to-train-data-path"><code class="docutils literal notranslate"><span class="pre">--custom-convert-samples-to-train-data-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#logging-functions">Logging functions</a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#training-rollout-logging-custom-rollout-log-function-path">Training Rollout Logging (<code class="docutils literal notranslate"><span class="pre">--custom-rollout-log-function-path</span></code>)</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#evaluation-rollout-logging-custom-eval-rollout-log-function-path">Evaluation Rollout Logging (<code class="docutils literal notranslate"><span class="pre">--custom-eval-rollout-log-function-path</span></code>)</a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#data-source-path"><code class="docutils literal notranslate"><span class="pre">--data-source-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#eval-function-path"><code class="docutils literal notranslate"><span class="pre">--eval-function-path</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#megatron-hooks">Megatron hooks</a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#megatron-initialization-custom-megatron-init-path">Megatron Initialization (<code class="docutils literal notranslate"><span class="pre">--custom-megatron-init-path</span></code>)</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#before-log-prob-hook-custom-megatron-before-log-prob-hook-path">Before Log Prob Hook (<code class="docutils literal notranslate"><span class="pre">--custom-megatron-before-log-prob-hook-path</span></code>)</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#before-train-step-hook-custom-megatron-before-train-step-hook-path">Before Train Step Hook (<code class="docutils literal notranslate"><span class="pre">--custom-megatron-before-train-step-hook-path</span></code>)</a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#moe-routing-replay">MoE Routing Replay</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#disk-weight-sync-post-write-hook-custom-update-weight-post-write-path">Disk Weight-Sync Post-Write Hook (<code class="docutils literal notranslate"><span class="pre">--custom-update-weight-post-write-path</span></code>)</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#testing-custom-function-paths">Testing Custom Function Paths</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By Vime Team
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2025-2026, Vime.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    <p class="last-updated">
+  Last updated on Dec 31, 2026.
+  <br/>
+</p>
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

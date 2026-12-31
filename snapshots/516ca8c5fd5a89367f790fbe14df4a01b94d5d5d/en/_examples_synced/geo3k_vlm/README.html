@@ -1,0 +1,774 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>VLM Single-Turn RL &#8212; Vime</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/sphinx-book-theme.css?v=4418a689" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom_log.css?v=1490a3ff" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+
+    <script src="../../_static/documentation_options.js?v=183391d5"></script>
+    <script src="../../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=ccdb6887"></script>
+    <script src="../../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '_examples_synced/geo3k_vlm/README';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script data-layout="root" src="../../_static/js/lang-toggle.js?v=76fc5132"></script>
+    <link rel="icon" href="../../_static/logo.ico"/>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="VLM Multi-Turn (geo3k dataset)" href="../geo3k_vlm_multi_turn/README.html" />
+    <link rel="prev" title="Multimodal tasks" href="../../examples/multimodal/index.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.4.0" />
+    <meta name="docbuild:last-update" content="Dec 31, 2026"/>
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../_static/logo.jpg" class="logo__image only-light" alt="Vime - Home"/>
+    <img src="../../_static/logo.jpg" class="logo__image only-dark pst-js-only" alt="Vime - Home"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        <ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="../../library.html">Documentation library</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../../get_started/index.html">Start here</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../training/index.html">Training &amp; algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../rollout/index.html">Rollout &amp; scheduling</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../operations/index.html">Debugging, profiling &amp; recovery</a></li>
+<li class="toctree-l2 current active has-children"><a class="reference internal" href="../../examples/index.html">Task tutorials</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="../../examples/agents/index.html">Agents &amp; environments</a></li>
+<li class="toctree-l3 current active has-children"><a class="reference internal" href="../../examples/multimodal/index.html">Multimodal tasks</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l4 current active"><a class="current reference internal" href="#">VLM Single-Turn RL</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../geo3k_vlm_multi_turn/README.html">VLM Multi-Turn (geo3k dataset)</a></li>
+</ul>
+</details></li>
+<li class="toctree-l3"><a class="reference internal" href="../../examples/workflows/index.html">Training &amp; systems workflows</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2"><a class="reference internal" href="../../developer_guide/index.html">Development &amp; CI</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../platform_support/index.html">Hardware platforms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../blogs/index.html">Design notes &amp; releases</a></li>
+</ul>
+</details></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-source-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Source repositories">
+    <i class="fab fa-github"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime" target="_blank"
+   class="btn btn-sm btn-source-repository-button dropdown-item"
+   title="Source repository"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+<span class="btn__text-container">Repository</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime/blob/main/examples/geo3k_vlm/README.md?plain=1" target="_blank"
+   class="btn btn-sm btn-source-file-button dropdown-item"
+   title="Show source"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-code"></i>
+  </span>
+<span class="btn__text-container">Show source</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime/edit/main/examples/geo3k_vlm/README.md" target="_blank"
+   class="btn btn-sm btn-source-edit-button dropdown-item"
+   title="Suggest edit"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-pencil-alt"></i>
+  </span>
+<span class="btn__text-container">Suggest edit</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime/issues/new?title=Issue%20on%20page%20%2F_examples_synced/geo3k_vlm/README.html&body=Your%20issue%20content%20here." target="_blank"
+   class="btn btn-sm btn-source-issues-button dropdown-item"
+   title="Open an issue"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-lightbulb"></i>
+  </span>
+<span class="btn__text-container">Open issue</span>
+</a>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../../_sources/_examples_synced/geo3k_vlm/README.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+<div class="guide-nav d-print-none">
+  
+<nav class="vime-nav" aria-label="Documentation sections">
+  <a href="../../index.html#install">Quick start</a>
+  <a href="../../index.html#tasks">Examples</a>
+  <a href="../../index.html#systems">Training & deployment</a>
+  <a href="../../index.html#developers">Developers</a>
+  <a href="../../index.html#community">Community</a>
+  <a href="../../library.html">All docs</a>
+</nav>
+  <a class="guide-version" href="https://github.com/vllm-project/vime/releases">latest ↗</a>
+</div>
+
+
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>VLM Single-Turn RL</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#data-preparation-for-sft-training">Data Preparation (For SFT Training)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reproduce">Reproduce</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#qwen3-vl-on-ascend">Qwen3-VL on Ascend</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#configuration">Configuration</a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#qwen3-5-series">Qwen3.5 Series</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#nemotron-3-5-series">Nemotron 3.5 Series</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#notes">Notes</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#reward-model-configuration">Reward Model Configuration</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#numerical-precision-with-non-binary-rewards">Numerical Precision with Non-Binary Rewards</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#b200">B200</a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="vlm-single-turn-rl">
+<h1>VLM Single-Turn RL<a class="headerlink" href="#vlm-single-turn-rl" title="Link to this heading">#</a></h1>
+<p>Training VLMs with Megatron on single-turn reasoning task using GRPO on the <a class="reference external" href="https://huggingface.co/datasets/hiyouga/geometry3k">GEO3K dataset</a>. We used processed version <a class="reference external" href="https://huggingface.co/datasets/chenhegu/geo3k_imgurl">here</a>.</p>
+<p>Supported models:</p>
+<ul class="simple">
+<li><p>Qwen3.5-35B-A3B</p></li>
+<li><p>NVIDIA Nemotron 3.5 Super VL</p></li>
+<li><p>Qwen3-VL-8B-Instruct (Ascend)</p></li>
+</ul>
+<p>Note: Please make sure the cudnn version in the environment is 9.16.0.29 to prevent severe performance regression in conv3d in torch 2.9 mentioned in <a class="github reference external" href="https://github.com/pytorch/pytorch/issues/168167">pytorch/pytorch#168167</a>. Otherwise, you can reinstall cudnn with:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>nvidia-cudnn-cu12<span class="o">==</span><span class="m">9</span>.16.0.29
+</pre></div>
+</div>
+<p>Qwen3.5 uses vime’s native Megatron language model plus the Transformers vision model. Vision parameters retain their HuggingFace names and are loaded and synchronized directly.</p>
+<p>Nemotron 3.5 Super VL (<code class="docutils literal notranslate"><span class="pre">nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16</span></code>) uses MCore’s <code class="docutils literal notranslate"><span class="pre">HybridModel</span></code> (Mamba2, MoE and attention layers) as the language model, plus the Transformers (remote-code) RADIO vision tower and projector. Its vision parameters are renamed when they are loaded and when they are synchronized: the checkpoint’s fused <code class="docutils literal notranslate"><span class="pre">attn.qkv</span></code> is split into query/key/value for the Transformers module and fused again when syncing to vLLM, and the projector’s <code class="docutils literal notranslate"><span class="pre">mlp1.*</span></code> keys are mapped to <code class="docutils literal notranslate"><span class="pre">vision_projector.*</span></code>. C-RADIO ships no LayerScale weights and <code class="docutils literal notranslate"><span class="pre">layerscale_value</span></code> is 1.0: the trainer removes these identity operations, while vLLM preserves their constant values as buffers across sleep.</p>
+<p align="center">
+  <img src="vlm-rewardscore.png" alt="GEO3K VLM rollout raw reward" width="800">
+</p>
+<section id="data-preparation-for-sft-training">
+<h2>Data Preparation (For SFT Training)<a class="headerlink" href="#data-preparation-for-sft-training" title="Link to this heading">#</a></h2>
+<p>The <a class="reference external" href="https://huggingface.co/datasets/chenhegu/geo3k_imgurl">geo3k_imgurl</a> dataset contains:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">problem</span></code>: The math problem text (string)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">answer</span></code>: The answer (string, e.g., “270”)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">images</span></code>: Image data (list)</p></li>
+</ul>
+<p>For SFT training, we need to format the <code class="docutils literal notranslate"><span class="pre">answer</span></code> field for <code class="docutils literal notranslate"><span class="pre">\boxed{}</span></code> format and the messages. You can use the following script to format the answer field:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dataset</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+<span class="n">ds</span> <span class="o">=</span> <span class="n">load_dataset</span><span class="p">(</span><span class="s2">"chenhegu/geo3k_imgurl"</span><span class="p">,</span> <span class="n">split</span><span class="o">=</span><span class="s2">"train"</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">format_answer</span><span class="p">(</span><span class="n">answer</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Format answer to include \\boxed{} format."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Answer: </span><span class="se">\\</span><span class="s2">boxed</span><span class="se">{{</span><span class="si">{</span><span class="n">answer</span><span class="si">}</span><span class="se">}}</span><span class="s2">"</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">process_sample</span><span class="p">(</span><span class="n">sample</span><span class="p">):</span>
+    <span class="n">formatted_answer</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Answer: </span><span class="se">\\</span><span class="s2">boxed</span><span class="se">{{</span><span class="si">{</span><span class="n">sample</span><span class="p">[</span><span class="s1">'answer'</span><span class="p">]</span><span class="si">}</span><span class="se">}}</span><span class="s2">"</span>
+    
+    <span class="n">sample</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">sample</span><span class="p">[</span><span class="s2">"problem"</span><span class="p">]},</span>
+        <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">formatted_answer</span><span class="p">}</span>
+    <span class="p">]</span>
+    <span class="k">return</span> <span class="n">sample</span>
+
+<span class="n">ds</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="n">process_sample</span><span class="p">)</span>
+<span class="n">ds</span><span class="o">.</span><span class="n">to_parquet</span><span class="p">(</span><span class="s2">"/root/datasets/geo3k_imgurl/train_formatted.parquet"</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="reproduce">
+<h2>Reproduce<a class="headerlink" href="#reproduce" title="Link to this heading">#</a></h2>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nb">export</span><span class="w"> </span><span class="nv">WANDB_API_KEY</span><span class="o">=</span>your_wandb_api_key
+
+./examples/geo3k_vlm/run_geo3k_qwen35.sh
+</pre></div>
+</div>
+<section id="qwen3-vl-on-ascend">
+<h3>Qwen3-VL on Ascend<a class="headerlink" href="#qwen3-vl-on-ascend" title="Link to this heading">#</a></h3>
+<p>Use the NPU environment described in the <a class="reference external" href="https://github.com/vllm-project/vime/blob/main/docs/en/platform_support/npu_tutorial.md">platform guide</a>.
+From the repository root, run:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nv">DATA_ROOT</span><span class="o">=</span>/root<span class="w"> </span>bash<span class="w"> </span>examples/geo3k_vlm/run_geo3k_vlm_npu.sh
+</pre></div>
+</div>
+<p>The script downloads Qwen3-VL-8B-Instruct and Geo3K below <code class="docutils literal notranslate"><span class="pre">DATA_ROOT</span></code> and uses
+eight NPUs with colocated training and rollout, TP=4, PP=1 and CP=1.
+<code class="docutils literal notranslate"><span class="pre">MODEL_ROOT</span></code> and <code class="docutils literal notranslate"><span class="pre">DATASET_PATH</span></code> can point to existing downloads;
+<code class="docutils literal notranslate"><span class="pre">VIME_SCRIPT_NUM_ROLLOUT=2</span></code> selects a short run. The native provider requires
+THD packed sequences and does not support MTP. This example is single-turn GRPO;
+for multi-turn GRPO with interactive feedback, see the <a class="reference internal" href="../geo3k_vlm_multi_turn/README.html#ascend-npu"><span class="std std-ref">Geo3K multi-turn example</span></a>.</p>
+</section>
+<section id="configuration">
+<h3>Configuration<a class="headerlink" href="#configuration" title="Link to this heading">#</a></h3>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Environment Variable</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">VIME_SCRIPT_DATASET_NAME</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">chenhegu/geo3k_imgurl</span></code></p></td>
+<td><p>HuggingFace dataset name</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">VIME_SCRIPT_NUM_GPUS</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">8</span></code></p></td>
+<td><p>Number of GPUs</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">VIME_SCRIPT_EXTERNAL_RAY</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
+<td><p>Use external Ray cluster (<code class="docutils literal notranslate"><span class="pre">1</span></code> to enable)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<section id="qwen3-5-series">
+<span id="qwen35-series"></span><h4>Qwen3.5 Series<a class="headerlink" href="#qwen3-5-series" title="Link to this heading">#</a></h4>
+<p>We provide a native <a class="reference download internal" download="" href="../../_downloads/0f13019d14c4d0a78490d2da1f138af5/run_geo3k_qwen35.sh"><span class="xref download myst">example</span></a> for Qwen3.5-35B-A3B. It loads the Transformers ViT directly and converts only the Megatron language-model parameters. To support another Qwen3.5 model, add its model config under <code class="docutils literal notranslate"><span class="pre">scripts/models/</span></code> and update the example.</p>
+<p>The native path supports tensor, pipeline, context, sequence, and expert parallelism. Context parallelism follows Megatron’s packed THD zigzag layout.</p>
+<p>For GDN training, use <code class="docutils literal notranslate"><span class="pre">--micro-batch-size</span> <span class="pre">1</span></code> and remove <code class="docutils literal notranslate"><span class="pre">--use-dynamic-batch-size</span></code>.</p>
+</section>
+<section id="nemotron-3-5-series">
+<span id="nemotron-35-series"></span><h4>Nemotron 3.5 Series<a class="headerlink" href="#nemotron-3-5-series" title="Link to this heading">#</a></h4>
+<p>Compared with <code class="docutils literal notranslate"><span class="pre">run_geo3k_qwen35.sh</span></code>, a Nemotron 3.5 Super VL run needs the following (the training hyperparameters can stay the same):</p>
+<ul class="simple">
+<li><p><strong>Model config and spec.</strong> Pass <code class="docutils literal notranslate"><span class="pre">--spec</span> <span class="pre">vime_plugins.models.nemotron_h_vl</span> <span class="pre">get_nemotron_h_vl_model_provider</span></code> together with the model config <code class="docutils literal notranslate"><span class="pre">scripts/models/nemotron3.5-super-120B-A12B.sh</span></code>.</p></li>
+<li><p><strong>Four nodes, expert parallelism 32.</strong> The model has 512 routed experts, and EP x ETP must divide the number of GPUs, so use <code class="docutils literal notranslate"><span class="pre">--expert-model-parallel-size</span> <span class="pre">32</span></code> on 32 GPUs (TP2 x CP2, DP8). A single node of 8 GPUs fits only the small proxy model. A multi-node run needs a Ray cluster that already spans the nodes, not the script’s own one-node <code class="docutils literal notranslate"><span class="pre">ray</span> <span class="pre">start</span> <span class="pre">--head</span></code>.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">mamba-ssm</span></code> and <code class="docutils literal notranslate"><span class="pre">causal-conv1d</span></code> must be installed.</strong> MCore’s <code class="docutils literal notranslate"><span class="pre">MambaMixer</span></code> requires them for the Mamba2 layers. They replace <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">-U</span> <span class="pre">transformers</span></code>, and the <code class="docutils literal notranslate"><span class="pre">docker/Dockerfile</span></code> image builds them. The vLLM side needs the patches in <code class="docutils literal notranslate"><span class="pre">docker/patch/latest/</span></code> (<code class="docutils literal notranslate"><span class="pre">vllm-nemotron-reload.patch</span></code>, <code class="docutils literal notranslate"><span class="pre">vllm-tito-placeholder-mask.patch</span></code>), which the image applies.</p></li>
+<li><p><strong>Offload the optimizer states</strong> (<code class="docutils literal notranslate"><span class="pre">--optimizer-cpu-offload</span> <span class="pre">--use-precision-aware-optimizer</span></code> on Megatron 0.20) to fit 80 GB GPUs. Vime parses Megatron’s arguments with <code class="docutils literal notranslate"><span class="pre">ignore_unknown_args=True</span></code>, so a flag spelling the installed Megatron does not have is dropped without an error and the offload silently stops happening.</p></li>
+<li><p><strong>MTP.</strong> The checkpoint has one MTP layer, used by vLLM as the MTP draft and trained by Megatron: <code class="docutils literal notranslate"><span class="pre">--mtp-num-layers</span> <span class="pre">N</span> <span class="pre">--mtp-use-repeated-layer</span> <span class="pre">--enable-mtp-training</span> <span class="pre">--mtp-loss-scaling-factor</span> <span class="pre">0.2</span></code>, with one <code class="docutils literal notranslate"><span class="pre">/*E</span></code> segment per depth appended to <code class="docutils literal notranslate"><span class="pre">--hybrid-override-pattern</span></code>, and <code class="docutils literal notranslate"><span class="pre">--vllm-speculative-config</span> <span class="pre">'{&quot;method&quot;:&quot;mtp&quot;,&quot;num_speculative_tokens&quot;:1,&quot;moe_backend&quot;:&quot;triton&quot;}'</span></code>. The weight sync keeps the draft on the trained layer.</p></li>
+<li><p><strong>No Qwen-specific vLLM pins.</strong> <code class="docutils literal notranslate"><span class="pre">--vllm-moe-backend</span> <span class="pre">triton</span></code> and <code class="docutils literal notranslate"><span class="pre">--vllm-mm-encoder-attn-backend</span> <span class="pre">TORCH_SDPA</span></code> are for Qwen’s gated experts and vision tower; Nemotron’s experts are not gated (squared ReLU, no <code class="docutils literal notranslate"><span class="pre">gate_proj</span></code>) and its vision tower is served by vLLM’s own <code class="docutils literal notranslate"><span class="pre">radio.py</span></code>.</p></li>
+</ul>
+<p>For more details, see <code class="docutils literal notranslate"><span class="pre">tests/test_nemotron35_super_vl_proxy_e2e.py</span></code>, which runs the same GRPO path on a random-weight proxy of the model on one node of 8 GPUs.</p>
+</section>
+</section>
+</section>
+<section id="notes">
+<h2>Notes<a class="headerlink" href="#notes" title="Link to this heading">#</a></h2>
+<section id="reward-model-configuration">
+<h3>Reward Model Configuration<a class="headerlink" href="#reward-model-configuration" title="Link to this heading">#</a></h3>
+<p>We experimented with three reward model configurations:</p>
+<ol class="arabic simple">
+<li><p>A geo3k-specific RM with tolerance=0.05 (to handle rounding in ground truth labels)</p></li>
+<li><p>A geo3k-specific RM with tolerance=0.0 (strict matching)</p></li>
+<li><p>The default math RM</p></li>
+</ol>
+<p>All three performed similarly, so we use the default math RM for simplicity.</p>
+</section>
+<section id="numerical-precision-with-non-binary-rewards">
+<h3>Numerical Precision with Non-Binary Rewards<a class="headerlink" href="#numerical-precision-with-non-binary-rewards" title="Link to this heading">#</a></h3>
+<p>Our initial geo3k-specific verifier produced “format scores” (<strong>0 and 0.9</strong>) instead of clean binary rewards. Under <strong>fp32</strong>, fractional values like 0.9 can’t be exactly represented, so when all samples in a group have the same reward, <code class="docutils literal notranslate"><span class="pre">reward</span> <span class="pre">-</span> <span class="pre">mean</span></code> doesn’t equal zero—creating spurious gradient signal.</p>
+<p>We fixed this by switching to the default math RM with clean <strong>binary 0/1 rewards</strong>. If you encounter similar precision issues with non-binary rewards, you can change the reward tensor dtype from <code class="docutils literal notranslate"><span class="pre">torch.float</span></code> to <code class="docutils literal notranslate"><span class="pre">torch.float16</span></code> in <code class="docutils literal notranslate"><span class="pre">vime/ray/rollout.py</span></code> (<code class="docutils literal notranslate"><span class="pre">_post_process_rewards</span></code> method) to truncate precision artifacts.</p>
+</section>
+</section>
+<section id="b200">
+<h2>B200<a class="headerlink" href="#b200" title="Link to this heading">#</a></h2>
+<p>On Blackwell (SM100), vLLM automatically dispatches the ViT encoder to
+FlashAttention 4 (or FA2 fallback) — no manual override is needed
+(<a class="reference external" href="https://github.com/vllm-project/vllm/blob/main/vllm/v1/attention/backends/fa_utils.py#L81">vllm/v1/attention/backends/fa_utils.py:81</a>).
+If you hit a kernel issue on a specific model, you can force SDPA with
+<code class="docutils literal notranslate"><span class="pre">--vllm-mm-encoder-attn-backend</span> <span class="pre">TORCH_SDPA</span></code>. The HF-side
+<code class="docutils literal notranslate"><span class="pre">--attn-implementation</span> <span class="pre">flash_attention_2</span></code> flag is still relevant when the
+model is loaded via Hugging Face Transformers.</p>
+</section>
+</section>
+
+
+                </article>
+              
+
+
+<div class="guide-links d-print-none">
+  <a href="../../index.html#lab">Build an experiment →</a>
+  <a href="https://github.com/vllm-project/vime/issues/new/choose">Report a problem ↗</a>
+</div>
+
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="../../examples/multimodal/index.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Multimodal tasks</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../geo3k_vlm_multi_turn/README.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">VLM Multi-Turn (geo3k dataset)</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#data-preparation-for-sft-training">Data Preparation (For SFT Training)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reproduce">Reproduce</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#qwen3-vl-on-ascend">Qwen3-VL on Ascend</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#configuration">Configuration</a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#qwen3-5-series">Qwen3.5 Series</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#nemotron-3-5-series">Nemotron 3.5 Series</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#notes">Notes</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#reward-model-configuration">Reward Model Configuration</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#numerical-precision-with-non-binary-rewards">Numerical Precision with Non-Binary Rewards</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#b200">B200</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By Vime Team
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2025-2026, Vime.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    <p class="last-updated">
+  Last updated on Dec 31, 2026.
+  <br/>
+</p>
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

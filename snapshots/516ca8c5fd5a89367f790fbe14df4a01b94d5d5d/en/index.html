@@ -1,0 +1,420 @@
+
+
+
+
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore LLM reinforcement learning with vime: understand the rollout–reward–train loop, compare system choices, and export a starting experiment recipe.">
+  <link rel="canonical" href="https://docs.vllm.ai/projects/vime/en/latest/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="vime">
+  <meta property="og:title" content="vime · Understand RL. Build your experiment.">
+  <meta property="og:description" content="Explore LLM reinforcement learning with vime: understand the rollout–reward–train loop, compare system choices, and export a starting experiment recipe.">
+  <meta property="og:url" content="https://docs.vllm.ai/projects/vime/en/latest/">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="https://docs.vllm.ai/projects/vime/en/latest/_static/image/rl-world-en.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="vime: Megatron training connected to independently managed External vLLM clusters.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="vime · Understand RL. Build your experiment.">
+  <meta name="twitter:description" content="Explore LLM reinforcement learning with vime: understand the rollout–reward–train loop, compare system choices, and export a starting experiment recipe.">
+  <meta name="twitter:image" content="https://docs.vllm.ai/projects/vime/en/latest/_static/image/rl-world-en.png">
+  <meta name="twitter:image:alt" content="vime: Megatron training connected to independently managed External vLLM clusters.">
+  <script type="application/json" id="experiment-build">{"commit": "516ca8c5fd5a89367f790fbe14df4a01b94d5d5d", "dirty": false, "environment": {"BASE_IMAGE": "vllm/vllm-openai@sha256:cb12c3016938a4ee98ed176ac833984089460689a0982cff4b5a60bb45b3cded", "MEGATRON_COMMIT": "ae76c60e6c35d913867d6dd7bad0f30b128b54e7", "NCCL_VERSION": "2.30.7", "TRANSFORMER_ENGINE_VERSION": "2.18.0", "VLLM_COMMIT": "83c078d955cd6e0c63d3b12abe669c8de936a370"}, "sourceHashes": {"docs/_static/js/experiment-engine.js": "0638571d34b8e26fd458f0533af25c724be82851ead56bd08bc6615cd863c28d", "scripts/models/deepseek-v3.sh": "b3124639bae89693be2824ade01ad9e6297ee9b13a3fa3de70b15914dafb8da5", "scripts/models/glm4-32B.sh": "9a8b5ada09d3817d6fd4ee69a6b4edb521b55e60c407ced5f99c9cf982980a6f", "scripts/models/glm4-9B.sh": "65e962c74c866c27038b45aa94a4098a098289da92b7f0bf0c11d6dbff8a2ef2", "scripts/models/glm4.5-106B-A12B.sh": "e578f56d462d34b4fd58471e405be9b0e7a8f7ee0ee33588ca291e0708785b6f", "scripts/models/glm4.5-355B-A32B.sh": "a9b48dac074ce6547328291b8a233d708f9f58684bf2563f4c3c045a58960da0", "scripts/models/glm4.7-30B-A3B.sh": "f28ff3ef9bbfa6f1d0392ab03d57a9b1ccac7edfb21f1709a3380b189add700f", "scripts/models/glm5-744B-A40B.sh": "20e9f93fba1df79379774baf266fd2029f0d0d4847161ff295bba552849e6130", "scripts/models/glm5.2-744B-A40B.sh": "edd10197860b33eb8080ae689064f4354567bc61a7d98cd0b3f37bae451c625b", "scripts/models/glm5.3-flash-300B.sh": "7ecf773fd57bfd70e99885c25c20a5656fcd013bd25590560640e4141c7365ce", "scripts/models/kimi-k2-thinking.sh": "9013e6e19e24fc7bc0d13a2aa676b0a48407c6bc43f884d4ad1e6d114b3649b9", "scripts/models/kimi-k2.sh": "0b2789dcb0fa97aab18573b57b5f4e3833952428dda865adaf076ee3fdeb2598", "scripts/models/llama3.1-8B-Instruct.sh": "aa5ee8271c9663f8dc47b6c1c12e9353a9cb01ea94ff62d4c7a01460a95482b9", "scripts/models/llama3.2-3B-Instruct-amd.sh": "104583b16db289827863979d57f1ecae42900fa0ce6a7128a45dca2daccc169d", "scripts/models/llama3.2-3B-Instruct.sh": "c656ec46b9073ebcd4287f470f827029b08003c8ef76c450ebef1dae0138a282", "scripts/models/mimo-7B-rl.sh": "28656dd25c1fb39aacd1cf6c7fb9ed2addaa4343319763a9b89839db62225dc1", "scripts/models/minimax-m2.sh": "2db2dc9cb08b834acf832ca60562870c9fe3c564ce7f727a35f9e1a0b7eb91a3", "scripts/models/moonlight.sh": "6eb70bba0413abed7f88e3f1e1992bda9d23355e688c39ca271317eb8cce16d0", "scripts/models/nemotron3-super-120B-A12B.sh": "6391db1608f6a854d6c905f4db556b474d243f21e2b10d336080bb4b2b77f6d5", "scripts/models/nemotron3.5-super-120B-A12B.sh": "924a2b475cd9b313b748b0bb0dabe5b53fe615e3f87c3a7d136ee67c59f93c9a", "scripts/models/qwen2.5-0.5B.sh": "dd72ea4651de928dfc47ca5316e190ad49bd81ba9b66f4874d7cc80e5271ec70", "scripts/models/qwen2.5-1.5B.sh": "a35adb4ede93ef43d0efbb1cb3f66c18758a30a985cda686a3dbe6fd769b6493", "scripts/models/qwen2.5-32B.sh": "62af5a84cd362f6e826bf89397b3dc8813310f9821d425ea3d674fdfd2ea6f08", "scripts/models/qwen2.5-3B.sh": "7f0fbca043a1c4137cfc89ed1fc52e428bd490861949d3810c63a60703a48f89", "scripts/models/qwen2.5-7B.sh": "3fdcb318a9471563596f2c20eb1d838b54b9afdead9b3f12fce1f56891b3d49e", "scripts/models/qwen3-0.6B.sh": "fb18c4097a4a47b2aef27d6fc009d2730c40aa80e071951536f1255bf9c730e1", "scripts/models/qwen3-1.7B.sh": "a635dd148a416fdeb60ac8ae09148256f3b7bff5b9022ead4fbc0b6829f3572b", "scripts/models/qwen3-14B.sh": "423df74818484c889b33ef90d7741030d99a34ecb348b1f4bbcead63918d6214", "scripts/models/qwen3-235B-A22B.sh": "46d077c69ba0c56c24e9bf7fb3258e8bf53b8707d9e8720e99567fddf6c2def8", "scripts/models/qwen3-30B-A3B.sh": "0416de824854e84ceccadd41f353693f4b4369ad26964d74883017751a5667b2", "scripts/models/qwen3-32B.sh": "c0d0ac3157ed9b03d1074abd964197e4c77806bacb7da1d1aaba6cfbdaa19515", "scripts/models/qwen3-4B-Instruct-2507.sh": "bdc8ab74db97eb695c46e97f7532f85f0bc30763a88289db37d7a7d04e912f26", "scripts/models/qwen3-4B.sh": "c550229192100533401e97d1573401dbc61348bc5a7bcb948a5019f9f8bc007f", "scripts/models/qwen3-8B.sh": "3729ae9f8148e21812a399a6f758b4b049489022d16e643fe46a080bad09a3ea", "scripts/models/qwen3-next-80B-A3B.sh": "0d351e1e01d32e88e7f83f8d7682e060dd473ec3237b5a8eb96e6658409c16a2", "scripts/models/qwen3.5-0.8B.sh": "f6b3c4fc886b4b989f77c25763fcdefce2f16dbedac07159189a30ef5014df4f", "scripts/models/qwen3.5-27B.sh": "1927cfcb55596b96112feb101050f0eed4fd4a19c77c36a2eb0529ba57e92d03", "scripts/models/qwen3.5-35B-A3B-vl.sh": "e70afeb087219b7dd06bea44559c3f5ccfa30ce127b67cd36db66ce9ede40aef", "scripts/models/qwen3.5-35B-A3B.sh": "be03b34f6ded3f23af5133959e21d232079a6f61fa0387deb781fc6d78dccc04", "scripts/models/qwen3.5-4B.sh": "e25c16afaf06ff6969b231de4a2d2fabafe1aa640ce1be8f6e8e9a63800cec3c", "scripts/models/qwen3.5-9B.sh": "7529f967d75655c6d7323eda2302a4d3e5c2332626b06dd8c1591d2d4230b4f0", "scripts/models/qwen3_omni_moe.sh": "7d85beee1208d518e921ff0e9a2b8e8d5b9ba92b8664a9fab5424cb40a5f6850", "scripts/run-glm4.7-30B-A3B-npu.sh": "96b9d738bf0eec8b24364762f54f9db24bead03504bf2ad811851e0d8fac34e7", "scripts/run-glm4.7-30B-A3B.sh": "813ad85fb03f7f568594c33c306ae4dd68f4f742e44d90f3cd3e841f8960f584", "scripts/run-glm4.7-355B-A32B.sh": "7297d3f4ddf2ab5675178d4a71c37ea53030ac9022e079b818e8f5eefa823f23", "scripts/run-glm5.3-744B-A40B.sh": "095c8c62d11e68ed964c189fe26bc1753dff18454fde5935e6bb0099d644e0ce", "scripts/run-glm5.3-flash-300B.sh": "53019ae5b443b704abf40ce83173047b8337b8966512660c3a3a923f031750ff", "scripts/run-kimi-k2-Thinking.sh": "1d4e64121643c672e7e8e2d02cf2dd9e3c4ca03cc5fd33b9c9591d30fbcc6b33", "scripts/run-minimax-m2.sh": "8a6019507f96e3a2ad6c5a797e7c1566c279760c3f130a72171732da58d71c81", "scripts/run-qwen3-30B-A3B-npu.sh": "2fef99f3501f7eb611bf50831a9f894e9327ebc72231c92c471f8e40d4783c9b", "scripts/run-qwen3-30B-A3B-sparse-hccl.sh": "67086b7018ed74911239b6ff6b8f869af9e17f583c57423a4c64a905b496fa57", "scripts/run-qwen3-30B-A3B.sh": "b54de59e25578238720a87853ac66d59b22602800aa1e4437884d215bb0b888e", "scripts/run-qwen3-4B-base-sft.sh": "80073f159cc8dd0f809047c74160b71081957cf6831f9fcc2a0ce5efb9b282bf", "scripts/run-qwen3-4B-external-draft-npu.sh": "4734b027cdd1f606963cf31d190014eb2b90f7ca519c14d014db09e41f5e978e", "scripts/run-qwen3-4B-external-draft.sh": "bd0883ba358c0528dee98cc8e1d65d16d761885a207a65642b7117d0c61bf7d9", "scripts/run-qwen3-4B-npu.sh": "dacb4e3acccc1608fb81dc86f608ac98eced6fa40aef002f04e66e29fdfa21a2", "scripts/run-qwen3-4B-reproducibility.sh": "9c146bdc5ef88e407b178d65bef12f73af7fb9d6e63316b55e071e8ecddb75d3", "scripts/run-qwen3-4B.sh": "de72e1a6e98c8d5d7b237cbe59e89dce1afae03ff5f804ee8aef2c0fa66c5695", "scripts/run-qwen3-8B-amd.sh": "3bfc3ad54320fde4958812442de3e4d8be71d8934d0b57553cd0045e1250b0cc", "scripts/run-qwen3-8B-async-amd.sh": "21de7b537b74e5171bb2ff3364cbd5ff94da48da93db10d6a2065c46866f9c80", "scripts/run-qwen3.5-27B.sh": "5c55859a47c5a964c0e68ffe6253d03d67dd2aa1c7a28f8d19da3f6ba25f1440", "scripts/run-qwen3.5-35B-A3B-npu.sh": "12e29af1db2a9e6908f944f0c539467cbedafa09e7e112d52c38f7e94105be50", "scripts/run-qwen3.5-35B-A3B-sft.sh": "7ab62b2cbc02ebbd4dba1d555dff1abfd2c5a137a58d8de01ffad18fac9ba646", "scripts/run-qwen3.6-35B-A3B-npu.sh": "a219eb88090c4e179c2d483032cddc2b84f81507755d94cbaa6a2c7ea373735c", "scripts/run-qwen3.8-27B-npu.sh": "3f472c2f8455ec89693771c26c2674fe26fff6c1432d90b7a5360e518fb5921b"}}</script>
+  <title>vime · Build your next experiment</title>
+  <link rel="icon" href="_static/image/logo.ico">
+  <link rel="stylesheet" href="_static/css/experiment.css">
+  <link rel="stylesheet" href="_static/css/overview.css">
+  <script defer src="_static/js/experiment-engine.js"></script>
+  <script defer src="_static/js/experiment-diagrams.js"></script>
+  <script defer src="_static/js/experiment-reader.js"></script>
+  <script defer src="_static/js/experiment-ui.js"></script>
+  <script defer src="_static/js/lang-toggle.js" data-layout="root"></script>
+</head>
+<body id="top">
+<a class="skip-link" href="#lab">Skip to experiment builder</a>
+<header class="site-header">
+  <div class="brand-tools">
+    <a class="brand" href="#"><img src="_static/image/logo.jpg" alt="" width="42" height="42">vime</a>
+    <a class="doc-version" href="https://github.com/vllm-project/vime/releases" aria-label="Release notes · latest">latest ↗</a>
+  </div>
+  
+<nav class="vime-nav" aria-label="Documentation sections">
+  <a href="#install">Quick start</a>
+  <a href="#tasks">Examples</a>
+  <a href="#systems">Training & deployment</a>
+  <a href="#developers">Developers</a>
+  <a href="#community">Community</a>
+  <a href="library.html">All docs</a>
+</nav>
+  <div class="header-tools">
+    <a class="hub-search" href="search.html" aria-label="Search docs">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
+      <span>Search</span>
+    </a>
+    <span class="article-header-buttons"></span>
+    <a href="https://github.com/vllm-project/vime">GitHub ↗</a>
+  </div>
+</header>
+<main>
+  
+<section class="hero vime-hero">
+  <div class="hero-copy">
+    <p class="eyebrow"><span class="live-dot"></span>vLLM COMMUNITY / RL TRAINING</p>
+    <h1>From one prompt<br>to a <span>policy update</span></h1>
+    <p class="hero-description">Use vLLM for rollout and Megatron for training. Bring your own agent, tools and reward functions to vime for large-scale reinforcement learning.</p>
+    <div class="hero-actions">
+      <a class="button primary" href="#install">Choose your hardware ↓</a>
+      <a class="button light" href="#lab">Build an experiment ↓</a>
+      <a class="tour-link" href="#learn"><span aria-hidden="true">▷</span> Watch one RL round · 75s</a>
+    </div>
+  </div>
+  <div class="run-loop" data-switcher="task">
+    <div class="hub-choices" role="group" aria-label="Example workflow" hidden>
+      
+      <button type="button" aria-controls="flow-math" aria-pressed="true">Math reasoning</button>
+      
+      <button type="button" aria-controls="flow-code" aria-pressed="false">Coding agent</button>
+      
+      <button type="button" aria-controls="flow-vision" aria-pressed="false">Multimodal</button>
+      
+    </div>
+    <div aria-live="polite">
+      
+      <div id="flow-math" class="flow-panel" >
+        <ol>
+          
+          <li><b><span>01</span>Sample</b><span>Generate eight answers to one problem.</span></li>
+          
+          <li><b><span>02</span>Score</b><span>Check each answer against the label.</span></li>
+          
+          <li><b><span>03</span>Train</b><span>Update the policy using relative rewards.</span></li>
+          
+        </ol>
+        <div class="loop-end"><span>↺ Sync weights & repeat</span><a href="get_started/experiment-guide.html">Guide →</a></div>
+      </div>
+      
+      <div id="flow-code" class="flow-panel" hidden>
+        <ol>
+          
+          <li><b><span>01</span>Sample</b><span>Let an agent edit a repo in a sandbox.</span></li>
+          
+          <li><b><span>02</span>Score</b><span>Test its patch in a fresh MiMo sandbox.</span></li>
+          
+          <li><b><span>03</span>Train</b><span>Learn from the scored agent trajectories.</span></li>
+          
+        </ol>
+        <div class="loop-end"><span>↺ Sync weights & repeat</span><a href="_examples_synced/coding_agent_rl/README.html">Guide →</a></div>
+      </div>
+      
+      <div id="flow-vision" class="flow-panel" hidden>
+        <ol>
+          
+          <li><b><span>01</span>Sample</b><span>Read a geometry diagram and interact.</span></li>
+          
+          <li><b><span>02</span>Score</b><span>Verify the final mathematical answer.</span></li>
+          
+          <li><b><span>03</span>Train</b><span>Run GRPO on multi-turn trajectories.</span></li>
+          
+        </ol>
+        <div class="loop-end"><span>↺ Sync weights & repeat</span><a href="_examples_synced/geo3k_vlm_multi_turn/README.html">Guide →</a></div>
+      </div>
+      
+    </div>
+  </div>
+</section>
+
+  <section id="learn" class="rl-walkthrough" aria-labelledby="walkthrough-title" hidden>
+    <div class="walkthrough-heading"><div><p class="eyebrow">VIME / ONE RL RUN</p><h2 id="walkthrough-title" tabindex="-1">Follow one prompt through RL.</h2></div><a href="#lab">Skip to my experiment →</a></div>
+    <p>A 75-second guided example. Your saved experiment stays as it is.</p>
+    <div id="walkthrough-stages" class="walkthrough-stages" aria-label="RL stages"></div>
+    <div class="walkthrough-body"><div class="walkthrough-copy"><h3 id="walkthrough-stage-title"></h3><p id="walkthrough-explanation" aria-live="polite"></p><p class="walkthrough-disclaimer">Illustrative answers and rewards, not a measured run. An update need not improve the next reward.</p></div><div id="walkthrough-world" class="world"></div>
+    <div class="walkthrough-controls"><button id="walkthrough-back" type="button">← Back</button><button id="walkthrough-play" type="button" aria-pressed="false">▶ Play</button><button id="walkthrough-next" type="button">Next →</button><button id="walkthrough-restart" type="button">↶ Replay</button></div>
+    <div class="walkthrough-finish"><a class="button dark" href="#lab">Continue with my experiment</a><button id="adopt-walkthrough" type="button">Use this GRPO starting point</button></div>
+    </div>
+  </section>
+  <section id="install" class="hub-block" data-switcher="platform" aria-labelledby="install-title">
+  <div class="hub-title">
+    <h2 id="install-title">Choose your hardware</h2>
+    <div class="hub-choices" role="group" aria-label="Hardware platform" hidden>
+      <button type="button" aria-controls="setup-cuda" aria-pressed="true">NVIDIA CUDA</button>
+      <button type="button" aria-controls="setup-rocm" aria-pressed="false">AMD ROCm</button>
+      <button type="button" aria-controls="setup-npu" aria-pressed="false">Ascend NPU</button>
+    </div>
+  </div>
+  <div aria-live="polite">
+    <div id="setup-cuda" class="hardware">
+      <div class="device-path">
+        <div><h3>H100 / H200 · B200 / B300</h3><p>CUDA 13.0 · Linux x86_64</p></div>
+        <div><h3>Pair the image with the checkout</h3>
+          <p>Use the release pair in the guide, or latest with main. Verify GPU visibility before choosing a recipe.</p>
+        </div>
+        <a class="button dark" href="get_started/quick_start.html">CUDA guide →</a>
+      </div>
+      <details class="cuda-commands">
+        <summary>Docker commands for the development version · latest / main</summary>
+            <div class="install-workspace">
+      <div id="install-docker">
+        <h3>Docker · A prepared stack</h3>
+        <p class="install-description">The image includes Megatron, vLLM and vime’s patches. On your Linux x86_64 GPU host, have Git, Docker and the NVIDIA driver ready, with <a href="https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html">NVIDIA Container Toolkit ↗</a>.</p>
+        <p>Hopper / Blackwell · CUDA 13.0</p>
+        <noscript><p>CUDA 13 forward compatibility is enabled automatically for supported older drivers.</p></noscript>
+        <div class="install-terminal">
+          <div class="install-terminal-bar"><strong>1 / On the host</strong><button type="button" data-install-copy="install-docker-host" hidden>Copy</button></div>
+          <pre tabindex="0"><code id="install-docker-host">VIME_IMAGE=<span id="install-image-value">vllm/vime:latest</span>
+docker pull "$VIME_IMAGE"
+git clone https://github.com/vllm-project/vime.git
+cd vime
+mkdir -p ../vime-data
+docker run --rm -it --gpus all --ipc=host \
+  --shm-size=16g --ulimit memlock=-1 --ulimit stack=67108864 \
+  -v "$PWD:/root/vime" -v "$PWD/../vime-data:/data" \
+  -w /root/vime "$VIME_IMAGE" /bin/bash</code></pre>
+        </div>
+        <div class="install-terminal">
+          <div class="install-terminal-bar"><strong>2 / Inside the container</strong><button type="button" data-install-copy="install-docker-container" hidden>Copy</button></div>
+          <pre tabindex="0"><code id="install-docker-container">pip install -e . --no-deps
+python -c "import vime, vllm, megatron.core; import torch; print('GPUs:', torch.cuda.device_count())"</code></pre>
+        </div>
+        <p class="install-note">Your checkout stays on the host. Models, data and checkpoints under /data persist in the sibling vime-data directory after the container exits. The builder uses /data by default.</p>
+      </div>
+      <div class="install-next"><span>Environment ready?</span><a class="button primary" href="#lab">Build my first experiment ↓</a></div>
+    </div>
+      </details>
+    </div>
+    <div id="setup-rocm" class="hardware">
+      <div class="device-path">
+        <div><h3>AMD GPU · ROCm</h3><p><code>vllm/vime-rocm</code></p></div>
+        <div><h3>Qwen3-8B · DAPO Math 17K</h3>
+          <p>The example uses devices 0 and 1. Check weight conversion and inspect the first rollout and training logs.</p>
+        </div>
+        <a class="button dark" href="platform_support/amd_tutorial.html">ROCm guide →</a>
+      </div>
+      <a class="script-path" href="https://github.com/vllm-project/vime/blob/main/scripts/run-qwen3-8B-amd.sh">Launch script · scripts/run-qwen3-8B-amd.sh ↗</a>
+    </div>
+    <div id="setup-npu" class="hardware">
+      <div class="device-path">
+        <div><h3>Atlas A2 / A3 / A5</h3><p>Choose the image for your generation of Ascend hardware.</p></div>
+        <div><h3>Ascend A3 · Qwen3-4B · GRPO</h3>
+          <p>The example uses 4 NPUs for training and 4 for rollout. Check HCCL weight sync and the next batch of samples.</p>
+        </div>
+        <a class="button dark" href="platform_support/npu_tutorial.html">NPU guide →</a>
+      </div>
+      <a class="script-path" href="https://github.com/vllm-project/vime/blob/main/scripts/run-qwen3-4B-npu.sh">Launch script · scripts/run-qwen3-4B-npu.sh ↗</a>
+    </div>
+  </div>
+</section>
+  
+<section class="hub-block" id="tasks" aria-labelledby="tasks-title">
+  <div class="hub-title">
+    <h2 id="tasks-title">Start from an example</h2>
+    <a href="examples/index.html">All task tutorials →</a>
+  </div>
+  <div class="task-grid">
+    
+    <article>
+      <div class="task-meta"><span>01</span>GRPO</div>
+      <h3>Math reasoning</h3>
+      <p>Start with a JSONL prompt and label. Inspect the answers, then check how the reward shapes a GRPO update.</p>
+      <small>First run · three rounds to check the pipeline</small>
+      <a href="get_started/experiment-guide.html">Explore this example →</a>
+    </article>
+    
+    <article>
+      <div class="task-meta"><span>02</span>Qwen3.8-27B</div>
+      <h3>Coding agent</h3>
+      <p>Run an agent in Sunabako and use MiMo tests to score its patch. Replace the test harness with your own verifier.</p>
+      <small>The six-node Vime recipe awaits end-to-end validation.</small>
+      <a href="_examples_synced/coding_agent_rl/README.html">Explore this example →</a>
+    </article>
+    
+    <article>
+      <div class="task-meta"><span>03</span>Geo3K</div>
+      <h3>Multimodal</h3>
+      <p>Train a vision-language model on geometry problems. Use the environment to return a new observation after each response.</p>
+      <small>Custom generation · interactive environment</small>
+      <a href="_examples_synced/geo3k_vlm_multi_turn/README.html">Explore this example →</a>
+    </article>
+    
+  </div>
+  <div class="resource-row">
+    <b>Bring your own agent</b>
+    <a href="get_started/agent.html">Tools & environments →</a>
+    <a href="get_started/customization.html">Generation & reward hooks →</a>
+  </div>
+</section>
+
+  <section id="lab" class="lab" aria-labelledby="lab-title">
+    <div class="lab-heading">
+      <div><p class="eyebrow">01 / THE EXPERIMENT BUILDER</p><h2 id="lab-title">Make it yours.</h2></div>
+      <div class="history-actions">
+        <button type="button" id="undo" disabled title="Undo a choice">↶ Undo</button>
+        <button type="button" id="redo" disabled title="Redo a choice">↷ Redo</button>
+        <button type="button" id="reset">Reset</button>
+      </div>
+    </div>
+    <p class="builder-scope">This builder exports NVIDIA GPU recipes for you to run. For AMD and Ascend, use the <a href="#install">platform guides ↑</a></p>
+    <div class="presets" aria-label="Starting points">
+      <span>A starting point?</span>
+      <button type="button" data-preset="first">◉ My first RL run</button>
+      <button type="button" data-preset="scale">↗ Scale a GLM</button>
+      <button type="button" data-preset="agent">⌁ Long-running agents</button>
+    </div>
+    <details id="comparison" class="comparison">
+      <summary>Compare A / B <span id="comparison-count"></span></summary>
+      <p>Save a complete snapshot as A; your working experiment is B. Undo / Redo changes B. Replacing A is a separate action. Exports below always use B.</p>
+      <div class="comparison-actions"><button type="button" id="save-baseline">Save B as baseline A</button><button type="button" id="restore-baseline" disabled>Restore A into B</button><button type="button" id="share-comparison" disabled>Share A / B</button><button type="button" id="clear-baseline" disabled>Clear A</button></div>
+      <div id="comparison-content"></div>
+    </details>
+    <noscript><p class="notice">Enable JavaScript to use the builder, or follow the complete written guide. <a href="get_started/experiment-guide.html">Experiment guide →</a></p></noscript>
+    <div id="interactive-lab" hidden>
+      <nav id="steps" class="steps" aria-label="Experiment steps"></nav>
+      <div class="workbench">
+        <div class="builder-panel">
+          <div class="step-heading"><span id="step-number" class="step-number"></span><div><h3 id="step-title" tabindex="-1"></h3><p id="step-description"></p></div></div>
+          <form id="choices" novalidate></form>
+          <div id="step-help" class="step-help"></div>
+          <div class="step-controls"><button type="button" id="previous">← Back</button><span id="step-count"></span><button class="button dark" type="button" id="next">Next →</button></div>
+        </div>
+        <aside class="preview" aria-label="Live experiment preview">
+          <div class="preview-heading"><span class="eyebrow">YOUR LITTLE RL WORLD</span><button id="play" type="button" aria-pressed="false">▶ Play a round</button></div>
+          <div id="world" class="world"></div>
+          <p id="simulation-status" class="simulation-status" role="status"></p>
+          <div id="summary" class="summary"></div>
+          <div id="advice" class="advice" aria-live="polite"></div>
+          <a id="review-link" class="review-link" href="#recipe">See my recipe <span>↓</span></a>
+        </aside>
+      </div>
+    </div>
+  </section>
+  <section id="recipe" class="recipe" aria-labelledby="recipe-title" hidden>
+    <div class="recipe-heading"><div><p class="eyebrow">02 / FROM PLAY TO RUN</p><h2 id="recipe-title">Your experiment, to go.</h2><p>A starting recipe grounded in this repository. Prepare the environment, review the assumptions, then run.</p></div><button type="button" id="share" class="button light">↗ Share choices</button><button type="button" id="load-experiment">Load JSON</button><input type="file" id="import-experiment" accept=".json,application/json" hidden></div>
+    <div id="issues" aria-live="polite"></div>
+    <div id="repair-options"></div>
+    <details id="recipe-source" class="recipe-source"><summary>Source & validation scope</summary><div id="recipe-source-content"></div></details>
+    <div class="artifact-toolbar"><div id="artifact-tabs" class="artifact-tabs" role="tablist" aria-label="Generated files"></div><div class="artifact-actions"><button type="button" id="copy">Copy</button><button type="button" class="button primary" id="download">↓ Download</button></div></div>
+    <details class="artifact-preview"><summary>Inspect the selected file</summary><pre id="artifact-panel" role="tabpanel" tabindex="0"><code id="artifact-code"></code></pre></details>
+    <div class="run-guide"><h3>Three steps to your first reward</h3><ol id="run-steps"></ol></div>
+    <p class="recipe-footnote">GPU counts describe placement, not a memory-fit guarantee. These generated combinations have not been benchmarked on your hardware. Start with a short run and compare reward, log-prob mismatch, clipping, and rollout time.</p>
+  </section>
+  <section class="hub-block" id="systems" aria-labelledby="systems-title">
+  <div class="hub-title">
+    <h2 id="systems-title">Training & deployment</h2>
+    <a href="advanced/rl-systems.html">System design →</a>
+  </div>
+  <div class="run-report">
+    <div>
+      <p class="eyebrow">CASE STUDY / GRPO · Qwen3-4B</p>
+      <h3>Online DSpark training on Ascend A3</h3>
+      <p>2 training + 2 serving NPUs. Mean of 30 rounds against the same workload without speculative decoding. Includes draft training and publication.</p>
+      <a href="https://github.com/vllm-project/vime/pull/632">Experiment record #632 · 3ecc7dda ↗</a>
+    </div>
+    <div class="report-metrics">
+      <div>Rollout speedup<strong>1.51×</strong><span>480.5 s → 317.9 s</span></div>
+      <div>Step speedup<strong>1.23×</strong><span>640.9 s → 519.0 s</span></div>
+    </div>
+  </div>
+  <div class="resource-row">
+    <a href="advanced/rollout-scheduling.html">Slow rollouts →</a>
+    <a href="advanced/policy-mismatch.html">Train–rollout mismatch →</a>
+    <a href="advanced/fault-tolerance.html">Interrupted runs →</a>
+    <a href="advanced/speculative-decoding.html">Speculative decoding →</a>
+  </div>
+</section>
+  <section class="core-capabilities" aria-label="Two core capabilities">
+    <article id="capability-training"><span class="capability-icon">01 / ↔</span><h2>High-Performance Training</h2><p>Supports efficient training in various modes by connecting Megatron with vLLM.</p><div class="capability-flow"><span>Megatron</span><b>⇄</b><span>vLLM</span></div></article>
+    <article id="capability-generation"><span class="capability-icon">02 / ⌁</span><h2>Flexible Data Generation</h2><p>Enables arbitrary training data generation workflows through custom data generation interfaces and server-based engines.</p><div class="capability-flow"><span>Your data & environments</span><b>→</b><span>Data Buffer</span></div></article>
+    <p class="core-dataflow">Training, rollout, custom generation, rewards, verifiers, and environment interaction flow through the same training / rollout / Data Buffer path.</p>
+  </section>
+  <section class="library-teaser" aria-labelledby="library-title">
+    <div><p class="eyebrow">03 / FOLLOW YOUR CURIOSITY</p><h2 id="library-title">Go a little deeper.</h2><p>The ideas, equations, and engineering behind your choices.</p></div>
+    <a href="get_started/experiment-guide.html"><span>01</span><strong>The experiment field guide</strong>From checkpoint to first reward ↗</a>
+    <a href="advanced/policy-mismatch.html"><span>02</span><strong>Inside the algorithms</strong>GRPO · TIS · ICE-POP · R3 · SC ↗</a>
+    <a href="advanced/rl-systems.html"><span>03</span><strong>Inside the system</strong>Precision, async, PD & HiCache ↗</a>
+    <a href="library.html"><span>04</span><strong>The documentation library</strong>Organized guides, APIs & debugging ↗</a>
+  </section>
+  <section class="advanced-section" aria-labelledby="advanced-title">
+    <div><p class="eyebrow">04 / WHEN YOU WANT TO GO FURTHER</p><h2 id="advanced-title">A good experiment asks good questions.</h2><p>Open a question. Find the next measurement, then the right tool.</p></div>
+    <details open><summary><span>01 / DEBUG</span>The reward looks wrong. Where do I start?<b>＋</b></summary><div><p>Inspect generated text, checkpoint loading, and the chat template first. Save a rollout, replay a fixed batch on the training side, then compare log-probs before changing the algorithm.</p><a href="developer_guide/debug.html">Debug & replay →</a><a href="advanced/policy-mismatch.html">Understand mismatch →</a></div></details>
+    <details><summary><span>02 / PROFILE</span>Training is slow. What am I waiting for?<b>＋</b></summary><div><p>Separate rollout, reward, weight transfer, and training time. Trace the critical path, then profile the busy engine. Use tools/profile_rollout.py to collect vLLM traces and inspect prefill/decode behavior.</p><a href="developer_guide/profiling.html">Profiling →</a><a href="developer_guide/trace.html">Timeline & tracing →</a><a href="advanced/observability.html">Metrics →</a></div></details>
+    <details><summary><span>03 / SCALE</span>How do I grow beyond one cluster?<b>＋</b></summary><div><p>Split GPU ownership, then choose a weight transport that matches the network. Add PD when prefill and decode need different resources; use persistent rollout storage when jobs need recovery.</p><a href="advanced/external-rollout-engines.html">External engines →</a><a href="advanced/delta-weight-sync.html">Delta sync →</a><a href="advanced/rollout-scheduling.html">Partial / distributed async →</a><a href="advanced/straw.html">straw →</a><a href="advanced/fault-tolerance.html">Recovery →</a></div></details>
+    <details><summary><span>04 / EXTEND</span>My agent needs its own world.<b>＋</b></summary><div><p>Start with a custom per-sample generation function and reward. Replace rollout orchestration only when your data scheduling or cross-step state needs it.</p><a href="get_started/agent.html">Agent RL →</a><a href="get_started/customization.html">Extension interfaces →</a><a href="advanced/vllm-config.html">vLLM topology →</a></div></details>
+  </section>
+  <section class="hub-block" id="developers" aria-labelledby="dev-title">
+  <div class="hub-title">
+    <h2 id="dev-title">Developer resources</h2>
+    <a href="https://github.com/vllm-project/vime/blob/main/CONTRIBUTING.md">Contributing guide ↗</a>
+  </div>
+  <div class="resource-row">
+    <a href="https://github.com/vllm-project/vime#code-reading-path">Code reading path ↗</a>
+    <a href="get_started/customization.html">Extension interfaces →</a>
+    <a href="developer_guide/ci.html">Continuous integration →</a>
+    <a href="developer_guide/debug.html">Debug & replay →</a>
+  </div>
+</section>
+<section id="community" class="hub-block" aria-labelledby="community-title">
+  <div class="hub-title">
+    <h2 id="community-title">Vime community</h2>
+    <a href="https://github.com/vllm-project/vime/releases">Release notes ↗</a>
+  </div>
+  <div class="community-grid">
+    <div>
+      <h3>Get help</h3>
+      <a href="get_started/qa.html">Frequently asked questions</a>
+      <a href="https://github.com/vllm-project/vime/issues/new/choose">Open an issue ↗</a>
+    </div>
+    <div>
+      <h3>Join the discussion</h3>
+      <a href="https://vllm-dev.slack.com/archives/C0B8W5QFL22/p1780899164831779">vLLM Slack ↗</a>
+      <a href="https://github.com/vllm-project/vime/blob/main/imgs/wechat_group.png">WeChat group ↗</a>
+    </div>
+    <div>
+      <h3>The project</h3>
+      <a href="community/governance.html">Governance</a>
+      <a href="community/contributors.html">Contributors</a>
+    </div>
+    <div>
+      <h3>Further reading</h3>
+      <a href="https://github.com/vllm-project/vime#citation">Cite Vime ↗</a>
+      <a href="https://deepwiki.com/vllm-project/vime">DeepWiki ↗</a>
+    </div>
+  </div>
+</section>
+  <section class="ecosystem" id="ecosystem" aria-labelledby="ecosystem-title">
+    <div class="ecosystem-intro"><p class="eyebrow">PROJECT HISTORY / SLIME</p><h2 id="ecosystem-title">From GLM-4.5 to GLM-5.3 & GLM-5.3-Flash.</h2><p>slime has powered RL post-training across Z.ai’s GLM generations. Explore the model releases, then use the same core capabilities in your own experiment.</p></div>
+    <div class="glm-lineage"><a class="zai-mark" href="https://z.ai">Z.ai <span>× slime</span></a><div><a href="https://z.ai/blog/glm-4.5">GLM-4.5</a><span>→</span><a href="https://z.ai/blog/glm-4.6">GLM-4.6</a><span>→</span><a href="https://z.ai/blog/glm-4.7">GLM-4.7</a><span>→</span><a href="https://z.ai/blog/glm-5">GLM-5</a><span>→</span><a href="https://z.ai/blog/glm-5.1">GLM-5.1</a><span>→</span><a href="https://z.ai/blog/glm-5.2">GLM-5.2</a><span>→</span><a href="https://z.ai/blog/glm-5.3">GLM-5.3</a><span>→</span><a href="https://z.ai/blog/glm-5.3-flash">GLM-5.3-Flash</a></div></div>
+    <div class="companion-projects" aria-labelledby="companion-title">
+      <h3 id="companion-title">Companion projects</h3>
+      
+      <div class="companion-grid">
+        
+        <a class="companion-card" href="https://github.com/zhuzilin/straw"><span class="companion-name">straw <span aria-hidden="true">↗</span></span><p>Durable queues and shared tensor storage for rollout and training data.</p></a>
+        
+        <a class="companion-card" href="https://github.com/zhuzilin/sunabako"><span class="companion-name">sunabako <span aria-hidden="true">↗</span></span><p>Linux sandboxes for agents to run code and tests, with support for multiple machines.</p></a>
+        
+      </div>
+    </div>
+  </section>
+</main>
+<footer>
+  <a class="brand" href="#">vime<span> / Documentation · latest</span></a>
+  <div class="resource-row">
+    <a href="library.html">All docs</a>
+    <a href="https://github.com/vllm-project/vime/releases">Releases ↗</a>
+    <a href="https://github.com/vllm-project/vime/issues/new/choose">Feedback ↗</a>
+    <a href="#top">Back to top ↑</a>
+  </div>
+</footer>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<dialog id="learn-dialog" aria-labelledby="learn-title"><button type="button" id="close-learn" class="close-dialog" aria-label="Close explanation">×</button><p class="eyebrow">LEARN WITHOUT LOSING YOUR PLACE</p><h2 id="learn-title"></h2><div id="learn-content"></div></dialog>
+<button id="mobile-preview" type="button" hidden>◈ See live diagram</button>
+<dialog id="mobile-preview-dialog" aria-label="Live experiment preview"><button type="button" id="close-preview" class="close-dialog" aria-label="Close preview">×</button><div id="mobile-preview-host"></div></dialog>
+</body>
+</html>

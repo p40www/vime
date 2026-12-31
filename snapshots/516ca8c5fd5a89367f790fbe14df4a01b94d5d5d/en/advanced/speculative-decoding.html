@@ -1,0 +1,726 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Speculative Decoding &#8212; Vime</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=4418a689" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom_log.css?v=1490a3ff" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+
+    <script src="../_static/documentation_options.js?v=183391d5"></script>
+    <script src="../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=ccdb6887"></script>
+    <script src="../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>window.MathJax = {"tex": {"inlineMath": [["$", "$"], ["\\(", "\\)"]], "processEscapes": true}, "options": {"ignoreHtmlClass": "tex2jax_ignore|mathjax_ignore|document", "processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'advanced/speculative-decoding';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script data-layout="root" src="../_static/js/lang-toggle.js?v=76fc5132"></script>
+    <link rel="icon" href="../_static/logo.ico"/>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Debugging, profiling &amp; recovery" href="../operations/index.html" />
+    <link rel="prev" title="vLLM Config: Advanced Engine Deployment" href="vllm-config.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.4.0" />
+    <meta name="docbuild:last-update" content="Dec 31, 2026"/>
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../_static/logo.jpg" class="logo__image only-light" alt="Vime - Home"/>
+    <img src="../_static/logo.jpg" class="logo__image only-dark pst-js-only" alt="Vime - Home"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        <ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="../library.html">Documentation library</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../get_started/index.html">Start here</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../training/index.html">Training &amp; algorithms</a></li>
+<li class="toctree-l2 current active has-children"><a class="reference internal" href="../rollout/index.html">Rollout &amp; scheduling</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="rl-systems.html">Understand the RL system you are building</a></li>
+<li class="toctree-l3"><a class="reference internal" href="rollout-scheduling.html">Synchronous, partial, and distributed fully async rollout</a></li>
+<li class="toctree-l3"><a class="reference internal" href="straw.html">Persistent rollout with straw</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pd-disaggregation.html">PD Disaggregation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="external-rollout-engines.html">External Rollout Engines Roadmap</a></li>
+<li class="toctree-l3"><a class="reference internal" href="delta-weight-sync.html">Delta Weight Sync</a></li>
+<li class="toctree-l3"><a class="reference internal" href="vllm-config.html">vLLM Config: Advanced Engine Deployment</a></li>
+<li class="toctree-l3 current active"><a class="current reference internal" href="#">Speculative Decoding</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2"><a class="reference internal" href="../operations/index.html">Debugging, profiling &amp; recovery</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../examples/index.html">Task tutorials</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer_guide/index.html">Development &amp; CI</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../platform_support/index.html">Hardware platforms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../blogs/index.html">Design notes &amp; releases</a></li>
+</ul>
+</details></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-source-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Source repositories">
+    <i class="fab fa-github"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime" target="_blank"
+   class="btn btn-sm btn-source-repository-button dropdown-item"
+   title="Source repository"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+<span class="btn__text-container">Repository</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime/blob/main/docs/en/advanced/speculative-decoding.md?plain=1" target="_blank"
+   class="btn btn-sm btn-source-file-button dropdown-item"
+   title="Show source"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-code"></i>
+  </span>
+<span class="btn__text-container">Show source</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime/edit/main/docs/en/advanced/speculative-decoding.md" target="_blank"
+   class="btn btn-sm btn-source-edit-button dropdown-item"
+   title="Suggest edit"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-pencil-alt"></i>
+  </span>
+<span class="btn__text-container">Suggest edit</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/vllm-project/vime/issues/new?title=Issue%20on%20page%20%2Fadvanced/speculative-decoding.html&body=Your%20issue%20content%20here." target="_blank"
+   class="btn btn-sm btn-source-issues-button dropdown-item"
+   title="Open an issue"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-lightbulb"></i>
+  </span>
+<span class="btn__text-container">Open issue</span>
+</a>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../_sources/advanced/speculative-decoding.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+<div class="guide-nav d-print-none">
+  
+<nav class="vime-nav" aria-label="Documentation sections">
+  <a href="../index.html#install">Quick start</a>
+  <a href="../index.html#tasks">Examples</a>
+  <a href="../index.html#systems">Training & deployment</a>
+  <a href="../index.html#developers">Developers</a>
+  <a href="../index.html#community">Community</a>
+  <a href="../library.html">All docs</a>
+</nav>
+  <a class="guide-version" href="https://github.com/vllm-project/vime/releases">latest ↗</a>
+</div>
+
+
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Speculative Decoding</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#accelerating-inference-with-speculative-decoding">Accelerating Inference with Speculative Decoding</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#configure-eagle-in-the-interactive-builder">Configure EAGLE in the interactive builder</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#why-verification-is-needed">Why verification is needed</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#online-sft-for-the-draft-model">Online SFT for the Draft Model</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#online-training-for-external-draft-models-eagle3-dspark">Online training for external draft models (EAGLE3 / DSpark)</a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="speculative-decoding">
+<h1>Speculative Decoding<a class="headerlink" href="#speculative-decoding" title="Link to this heading">#</a></h1>
+<p>Speculative decoding is a key optimization for speeding up rollouts. Instead of having the expensive target model decode token by token during inference, a lightweight draft model first decodes ahead to produce several tokens, and then the target model verifies them in a batch.</p>
+<section id="accelerating-inference-with-speculative-decoding">
+<h2>Accelerating Inference with Speculative Decoding<a class="headerlink" href="#accelerating-inference-with-speculative-decoding" title="Link to this heading">#</a></h2>
+<p>For models with MTP layers (e.g., GLM-4.7, DeepSeek-V3/R1), simply add:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>--vllm-speculative-config<span class="w"> </span><span class="s1">'{"method":"mtp","num_speculative_tokens":3}'</span>
+</pre></div>
+</div>
+<p>If you want to use a separately trained draft model (e.g., one trained with <a class="reference external" href="https://docs.sglang.ai/SpecForge/">SpecForge</a>), set <code class="docutils literal notranslate"><span class="pre">model</span></code> in the same JSON:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>--vllm-speculative-config<span class="w"> </span><span class="s1">'{"method":"eagle","num_speculative_tokens":3,"model":"/your/draft/model/path"}'</span>
+</pre></div>
+</div>
+<p>For detailed parameter meanings and configuration, see vLLM’s speculative decoding <a class="reference external" href="https://docs.vllm.ai/en/latest/features/speculative_decoding/">documentation</a>.</p>
+</section>
+<section id="configure-eagle-in-the-interactive-builder">
+<h2>Configure EAGLE in the interactive builder<a class="headerlink" href="#configure-eagle-in-the-interactive-builder" title="Link to this heading">#</a></h2>
+<p>In the homepage’s <strong>Serving</strong> step, enable <strong>EAGLE · Speculative decoding</strong>. Choose the checkpoint’s built-in MTP head where supported, or <strong>Separate EAGLE head</strong> and enter its checkpoint directory or Hugging Face model ID. The separate head must be compatible with the target model; an arbitrary smaller language model is not an EAGLE head. Make its weights accessible to every serving host.</p>
+<p>The builder exports one vLLM <code class="docutils literal notranslate"><span class="pre">SpeculativeConfig</span></code>: <code class="docutils literal notranslate"><span class="pre">method=&quot;mtp&quot;</span></code> for a supported built-in head or <code class="docutils literal notranslate"><span class="pre">method=&quot;eagle&quot;</span></code> with <code class="docutils literal notranslate"><span class="pre">model</span></code> for a separate EAGLE head. Drafting depth <span class="math notranslate nohighlight">\(\gamma\)</span> maps to <code class="docutils literal notranslate"><span class="pre">num_speculative_tokens=γ</span></code>. The default depth is 3 (4 for the GLM-5.3 recipe). These are starting settings, not measured optimal values. Attention backend selection follows the model and vLLM configuration.</p>
+<p>The <strong>Your little RL world</strong> diagram shows all eight PD / HiCache / EAGLE combinations. PD separates prefill and decode engine pools and adds cache transfer. HiCache adds a CPU cache tier; in this recipe, PD attaches it only to prefill. EAGLE adds a draft head, candidate tokens, target verification and committed output. With EAGLE off, the target decodes one token per step. <strong>Play a round</strong> highlights these stages in order; the acceptance example is illustrative.</p>
+<p>Managed deployments receive <code class="docutils literal notranslate"><span class="pre">--vllm-speculative-config</span></code> arguments in <code class="docutils literal notranslate"><span class="pre">experiment.sh</span></code>. External deployments must apply the corresponding <code class="docutils literal notranslate"><span class="pre">--speculative-config</span></code> arguments from <code class="docutils literal notranslate"><span class="pre">serving-reference.sh</span></code> when launching their engines. Training-side flags also enable vime’s speculation metrics; they cannot reconfigure a running external engine. The draft path is retained locally and in the downloaded configuration, but omitted from share links. Switching target models clears it so a head is not accidentally reused for another target.</p>
+<p>The builder configures inference. It does not enable online MTP or separate-head training. As the target changes during RL, monitor <code class="docutils literal notranslate"><span class="pre">spec_accept_rate</span></code>, <code class="docutils literal notranslate"><span class="pre">spec_accept_length</span></code> and rollout latency. Extra draft weights, verification buffers and hybrid recurrent-state snapshots also consume memory.</p>
+</section>
+<section id="why-verification-is-needed">
+<h2>Why verification is needed<a class="headerlink" href="#why-verification-is-needed" title="Link to this heading">#</a></h2>
+<p><a class="reference external" href="https://arxiv.org/abs/2401.15077">EAGLE</a> uses a lightweight head to propose candidates using target-model features. The target then verifies them. The probability argument below is the standard single-path rejection-sampling construction from <a class="reference external" href="https://arxiv.org/abs/2302.01318">Accelerating Large Language Model Decoding with Speculative Sampling</a>; it describes the ideal sampler, not a claim that every backend uses identical kernels.</p>
+<p>At a fixed prefix, let <span class="math notranslate nohighlight">\(p(a)\)</span> be the target distribution and <span class="math notranslate nohighlight">\(q(a)\)</span> the draft distribution. For a proposed <span class="math notranslate nohighlight">\(a\sim q\)</span>, accept with probability</p>
+<div class="math notranslate nohighlight">
+\[\alpha(a)=\min\left(1,\frac{p(a)}{q(a)}\right).\]</div>
+<p>The accepted probability mass for token <span class="math notranslate nohighlight">\(a\)</span> is <span class="math notranslate nohighlight">\(q(a)\alpha(a)=\min(p(a),q(a))\)</span>. Total rejection probability is</p>
+<div class="math notranslate nohighlight">
+\[Z=1-\sum_a\min(p(a),q(a))=\sum_a[p(a)-q(a)]_+.\]</div>
+<p>After rejection, draw a correction from <span class="math notranslate nohighlight">\(r(a)=[p(a)-q(a)]_+/Z\)</span>. Combining accepted and corrected mass gives</p>
+<div class="math notranslate nohighlight">
+\[\Pr(\text{output}=a)=\min(p(a),q(a))+Zr(a)=p(a).\]</div>
+<p>When <span class="math notranslate nohighlight">\(Z=0\)</span>, rejection never occurs. Apply the construction at successive accepted prefixes; after the first rejection, discard the remaining candidates and continue from the corrected prefix. If all candidates pass, an additional target token can be emitted. Thus the diagram marks an accepted prefix and a correction, rather than training directly on unchecked draft tokens.</p>
+<p>For a simple cost model, let <span class="math notranslate nohighlight">\(A\)</span> be the number of accepted draft tokens, <span class="math notranslate nohighlight">\(t_d\)</span> the per-step draft cost, <span class="math notranslate nohighlight">\(t_v\)</span> the batched target verification cost, and <span class="math notranslate nohighlight">\(t_o\)</span> cache/scheduling overhead. If an ordinary target step costs <span class="math notranslate nohighlight">\(t_t\)</span>,</p>
+<div class="math notranslate nohighlight">
+\[\text{speedup}\approx\frac{(\mathbb E[A]+1)t_t}{\gamma t_d+t_v+t_o}.\]</div>
+<p>More draft steps help only when the additional accepted tokens repay the extra work. This is why the builder exposes depth and acceptance metrics rather than promising a fixed speedup.</p>
+</section>
+<section id="online-sft-for-the-draft-model">
+<h2>Online SFT for the Draft Model<a class="headerlink" href="#online-sft-for-the-draft-model" title="Link to this heading">#</a></h2>
+<p>As RL progresses, the sampling distributions of the draft and target models can drift apart. Fewer draft tokens pass verification, and speculative decoding can even yield negative returns.</p>
+<p>vime currently supports online training of the MTP layers during RL, updating the draft model in sync with training to consistently improve sampling speed. See the related rationale in this <a class="reference external" href="https://www.notion.so/jiajunli-guapisolo/Power-Up-Speculative-Decoding-In-Reinforcement-Learning-2a92d24a293b802d9c73dbae429e581e">blog</a>. Use it as follows:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>--mtp-num-layers<span class="w"> </span><span class="m">1</span>
+--enable-mtp-training
+--mtp-loss-scaling-factor<span class="w"> </span><span class="m">0</span>.2
+</pre></div>
+</div>
+<p>And note that this requires a torch dist checkpoint with the MTP weight, you need to add <code class="docutils literal notranslate"><span class="pre">--mtp-num-layers</span> <span class="pre">1</span></code> during the checkpoint conversion from huggingface to torch dist.</p>
+</section>
+<section id="online-training-for-external-draft-models-eagle3-dspark">
+<span id="online-training-for-external-draft-models-eagle3--dspark"></span><h2>Online training for external draft models (EAGLE3 / DSpark)<a class="headerlink" href="#online-training-for-external-draft-models-eagle3-dspark" title="Link to this heading">#</a></h2>
+<p>If you have an EAGLE3 or DSpark draft that matches the target model and run the Actor and rollout on separate devices, you can update the draft during RL training.</p>
+<p>vime trains the draft on target model hidden states collected by the Actor and publishes the updated weights to vLLM. During the next rollout, vLLM uses the updated draft to propose candidate tokens, which the target model verifies in a batch. Online training helps the draft adapt to policy changes and maintain or improve its acceptance rate.</p>
+<p>vime currently supports EAGLE3 and DSpark for online training of external draft models. EAGLE3 generates each candidate autoregressively based on the previous prediction, while DSpark predicts multiple candidates in a block in parallel.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Algorithm</p></th>
+<th class="head"><p>Parameter</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>EAGLE3</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--draft-ttt-length</span></code></p></td>
+<td><p>Autoregressive steps per training unroll. Defaults to 1.</p></td>
+</tr>
+<tr class="row-odd"><td><p>EAGLE3</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--draft-temporal-decay</span></code></p></td>
+<td><p>Loss decay factor for later steps in an unroll. Defaults to 0.8.</p></td>
+</tr>
+<tr class="row-even"><td><p>EAGLE3</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--draft-eagle3-loss-fn</span></code></p></td>
+<td><p>Loss for matching the target distribution. Defaults to <code class="docutils literal notranslate"><span class="pre">kl_div</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p>DSpark</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--draft-dspark-block-size</span></code></p></td>
+<td><p>Training block size. Inferred from the draft checkpoint by default.</p></td>
+</tr>
+<tr class="row-even"><td><p>DSpark</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--draft-dspark-max-anchors</span></code></p></td>
+<td><p>Maximum number of training anchors. The framework default is 64.</p></td>
+</tr>
+<tr class="row-odd"><td><p>DSpark</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--draft-dspark-loss-fn</span></code></p></td>
+<td><p>Weights for cross-entropy and total variation distance. Defaults to <code class="docutils literal notranslate"><span class="pre">{&quot;ce&quot;:0.1,&quot;tv&quot;:0.9}</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p>DSpark</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--draft-dspark-per-position-loss-weight</span></code></p></td>
+<td><p>Loss weighting within a block. Defaults to <code class="docutils literal notranslate"><span class="pre">fixed-exp-decay</span></code>. Also accepts <code class="docutils literal notranslate"><span class="pre">dpace</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p>DSpark</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--draft-dspark-decay-gamma</span></code></p></td>
+<td><p>Decay parameter for <code class="docutils literal notranslate"><span class="pre">fixed-exp-decay</span></code>. Defaults to 4.0.</p></td>
+</tr>
+<tr class="row-even"><td><p>DSpark</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--draft-dspark-dpace-alpha</span></code></p></td>
+<td><p>Weighting parameter for <code class="docutils literal notranslate"><span class="pre">dpace</span></code>. Defaults to 0.5.</p></td>
+</tr>
+<tr class="row-odd"><td><p>DSpark</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--draft-dspark-confidence-head-alpha</span></code></p></td>
+<td><p>Auxiliary loss weight for the confidence head. Defaults to 1.0.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>For EAGLE3, add the following flags to your training command (for DSpark, set both <code class="docutils literal notranslate"><span class="pre">--draft-algorithm</span></code> and <code class="docutils literal notranslate"><span class="pre">method</span></code> to <code class="docutils literal notranslate"><span class="pre">dspark</span></code>):</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>--enable-external-draft-training<span class="w"> </span><span class="se">\</span>
+--draft-algorithm<span class="w"> </span>eagle3<span class="w"> </span><span class="se">\</span>
+--draft-model-path<span class="w"> </span>/path/to/draft<span class="w"> </span><span class="se">\</span>
+--vllm-speculative-config<span class="w"> </span><span class="s1">'{"method":"eagle3","model":"/path/to/draft","num_speculative_tokens":3}'</span>
+</pre></div>
+</div>
+</section>
+</section>
+
+
+                </article>
+              
+
+
+<div class="guide-links d-print-none">
+  <a href="../index.html#lab">Build an experiment →</a>
+  <a href="https://github.com/vllm-project/vime/issues/new/choose">Report a problem ↗</a>
+</div>
+
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="vllm-config.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">vLLM Config: Advanced Engine Deployment</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../operations/index.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Debugging, profiling &amp; recovery</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#accelerating-inference-with-speculative-decoding">Accelerating Inference with Speculative Decoding</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#configure-eagle-in-the-interactive-builder">Configure EAGLE in the interactive builder</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#why-verification-is-needed">Why verification is needed</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#online-sft-for-the-draft-model">Online SFT for the Draft Model</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#online-training-for-external-draft-models-eagle3-dspark">Online training for external draft models (EAGLE3 / DSpark)</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By Vime Team
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2025-2026, Vime.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    <p class="last-updated">
+  Last updated on Dec 31, 2026.
+  <br/>
+</p>
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>
