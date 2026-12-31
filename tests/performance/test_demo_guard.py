@@ -1,9 +1,13 @@
 """Offline tests for the NPU demo. Run with unittest discover in tests/performance."""
 
+import json
 import os
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
+import demo_summary as summary
 import perf_utils as pc
 
 
@@ -123,6 +127,87 @@ class DemoGuardTest(unittest.TestCase):
         self.current["train_time"].pop()
         with self.assertRaisesRegex(ValueError, "train_time"):
             self.judge()
+
+
+class DemoSummaryTest(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.enterContext(patch.object(summary, "REPORT_DIR", Path(directory.name)))
+        self.enterContext(
+            patch.dict(
+                os.environ,
+                BUILDKITE="true",
+                BUILDKITE_BUILD_ID="build1",
+                BUILDKITE_BUILD_URL="https://example.org/builds/1",
+            )
+        )
+        self.steps = [
+            {"key": "fast", "label": "A & B", "env": {"PERF_SIM": "1"}},
+            {"key": "slow", "label": "Slow", "env": {"PERF_SIM": "1", "DEMO_MODE": "FAIL"}},
+        ]
+
+    def save(self, step, status, results=()):
+        with patch.dict(
+            os.environ,
+            BUILDKITE_STEP_KEY=step["key"],
+            BUILDKITE_JOB_ID=f"job-{step['key']}",
+            BUILDKITE_LABEL=step["label"],
+        ):
+            if status == "missing":
+                summary.write_row()
+            else:
+                summary.write_row(status, results, "<table></table>")
+
+    def test_one_build_annotation_with_failed_jobs_first(self):
+        mean = pc.CheckResult("step_time", 1.01, 1.05, True, detail={"ratio": 1.01})
+        window = pc.CheckResult("step_time_window", 1.15, 1.10, False)
+        self.save(self.steps[0], "pass", [mean])
+        self.save(self.steps[1], "fail", [mean, window])
+        config = {"steps": [{"steps": self.steps}, {"key": "summary"}]}
+        with (
+            patch.object(pc.AnnotationReporter, "_agent", return_value="agent"),
+            patch("subprocess.check_output", return_value=json.dumps(config)) as parse,
+            patch("subprocess.run") as post,
+        ):
+            self.assertEqual(summary.main(), 0)
+        self.assertIn("--dry-run", parse.call_args.args[0])
+        post.assert_called_once()
+        self.assertEqual(
+            post.call_args.args[0], ["agent", "annotate", "--scope", "build", "--context", "vime-performance"]
+        )
+        body = post.call_args.kwargs["input"].decode()
+        self.assertEqual(body.count("<details "), 2)
+        self.assertEqual(body.count("</details>"), 2)
+        self.assertNotIn("<details open", body)
+        self.assertLess(body.index("Slow"), body.index("A &amp; B"))
+        self.assertIn("1 失败", body)
+        self.assertIn("1 通过", body)
+        self.assertIn("1 个预期失败", body)
+        self.assertIn("1/1", body)
+        self.assertIn("步耗时 (Window)", body)
+        self.assertIn("步耗时 +1.00%", body)
+        self.assertIn("jid=job-slow&amp;tab=output", body)
+
+    def test_retry_and_damaged_report_are_not_passes(self):
+        for step in self.steps:
+            self.save(step, "pass")
+        self.save(self.steps[0], "missing")
+        summary._row_path("slow").write_text("{", encoding="utf-8")
+        body, missing = summary.render(self.steps, "https://example.org")
+        self.assertEqual(missing, 2)
+        self.assertIn("2 报告异常", body)
+        self.assertIn("jid=job-fast", body)
+        self.assertNotIn("PASS", body)
+
+    def test_ignore_previous_build_and_distinguish_calibration(self):
+        self.save(self.steps[0], "pass")
+        with patch.dict(os.environ, BUILDKITE_BUILD_ID="build2"):
+            self.save(self.steps[1], "baseline")
+            body, missing = summary.render(self.steps, "https://example.org")
+        self.assertEqual(missing, 1)
+        self.assertIn("1 仅基线", body)
+        self.assertNotIn("PASS", body)
 
 
 class ChartLimitsTest(unittest.TestCase):

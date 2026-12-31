@@ -20,9 +20,11 @@ env:
   BUILDKITE_BUILD_CHECKOUT_PATH: C:/buildkite-agent/builds/shared/vime-perf-demo
   PERF_LOG_DIR: D:/Projects/WORK/VLLM/files/logs/perf_real
   PERF_HISTORY_DIR: D:/Projects/WORK/VLLM/files/基线
+  PERF_DEMO_SUMMARY: "1"
 
 steps:
   - group: ":hammer: Vime 性能看护演示"
+    key: perf-demo-runs
     steps:
       - label: ":git: 检出代码并核对版本"
         key: checkout
@@ -237,3 +239,13 @@ steps:
           - perf_output/history-35b-ep-2-vs-3/*.md
         agents:
           queue: local-demo
+
+  - label: ":bar_chart: 汇总性能看护报告"
+    key: perf-demo-summary
+    depends_on: perf-demo-runs
+    allow_dependency_failure: true
+    env:
+      BUILDKITE_SKIP_CHECKOUT: "true"
+    command: python tests/performance/demo_summary.py
+    agents:
+      queue: local-demo

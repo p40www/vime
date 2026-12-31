@@ -73,6 +73,7 @@ def _simulate_training(case, lines, out_dir, log_path):
     return log_path
 
 
+import demo_summary
 import perf_utils as pc
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -332,6 +333,10 @@ def _history_pair(case, run):
 
 def run_simulated_case(case: str) -> int:
     """Replay archived experiments, real logs or generated demo metrics."""
+    aggregate = os.environ.get("BUILDKITE") == "true" and os.environ.get("PERF_DEMO_SUMMARY") == "1"
+    if aggregate:
+        # A retry replaces the previous result even if it crashes before judging.
+        demo_summary.write_row()
     mode = os.environ.get("DEMO_MODE", "PASS").upper()
     steps = int(os.environ.get("DEMO_STEPS", "100"))
     out_dir = Path(os.environ.get("PERF_OUT_DIR", REPO_ROOT / "perf_output"))
@@ -383,15 +388,9 @@ def run_simulated_case(case: str) -> int:
             _simulate_training(case, _select_terminal_lines(log_path), out_dir, log_path)
             series = pc._limit_series(pc.parse_metrics(log_path))
 
+    annotation = pc.AnnotationReporter(context=f"perf-{case}-{mode.lower()}", params=params, parallel_params=parallel)
     guard = pc.PerfGuard(
-        reporters=(
-            pc.ConsoleReporter(),
-            pc.AnnotationReporter(
-                context=f"perf-{case}-{mode.lower()}",
-                params=params,
-                parallel_params=parallel,
-            ),
-        ),
+        reporters=(pc.ConsoleReporter(),) if aggregate else (pc.ConsoleReporter(), annotation),
         renderer=pc.QuadChart(),
     )
     steps = len(series["step_time"])
@@ -414,7 +413,10 @@ def run_simulated_case(case: str) -> int:
             )
         guard.store.save(case, reference)
         charts = guard.renderer.render(case, series, None, [], str(png_path)) or []
-        pc.AnnotationReporter(context=f"perf-{case}-run").emit_images(case, charts)
+        if aggregate:
+            demo_summary.write_row("baseline", body=annotation.render_body("仅生成基线，未执行比较。", charts))
+        else:
+            pc.AnnotationReporter(context=f"perf-{case}-run").emit_images(case, charts)
         print("[sim] baseline written; charts (single curve)", flush=True)
         return 0
 
@@ -459,6 +461,8 @@ def run_simulated_case(case: str) -> int:
         files.append(str(log_path))
     report = pc.markdown_table(case, results, guard.localization, overall)
     json_path.with_suffix(".md").write_text(report, encoding="utf-8")
+    if aggregate:
+        demo_summary.write_row(overall, results, annotation.render_body(report, charts))
     print("[sim] reporting", flush=True)
     for reporter in guard.reporters:
         reporter.emit(case, results, None, guard.localization, overall, files)

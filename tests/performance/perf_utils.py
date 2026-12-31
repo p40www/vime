@@ -540,25 +540,25 @@ def _job_details(case, status, summary, body):
     )
 
 
-def _job_metrics(results):
+def job_metrics(results, labels=None):
+    """Return the failed/total main metrics and the most relevant changes."""
+    labels = labels or LABELS
     rows = {row.metric: row for row in results}
     failed = _failures(rows.values())
     count = sum(name in rows for name in LABELS)
     if not count:
-        return "No metrics"
-    parts = [f"{len(failed)}/{count} failed"]
+        return 0, 0, []
+    parts = []
     for name, reasons in list(failed.items())[:2]:
-        metric = LABELS.get(name, name)
+        metric = labels.get(name, name)
         if name == "step_time" and reasons != ["Mean"]:
             metric += f" ({', '.join(reasons)})"
         elif name in rows and "ratio" in rows[name].detail:
             metric += f" {rows[name].detail['ratio'] - 1:+.2%}"
         parts.append(metric)
-    if len(failed) > 2:
-        parts.append(f"+{len(failed) - 2} more")
     if not failed and "step_time" in rows:
-        parts.append(f"Step time {rows['step_time'].detail['ratio'] - 1:+.2%}")
-    return " · ".join(parts)
+        parts.append(f"{labels['step_time']} {rows['step_time'].detail['ratio'] - 1:+.2%}")
+    return len(failed), count, parts
 
 
 class AnnotationReporter(Reporter):
@@ -585,16 +585,10 @@ class AnnotationReporter(Reporter):
     def _agent() -> str | None:
         return shutil.which("buildkite-agent") or shutil.which("buildkite-agent.exe")
 
-    def emit(self, case, results, path, localization=(), overall=None, artifacts=()):
-        if os.environ.get("BUILDKITE") != "true":
-            return
-        agent = self._agent()
-        if not agent:
-            return
+    def render_body(self, table, artifacts):
         # Artifacts are published by the step's artifact_paths. The annotation
         # embeds the chart images via artifact:// links, which Buildkite
         # resolves when the annotation is viewed.
-        table = markdown_table(case, results, localization, overall)
         images = []
         for artifact in artifacts or self.artifacts:
             if not os.path.exists(artifact):
@@ -607,14 +601,25 @@ class AnnotationReporter(Reporter):
             width = "100%" if self.params or self.parallel_params else "50%"
             images.append(f'<a href="{url}"><img src="{url}" alt="{name}" width="{width}"></a>')
         if self.params or self.parallel_params:
-            markdown = table + "\n\n" + _two_column_html(images, self.params, self.parallel_params)
-        else:
-            markdown = table + "".join(f"\n\n{image}" for image in images)
+            return table + "\n\n" + _two_column_html(images, self.params, self.parallel_params)
+        return table + "".join(f"\n\n{image}" for image in images)
+
+    def emit(self, case, results, path, localization=(), overall=None, artifacts=()):
+        if os.environ.get("BUILDKITE") != "true":
+            return
+        agent = self._agent()
+        if not agent:
+            return
+        markdown = self.render_body(markdown_table(case, results, localization, overall), artifacts)
         if overall is None:
             verdicts = [r.result_verdict() for r in results]
             overall = "fail" if "fail" in verdicts else ("inconclusive" if "inconclusive" in verdicts else "pass")
         style = {"fail": "error", "inconclusive": "warning"}.get(overall, "success")
-        markdown = _job_details(case, overall, _job_metrics(results), markdown)
+        failed, count, changes = job_metrics(results)
+        if failed > 2:
+            changes.append(f"+{failed - 2} more")
+        summary = " · ".join([f"{failed}/{count} failed", *changes]) if count else "No metrics"
+        markdown = _job_details(case, overall, summary, markdown)
         scopes = ["build", "job"] if self.scope == "both" else [self.scope]
         for scope in scopes:
             _run_agent(
