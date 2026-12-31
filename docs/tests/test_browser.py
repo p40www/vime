@@ -34,7 +34,8 @@ def expect_rendered_math(page):
 
 
 def expect_share_metadata(page, lang, check_image=False):
-    canonical = f"https://docs.vllm.ai/projects/vime/{lang}/latest/"
+    segment = "zh-cn" if lang == "zh" else "en"
+    canonical = f"https://docs.vllm.ai/projects/vime/{segment}/latest/"
     expect(page.locator('link[rel="canonical"]')).to_have_attribute("href", canonical)
     expect(page.locator('meta[property="og:url"]')).to_have_attribute("content", canonical)
     expect(page.locator('meta[name="twitter:card"]')).to_have_attribute("content", "summary_large_image")
@@ -57,6 +58,29 @@ def expect_share_metadata(page, lang, check_image=False):
             )
             == [1200, 630]
         )
+
+
+def exercise_overview(page, base, lang):
+    other = "en" if lang == "zh" else "zh"
+    saved = page.evaluate("localStorage.getItem('vime-experiment-v1')")
+    for width in (1280, 768, 390, 320):
+        page.set_viewport_size({"width": width, "height": 900})
+        for key in ("flow-vision", "flow-math", "flow-code", "setup-cuda", "setup-rocm", "setup-npu"):
+            button = page.locator(f'[aria-controls="{key}"]')
+            button.click()
+            expect(button).to_have_attribute("aria-pressed", "true")
+            expect(page.locator(f"#{key}")).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (lang, width, key)
+    expect(page.locator("#setup-cuda")).to_be_hidden()
+    expect(page.locator("#setup-npu .button")).to_have_attribute("href", "platform_support/npu_tutorial.html")
+    assert page.evaluate("localStorage.getItem('vime-experiment-v1')") == saved
+    page.locator('.vime-nav a[href="#install"]').click()
+    page.locator(".lang-toggle-btn").click()
+    page.wait_for_url(f"{base}/{other}/?task=flow-code&platform=setup-npu#install")
+    expect(page.locator("#setup-npu")).to_be_visible()
+    expect(page.locator("#flow-code")).to_be_visible()
+    page.goto(f"{base}/{lang}/", wait_until="networkidle")
+    page.set_viewport_size({"width": 1440, "height": 1000})
 
 
 def exercise_laptop_layout(page, base, lang):
@@ -253,14 +277,16 @@ def run():
                 page.on("pageerror", lambda error, target=errors: target.append(str(error)))
                 page.goto(f"{base}/{lang}/", wait_until="networkidle")
                 expect_share_metadata(page, lang)
-                expect(page.locator(".hero-copy .primary")).to_have_attribute("href", "#learn")
+                expect(page.locator(".hero-copy .primary")).to_have_attribute("href", "#install")
+                exercise_overview(page, base, lang)
                 exercise_laptop_layout(page, base, lang)
                 exercise_homepage_review(page, context, base, lang)
+                page.locator(".cuda-commands summary").click()
                 expect(page.locator("#install-docker")).to_be_visible()
                 expect(page.locator("#install-conda")).to_have_count(0)
                 expect(page.locator("#install")).not_to_contain_text("CUDA 12")
                 page.locator('[data-install-copy="install-docker-host"]').click()
-                commands = page.evaluate("navigator.clipboard.readText()")
+                commands = page.evaluate("navigator.clipboard.readText()").replace("\r\n", "\n")
                 assert commands.startswith("VIME_IMAGE=vllm/vime:latest\n")
                 assert 'docker pull "$VIME_IMAGE"' in commands
                 assert '-v "$PWD:/root/vime" -v "$PWD/../vime-data:/data"' in commands
@@ -272,7 +298,7 @@ def run():
                         expect(panel).to_be_visible()
                         for button in panel.locator("[data-install-copy]").all():
                             button.click()
-                            commands = page.evaluate("navigator.clipboard.readText()")
+                            commands = page.evaluate("navigator.clipboard.readText()").replace("\r\n", "\n")
                             target = button.get_attribute("data-install-copy")
                             assert commands == page.locator(f"#{target}").text_content()
                             subprocess.run(["bash", "-n"], input=commands, text=True, check=True)
@@ -284,7 +310,10 @@ def run():
                 page.goto(f"{base}/{lang}/", wait_until="networkidle")
                 no_js = browser.new_page(java_script_enabled=False)
                 no_js.goto(f"{base}/{lang}/")
+                no_js.locator(".cuda-commands summary").click()
                 expect(no_js.locator("#install-docker")).to_be_visible()
+                expect(no_js.locator("#setup-npu .button")).to_be_visible()
+                expect(no_js.locator("#setup-rocm .button")).to_be_visible()
                 expect(no_js.locator("#install-conda")).to_have_count(0)
                 expect(no_js.locator("#install-methods")).to_have_count(0)
                 no_js.close()
@@ -621,9 +650,12 @@ def run():
                         url_path = unquote(urlsplit(route.request.url).path)
                         if url_path.startswith("/projects/vime/"):
                             _, _, _, doc_language, _, suffix = url_path.split("/", 5)
-                            relative = ("zh/" if doc_language == "zh" else "") + suffix
+                            assert doc_language in ("en", "zh-cn")
+                            relative = ("zh/" if doc_language == "zh-cn" else "") + suffix
                         else:
                             relative = url_path.removeprefix(prefix)
+                            # Pages keeps English at /<sha>/ and Chinese at /zh/<sha>/.
+                            relative = relative.replace("abcdef123456/", "", 1)
                         file = Path(publish) / relative
                         if file.is_dir():
                             file /= "index.html"
@@ -653,6 +685,21 @@ def run():
                     page.goto(f"https://vllm-project.github.io{prefix}developer_guide/profiling.html")
                     page.locator(".lang-toggle-btn").click()
                     page.wait_for_url(f"https://vllm-project.github.io{prefix}zh/developer_guide/profiling.html")
+                    if prefix == "/vime/":
+                        fork = f"https://vllm-project.github.io{prefix}"
+                        snapshot = "abcdef123456/library.html?source=test#documentation-library"
+                        page.goto(fork + snapshot)
+                        page.locator(".lang-toggle-btn").click()
+                        page.wait_for_url(f"{fork}zh/{snapshot}")
+                        page.locator(".lang-toggle-btn").click()
+                        page.wait_for_url(fork + snapshot)
+                        root = "https://docs.vllm.ai/projects/vime"
+                        tail = "latest/developer_guide/profiling.html?source=test#top"
+                        page.goto(f"{root}/en/{tail}")
+                        page.locator(".lang-toggle-btn").click()
+                        page.wait_for_url(f"{root}/zh-cn/{tail}")
+                        page.locator(".lang-toggle-btn").click()
+                        page.wait_for_url(f"{root}/en/{tail}")
                     assert not missing, missing
                     context.close()
             print(

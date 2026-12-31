@@ -74,3 +74,20 @@ div.output_area.stdout {
 .library-categories .toctree-l1 > a { font-size: 20px; font-weight: 650; }
 .library-categories .toctree-l1 > ul { display: none; }
 @media (max-width: 600px) { .library-categories .toctree-wrapper > ul { grid-template-columns: minmax(0, 1fr); } }
+
+.guide-nav, .guide-nav .vime-nav, .guide-links {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem 1rem;
+    font-size: .9rem;
+    font-weight: 550;
+}
+.guide-nav, .guide-links {
+    justify-content: space-between;
+    padding-block: .8rem;
+    border-bottom: 1px solid var(--pst-color-border);
+}
+.guide-nav a:not(:hover), .guide-links a:not(:hover) { text-decoration: none; }
+.guide-nav .guide-version { color: var(--pst-color-text-muted); }
+.guide-source { margin: 1rem 0; font-size: .9rem; color: var(--pst-color-text-muted); }

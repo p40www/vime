@@ -1,7 +1,8 @@
 {% set zh = language.startswith('zh') %}
 {% macro t(en, cn) %}{{ cn if zh else en }}{% endmacro %}
+{% import 'overview.html' as overview with context %}
 {% set description = t('Explore LLM reinforcement learning with vime: understand the rollout–reward–train loop, compare system choices, and export a starting experiment recipe.', '用 vime 探索 LLM 强化学习：看懂生成、奖励与训练的循环，对比系统配置，导出起步实验配方。') %}
-{% set canonical = 'https://docs.vllm.ai/projects/vime/' ~ ('zh' if zh else 'en') ~ '/latest/' %}
+{% set canonical = 'https://docs.vllm.ai/projects/vime/' ~ ('zh-cn' if zh else 'en') ~ '/latest/' %}
 {% set share_image = canonical ~ '_static/image/rl-world-' ~ ('zh' if zh else 'en') ~ '.png' %}
 {% set share_image_alt = t('vime: Megatron training connected to independently managed External vLLM clusters.', 'vime：Megatron 训练连接多个独立管理的 External vLLM 集群。') %}
 <!DOCTYPE html>
@@ -30,41 +31,32 @@
   <title>{{ t('vime · Build your next experiment', 'vime · 搭建你的下一个实验') }}</title>
   <link rel="icon" href="{{ pathto('_static/image/logo.ico', 1) }}">
   <link rel="stylesheet" href="{{ pathto('_static/css/experiment.css', 1) }}">
+  <link rel="stylesheet" href="{{ pathto('_static/css/overview.css', 1) }}">
   <script defer src="{{ pathto('_static/js/experiment-engine.js', 1) }}"></script>
   <script defer src="{{ pathto('_static/js/experiment-diagrams.js', 1) }}"></script>
   <script defer src="{{ pathto('_static/js/experiment-reader.js', 1) }}"></script>
   <script defer src="{{ pathto('_static/js/experiment-ui.js', 1) }}"></script>
   <script defer src="{{ pathto('_static/js/lang-toggle.js', 1) }}" data-layout="{{ doc_layout }}"></script>
 </head>
-<body>
+<body id="top">
 <a class="skip-link" href="#lab">{{ t('Skip to experiment builder', '跳到实验配置') }}</a>
 <header class="site-header">
-  <a class="brand" href="{{ pathto('index') }}"><img src="{{ pathto('_static/image/logo.jpg', 1) }}" alt="" width="42" height="42">vime</a>
-  <nav aria-label="{{ t('Main navigation', '主导航') }}">
-    <a href="#install" class="install-nav">{{ t('Install', '安装') }}</a>
-    <a href="#lab">{{ t('Build', '搭建实验') }}</a>
-    <a href="{{ pathto('library') }}">{{ t('Docs', '文档') }}</a>
-    <a href="https://github.com/vllm-project/vime">GitHub ↗</a>
+  <div class="brand-tools">
+    <a class="brand" href="{{ pathto('index') }}"><img src="{{ pathto('_static/image/logo.jpg', 1) }}" alt="" width="42" height="42">vime</a>
+    <a class="doc-version" href="https://github.com/vllm-project/vime/releases" aria-label="{{ t('Release notes', '发布记录') }} · {{ vime_doc_version }}">{{ vime_doc_version }} ↗</a>
+  </div>
+  {% include 'vime-nav.html' %}
+  <div class="header-tools">
+    <a class="hub-search" href="{{ pathto('search') }}" aria-label="{{ t('Search docs', '搜索文档') }}">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
+      <span>{{ t('Search', '搜索') }}</span>
+    </a>
     <span class="article-header-buttons"></span>
-  </nav>
+    <a href="https://github.com/vllm-project/vime">GitHub ↗</a>
+  </div>
 </header>
 <main>
-  <section class="hero">
-    <div class="hero-copy">
-      <p class="eyebrow"><span class="live-dot"></span> A LITTLE SLIME. A LOT OF POSSIBILITY.</p>
-      <h1>{{ t('Built for', '为规模化') }}<br><span>{{ t('scaling RL.', 'RL 而生。') }}</span></h1>
-      <p class="hero-description">{{ t('vime is an LLM post-training framework for RL scaling, providing two core capabilities:', 'vime 是为 RL scaling 设计的 LLM 后训练框架，提供两大核心能力：') }}</p>
-      <ol class="hero-capabilities"><li><a href="#capability-training">{{ t('High-Performance Training', '高性能训练') }} ↘</a></li><li><a href="#capability-generation">{{ t('Flexible Data Generation', '灵活的数据生成') }} ↘</a></li></ol>
-      <div class="hero-actions"><a class="button primary" href="#learn">{{ t('Understand an RL run', '了解一轮 RL') }} <span>↗</span></a><a class="button light" href="#lab">{{ t('Build my experiment', '配置我的实验') }} ↓</a></div>
-      <p class="hero-note">{{ t('Explore in your browser.', '直接在浏览器中探索。') }} <a href="#install">{{ t('Ready to run? Install vime →', '准备运行？安装 vime →') }}</a></p>
-    </div>
-    <div class="hero-art" aria-hidden="true">
-      <span class="orbit-label label-top">rollout → reward → train</span>
-      <div class="mascot-frame"><img src="{{ pathto('_static/image/logo.jpg', 1) }}" alt="" width="300" height="300"></div>
-      <span class="orbit-label label-bottom">a little vime. a lot of possibility.</span>
-      <span class="spark spark-one">✳</span><span class="spark spark-two">✦</span>
-    </div>
-  </section>
+  {{ overview.hero() }}
   <section id="learn" class="rl-walkthrough" aria-labelledby="walkthrough-title" hidden>
     <div class="walkthrough-heading"><div><p class="eyebrow">VIME / ONE RL RUN</p><h2 id="walkthrough-title" tabindex="-1">{{ t('Follow one prompt through RL.', '跟着一个 prompt，走完一轮 RL。') }}</h2></div><a href="#lab">{{ t('Skip to my experiment →', '跳到我的实验 →') }}</a></div>
     <p>{{ t('A 75-second guided example. Your saved experiment stays as it is.', '75 秒机制导览。你保存的实验保持原样。') }}</p>
@@ -74,64 +66,8 @@
     <div class="walkthrough-finish"><a class="button dark" href="#lab">{{ t('Continue with my experiment', '继续配置我的实验') }}</a><button id="adopt-walkthrough" type="button">{{ t('Use this GRPO starting point', '采用这个 GRPO 起点') }}</button></div>
     </div>
   </section>
-  <section class="core-capabilities" aria-label="{{ t('Two core capabilities', '两大核心能力') }}">
-    <article id="capability-training"><span class="capability-icon">01 / ↔</span><h2>{{ t('High-Performance Training', '高性能训练') }}</h2><p>{{ t('Supports efficient training in various modes by connecting Megatron with vLLM.', '通过连接 Megatron 与 vLLM，支持各种模式的高效训练。') }}</p><div class="capability-flow"><span>Megatron</span><b>⇄</b><span>vLLM</span></div></article>
-    <article id="capability-generation"><span class="capability-icon">02 / ⌁</span><h2>{{ t('Flexible Data Generation', '灵活的数据生成') }}</h2><p>{{ t('Enables arbitrary training data generation workflows through custom data generation interfaces and server-based engines.', '通过自定义数据生成接口以及 server-based engines，实现任意训练数据生成流程。') }}</p><div class="capability-flow"><span>{{ t('Your data & environments', '你的数据与环境') }}</span><b>→</b><span>Data Buffer</span></div></article>
-    <p class="core-dataflow">{{ t('Training, rollout, custom generation, rewards, verifiers, and environment interaction flow through the same training / rollout / Data Buffer path.', '训练、rollout、自定义数据生成、奖励、验证器与环境交互，都流经同一条 training / rollout / Data Buffer 路径。') }}</p>
-  </section>
-  <section class="ecosystem" id="ecosystem" aria-labelledby="ecosystem-title">
-    <div class="ecosystem-intro"><p class="eyebrow">BUILT IN THE OPEN. USED AT SCALE.</p><h2 id="ecosystem-title">{{ t('From GLM-4.5 to GLM-5.3 & GLM-5.3-Flash.', '从 GLM-4.5，一直到 GLM-5.3 与 GLM-5.3-Flash。') }}</h2><p>{{ t('slime has powered RL post-training across Z.ai’s GLM generations. Explore the model releases, then use the same core capabilities in your own experiment.', 'slime 持续支撑 Z.ai 历代 GLM 的 RL 后训练。了解模型的发布历程，再用同样的核心能力搭建你的实验。') }}</p></div>
-    <div class="glm-lineage"><a class="zai-mark" href="https://z.ai">Z.ai <span>× slime</span></a><div>{% for version in ['4.5', '4.6', '4.7', '5', '5.1', '5.2', '5.3', '5.3-flash'] %}<a href="https://z.ai/blog/glm-{{ version }}">GLM-{{ '5.3-Flash' if version == '5.3-flash' else version }}</a>{% if not loop.last %}<span>→</span>{% endif %}{% endfor %}</div></div>
-    <div class="companion-projects" aria-labelledby="companion-title">
-      <h3 id="companion-title">{{ t('Companion projects', '配套项目') }}</h3>
-      {% set companion_projects = [
-        {'name': 'straw', 'url': 'https://github.com/zhuzilin/straw', 'description': t('Durable queues and shared tensor storage for rollout and training data.', '为 rollout 和训练数据提供持久队列与共享张量存储。')},
-        {'name': 'sunabako', 'url': 'https://github.com/zhuzilin/sunabako', 'description': t('Linux sandboxes for agents to run code and tests, with support for multiple machines.', '为 Agent 运行代码与测试提供 Linux 沙盒，支持多机部署。')}
-      ] %}
-      <div class="companion-grid">
-        {% for project in companion_projects %}
-        <a class="companion-card" href="{{ project.url }}"><span class="companion-name">{{ project.name }} <span aria-hidden="true">↗</span></span><p>{{ project.description }}</p></a>
-        {% endfor %}
-      </div>
-    </div>
-    <a class="scroll-invitation" href="#install">{{ t('Your environment first. Your experiment next.', '准备好环境，再亲手搭起一个 RL 实验。') }} <span>↓</span></a>
-  </section>
-  <section id="install" class="installation" aria-labelledby="install-title">
-    <div class="install-intro">
-      <p class="eyebrow">00 / SET UP ONCE</p>
-      <h2 id="install-title">{{ t('Ready, set, vime.', '先装好环境，再开始探索。') }}</h2>
-      <p>{{ t('Start with the prepared image. Then choose a model below and take your launch script with you.', '用预置镜像起步。然后在下方选择模型、配置实验，带走启动脚本。') }}</p>
-      <ol class="install-journey"><li><span>01</span>{{ t('Install the environment', '准备运行环境') }}</li><li><span>02</span>{{ t('Build your experiment', '搭建你的实验') }}</li><li><span>03</span>{{ t('Download, prepare, run', '下载脚本，准备数据，启动') }}</li></ol>
-      <a href="{{ pathto('get_started/quick_start') }}">{{ t('Environment details & other platforms →', '环境说明与其他平台 →') }}</a>
-    </div>
-    <div class="install-workspace">
-      <div id="install-docker">
-        <h3>Docker · {{ t('A prepared stack', '预置完整环境') }}</h3>
-        <p class="install-description">{{ t('The image includes Megatron, vLLM and vime’s patches. On your Linux x86_64 GPU host, have Git, Docker and the NVIDIA driver ready, with', '镜像已包含 Megatron、vLLM 和 vime 所需补丁。Linux x86_64 GPU 主机需准备 Git、Docker、NVIDIA 驱动，并配置好') }} <a href="https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html">NVIDIA Container Toolkit ↗</a>.</p>
-        <p>Hopper / Blackwell · CUDA 13.0</p>
-        <noscript><p>{{ t('CUDA 13 forward compatibility is enabled automatically for supported older drivers.', 'CUDA 13 镜像会为受支持的旧驱动自动启用向前兼容库。') }}</p></noscript>
-        <div class="install-terminal">
-          <div class="install-terminal-bar"><strong>1 / {{ t('On the host', '在宿主机上') }}</strong><button type="button" data-install-copy="install-docker-host" hidden>{{ t('Copy', '复制') }}</button></div>
-          <pre tabindex="0"><code id="install-docker-host">VIME_IMAGE=<span id="install-image-value">vllm/vime:latest</span>
-docker pull "$VIME_IMAGE"
-git clone https://github.com/vllm-project/vime.git
-cd vime
-mkdir -p ../vime-data
-docker run --rm -it --gpus all --ipc=host \
-  --shm-size=16g --ulimit memlock=-1 --ulimit stack=67108864 \
-  -v "$PWD:/root/vime" -v "$PWD/../vime-data:/data" \
-  -w /root/vime "$VIME_IMAGE" /bin/bash</code></pre>
-        </div>
-        <div class="install-terminal">
-          <div class="install-terminal-bar"><strong>2 / {{ t('Inside the container', '进入容器后') }}</strong><button type="button" data-install-copy="install-docker-container" hidden>{{ t('Copy', '复制') }}</button></div>
-          <pre tabindex="0"><code id="install-docker-container">pip install -e . --no-deps
-python -c "import vime, vllm, megatron.core; import torch; print('GPUs:', torch.cuda.device_count())"</code></pre>
-        </div>
-        <p class="install-note">{{ t('Your checkout stays on the host. Models, data and checkpoints under /data persist in the sibling vime-data directory after the container exits. The builder uses /data by default.', '代码保留在宿主机。容器内 /data 下的模型、数据和 checkpoint 存在旁边的 vime-data 目录，退出容器后仍保留；下方配置器默认使用 /data。') }}</p>
-      </div>
-      <div class="install-next"><span>{{ t('Environment ready?', '环境就绪？') }}</span><a class="button primary" href="#lab">{{ t('Build my first experiment', '搭建第一个实验') }} ↓</a></div>
-    </div>
-  </section>
+  {% include 'platforms.html' %}
+  {{ overview.examples() }}
   <section id="lab" class="lab" aria-labelledby="lab-title">
     <div class="lab-heading">
       <div><p class="eyebrow">01 / THE EXPERIMENT BUILDER</p><h2 id="lab-title">{{ t('Make it yours.', '来，搭一个你的实验。') }}</h2></div>
@@ -141,6 +77,7 @@ python -c "import vime, vllm, megatron.core; import torch; print('GPUs:', torch.
         <button type="button" id="reset">{{ t('Reset', '重置') }}</button>
       </div>
     </div>
+    <p class="builder-scope">{{ t("This builder exports NVIDIA GPU recipes for you to run. For AMD and Ascend, use the", "配置器生成供你自行运行的 NVIDIA GPU 脚本。AMD 和昇腾请使用") }} <a href="#install">{{ t("platform guides", "对应平台教程") }} ↑</a></p>
     <div class="presets" aria-label="{{ t('Starting points', '实验起点') }}">
       <span>{{ t('A starting point?', '选一个起点？') }}</span>
       <button type="button" data-preset="first">◉ {{ t('My first RL run', '第一次 RL') }}</button>
@@ -184,6 +121,12 @@ python -c "import vime, vllm, megatron.core; import torch; print('GPUs:', torch.
     <div class="run-guide"><h3>{{ t('Three steps to your first reward', '离第一个 reward，还有三步') }}</h3><ol id="run-steps"></ol></div>
     <p class="recipe-footnote">{{ t('GPU counts describe placement, not a memory-fit guarantee. These generated combinations have not been benchmarked on your hardware. Start with a short run and compare reward, log-prob mismatch, clipping, and rollout time.', 'GPU 数量描述资源布局，不代表显存一定足够。组合配置尚未在你的硬件上测量；先做短实验，对比 reward、log-prob 差异、裁剪比例和 rollout 耗时。') }}</p>
   </section>
+  {% include 'performance.html' %}
+  <section class="core-capabilities" aria-label="{{ t('Two core capabilities', '两大核心能力') }}">
+    <article id="capability-training"><span class="capability-icon">01 / ↔</span><h2>{{ t('High-Performance Training', '高性能训练') }}</h2><p>{{ t('Supports efficient training in various modes by connecting Megatron with vLLM.', '通过连接 Megatron 与 vLLM，支持各种模式的高效训练。') }}</p><div class="capability-flow"><span>Megatron</span><b>⇄</b><span>vLLM</span></div></article>
+    <article id="capability-generation"><span class="capability-icon">02 / ⌁</span><h2>{{ t('Flexible Data Generation', '灵活的数据生成') }}</h2><p>{{ t('Enables arbitrary training data generation workflows through custom data generation interfaces and server-based engines.', '通过自定义数据生成接口以及 server-based engines，实现任意训练数据生成流程。') }}</p><div class="capability-flow"><span>{{ t('Your data & environments', '你的数据与环境') }}</span><b>→</b><span>Data Buffer</span></div></article>
+    <p class="core-dataflow">{{ t('Training, rollout, custom generation, rewards, verifiers, and environment interaction flow through the same training / rollout / Data Buffer path.', '训练、rollout、自定义数据生成、奖励、验证器与环境交互，都流经同一条 training / rollout / Data Buffer 路径。') }}</p>
+  </section>
   <section class="library-teaser" aria-labelledby="library-title">
     <div><p class="eyebrow">03 / FOLLOW YOUR CURIOSITY</p><h2 id="library-title">{{ t('Go a little deeper.', '好奇，就再往前一步。') }}</h2><p>{{ t('The ideas, equations, and engineering behind your choices.', '每个选择背后的论文、公式和工程细节。') }}</p></div>
     <a href="{{ pathto('get_started/experiment-guide') }}"><span>01</span><strong>{{ t('The experiment field guide', '实验配置指南') }}</strong>{{ t('From checkpoint to first reward', '从 checkpoint 到第一个 reward') }} ↗</a>
@@ -198,8 +141,33 @@ python -c "import vime, vllm, megatron.core; import torch; print('GPUs:', torch.
     <details><summary><span>03 / SCALE</span>{{ t('How do I grow beyond one cluster?', '如何从一台机器走向多个集群？') }}<b>＋</b></summary><div><p>{{ t('Split GPU ownership, then choose a weight transport that matches the network. Add PD when prefill and decode need different resources; use persistent rollout storage when jobs need recovery.', '先划分 GPU 的归属，再根据网络选择权重传输。Prefill / decode 资源需求不同时考虑 PD；需要恢复长任务时接入持久 rollout 存储。') }}</p><a href="{{ pathto('advanced/external-rollout-engines') }}">External engines →</a><a href="{{ pathto('advanced/delta-weight-sync') }}">Delta sync →</a><a href="{{ pathto('advanced/rollout-scheduling') }}">Partial / distributed async →</a><a href="{{ pathto('advanced/straw') }}">straw →</a><a href="{{ pathto('advanced/fault-tolerance') }}">{{ t('Recovery →', '故障恢复 →') }}</a></div></details>
     <details><summary><span>04 / EXTEND</span>{{ t('My agent needs its own world.', '我的 Agent，需要自己的环境。') }}<b>＋</b></summary><div><p>{{ t('Start with a custom per-sample generation function and reward. Replace rollout orchestration only when your data scheduling or cross-step state needs it.', '从自定义逐样本生成函数和奖励开始。需要改变数据调度或跨 step 状态时，再替换完整 rollout 编排。') }}</p><a href="{{ pathto('get_started/agent') }}">Agent RL →</a><a href="{{ pathto('get_started/customization') }}">{{ t('Extension interfaces →', '扩展接口 →') }}</a><a href="{{ pathto('advanced/vllm-config') }}">vLLM topology →</a></div></details>
   </section>
+  {% include 'community.html' %}
+  <section class="ecosystem" id="ecosystem" aria-labelledby="ecosystem-title">
+    <div class="ecosystem-intro"><p class="eyebrow">{{ t('PROJECT HISTORY / SLIME', '项目沿革 / SLIME') }}</p><h2 id="ecosystem-title">{{ t('From GLM-4.5 to GLM-5.3 & GLM-5.3-Flash.', '从 GLM-4.5，一直到 GLM-5.3 与 GLM-5.3-Flash。') }}</h2><p>{{ t('slime has powered RL post-training across Z.ai’s GLM generations. Explore the model releases, then use the same core capabilities in your own experiment.', 'slime 持续支撑 Z.ai 历代 GLM 的 RL 后训练。了解模型的发布历程，再用同样的核心能力搭建你的实验。') }}</p></div>
+    <div class="glm-lineage"><a class="zai-mark" href="https://z.ai">Z.ai <span>× slime</span></a><div>{% for version in ['4.5', '4.6', '4.7', '5', '5.1', '5.2', '5.3', '5.3-flash'] %}<a href="https://z.ai/blog/glm-{{ version }}">GLM-{{ '5.3-Flash' if version == '5.3-flash' else version }}</a>{% if not loop.last %}<span>→</span>{% endif %}{% endfor %}</div></div>
+    <div class="companion-projects" aria-labelledby="companion-title">
+      <h3 id="companion-title">{{ t('Companion projects', '配套项目') }}</h3>
+      {% set companion_projects = [
+        {'name': 'straw', 'url': 'https://github.com/zhuzilin/straw', 'description': t('Durable queues and shared tensor storage for rollout and training data.', '为 rollout 和训练数据提供持久队列与共享张量存储。')},
+        {'name': 'sunabako', 'url': 'https://github.com/zhuzilin/sunabako', 'description': t('Linux sandboxes for agents to run code and tests, with support for multiple machines.', '为 Agent 运行代码与测试提供 Linux 沙盒，支持多机部署。')}
+      ] %}
+      <div class="companion-grid">
+        {% for project in companion_projects %}
+        <a class="companion-card" href="{{ project.url }}"><span class="companion-name">{{ project.name }} <span aria-hidden="true">↗</span></span><p>{{ project.description }}</p></a>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
 </main>
-<footer><a class="brand" href="{{ pathto('index') }}">vime<span> / a little vime goes a long way.</span></a><span>Megatron × vLLM · Open source, open possibilities.</span></footer>
+<footer>
+  <a class="brand" href="{{ pathto('index') }}">vime<span> / {{ t('Documentation', '文档') }} · {{ vime_doc_version }}</span></a>
+  <div class="resource-row">
+    <a href="{{ pathto('library') }}">{{ t('All docs', '所有文档') }}</a>
+    <a href="https://github.com/vllm-project/vime/releases">{{ t('Releases', '版本发布') }} ↗</a>
+    <a href="https://github.com/vllm-project/vime/issues/new/choose">{{ t('Feedback', '问题反馈') }} ↗</a>
+    <a href="#top">{{ t('Back to top', '返回顶部') }} ↑</a>
+  </div>
+</footer>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <dialog id="learn-dialog" aria-labelledby="learn-title"><button type="button" id="close-learn" class="close-dialog" aria-label="{{ t('Close explanation', '关闭解释') }}">×</button><p class="eyebrow">LEARN WITHOUT LOSING YOUR PLACE</p><h2 id="learn-title"></h2><div id="learn-content"></div></dialog>
 <button id="mobile-preview" type="button" hidden>◈ {{ t('See live diagram', '查看实时配图') }}</button>

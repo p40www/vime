@@ -115,6 +115,8 @@ DATA_ROOT="${MODEL_ROOT:-/root}" bash scripts/run-qwen3-4B-npu.sh \
 
 The full log is written to `/root/vime/train_qwen3_4b_vllm.log`.
 
+**Check the first round**  Inspect the first answers and rewards, then check that the HCCL weight update completes and the next rollout starts. If the training and rollout results disagree, use [fixed-sample replay](../developer_guide/debug.md) and [check policy consistency](../advanced/policy-mismatch.md).
+
 ⚠️ Note: The main difference between the NPU training script and the NVIDIA one
 is the Ascend-specific environment variables — `ASCEND_RT_VISIBLE_DEVICES`
 selects the NPUs, and `RAY_EXPERIMENTAL_NOSET_ASCEND_RT_VISIBLE_DEVICES=1` lets

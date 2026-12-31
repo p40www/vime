@@ -1,0 +1,87 @@
+{% set tasks = [
+  {
+    'key': 'math', 'name': t('Math reasoning', '数学推理'), 'tag': 'GRPO',
+    'sample': t('Generate eight answers to one problem.', '同一道数学题，生成 8 个回答'),
+    'reward': t('Check each answer against the label.', '对照标准答案，逐条计算奖励'),
+    'train': t('Update the policy using relative rewards.', '用组内奖励差异做 GRPO 更新'),
+    'description': t('Start with a JSONL prompt and label. Inspect the answers, then check how the reward shapes a GRPO update.', '从 JSONL 中的题目和答案开始。检查模型的回答与奖励，看懂 GRPO 如何更新策略。'),
+    'scope': t('First run · three rounds to check the pipeline', '入门练习 · 先跑三轮检查流程'),
+    'doc': 'get_started/experiment-guide'
+  },
+  {
+    'key': 'code', 'name': t('Coding agent', '代码 Agent'), 'tag': 'Qwen3.8-27B',
+    'sample': t('Let an agent edit a repo in a sandbox.', 'Agent 在沙箱中修改代码，生成补丁'),
+    'reward': t('Test its patch in a fresh MiMo sandbox.', '在新沙箱中应用补丁，运行 MiMo 测试'),
+    'train': t('Learn from the scored agent trajectories.', '用测试奖励和交互轨迹更新策略'),
+    'description': t('Run an agent in Sunabako and use MiMo tests to score its patch. Replace the test harness with your own verifier.', '让 Agent 在 Sunabako 中修改仓库，用 MiMo 测试为补丁打分。可将评分环节换成自己的验证器。'),
+    'scope': t('The six-node Vime recipe awaits end-to-end validation.', 'Vime 六节点配方尚未完成端到端验证'),
+    'doc': '_examples_synced/coding_agent_rl/README'
+  },
+  {
+    'key': 'vision', 'name': t('Multimodal', '多模态推理'), 'tag': 'Geo3K',
+    'sample': t('Read a geometry diagram and interact.', '阅读几何图，获取多轮环境反馈'),
+    'reward': t('Verify the final mathematical answer.', '用数学验证器核对最终答案'),
+    'train': t('Run GRPO on multi-turn trajectories.', '对多轮交互轨迹进行 GRPO 更新'),
+    'description': t('Train a vision-language model on geometry problems. Use the environment to return a new observation after each response.', '用几何题训练视觉语言模型。每次回答后由环境返回新观察，学习如何接入自己的多轮任务。'),
+    'scope': t('Custom generation · interactive environment', '自定义生成函数 · 交互式环境'),
+    'doc': '_examples_synced/geo3k_vlm_multi_turn/README'
+  }
+] %}
+{% macro hero() %}
+<section class="hero vime-hero">
+  <div class="hero-copy">
+    <p class="eyebrow"><span class="live-dot"></span>vLLM COMMUNITY / RL TRAINING</p>
+    <h1>{{ t('From one prompt', '从一条提示词') }}<br>{{ t('to a ', '到一次') }}<span>{{ t('policy update', '策略更新') }}</span></h1>
+    <p class="hero-description">{{ t('Use vLLM for rollout and Megatron for training. Bring your own agent, tools and reward functions to vime for large-scale reinforcement learning.', '用 vLLM 采样，用 Megatron 训练。把你的 Agent、工具和奖励函数接入 vime，开展大模型强化学习实验。') }}</p>
+    <div class="hero-actions">
+      <a class="button primary" href="#install">{{ t('Choose your hardware', '按设备开始') }} ↓</a>
+      <a class="button light" href="#lab">{{ t('Build an experiment', '配置实验') }} ↓</a>
+      <a class="tour-link" href="#learn"><span aria-hidden="true">▷</span> {{ t('Watch one RL round · 75s', '75 秒看懂一轮 RL') }}</a>
+    </div>
+  </div>
+  <div class="run-loop" data-switcher="task">
+    <div class="hub-choices" role="group" aria-label="{{ t('Example workflow', '任务流程示意') }}" hidden>
+      {% for task in tasks %}
+      <button type="button" aria-controls="flow-{{ task.key }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ task.name }}</button>
+      {% endfor %}
+    </div>
+    <div aria-live="polite">
+      {% for task in tasks %}
+      <div id="flow-{{ task.key }}" class="flow-panel" {% if not loop.first %}hidden{% endif %}>
+        <ol>
+          {% for name, note in [(t('Sample', '采样'), task.sample), (t('Score', '评分'), task.reward), (t('Train', '训练'), task.train)] %}
+          <li><b><span>0{{ loop.index }}</span>{{ name }}</b><span>{{ note }}</span></li>
+          {% endfor %}
+        </ol>
+        <div class="loop-end"><span>↺ {{ t('Sync weights & repeat', '同步权重，开始下一轮') }}</span><a href="{{ pathto(task.doc) }}">{{ t('Guide', '查看教程') }}{{ '（英文）' if zh and task.key != 'math' else '' }} →</a></div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endmacro %}
+
+{% macro examples() %}
+<section class="hub-block" id="tasks" aria-labelledby="tasks-title">
+  <div class="hub-title">
+    <h2 id="tasks-title">{{ t('Start from an example', '选择一个任务示例') }}</h2>
+    <a href="{{ pathto('examples/index') }}">{{ t('All task tutorials', '全部任务教程') }} →</a>
+  </div>
+  <div class="task-grid">
+    {% for task in tasks %}
+    <article>
+      <div class="task-meta"><span>0{{ loop.index }}</span>{{ task.tag }}</div>
+      <h3>{{ task.name }}</h3>
+      <p>{{ task.description }}</p>
+      <small>{{ task.scope }}</small>
+      <a href="{{ pathto(task.doc) }}">{{ t('Explore this example', '查看示例') }}{{ '（英文）' if zh and task.key != 'math' else '' }} →</a>
+    </article>
+    {% endfor %}
+  </div>
+  <div class="resource-row">
+    <b>{{ t('Bring your own agent', '接入自己的 Agent') }}</b>
+    <a href="{{ pathto('get_started/agent') }}">{{ t('Tools & environments', '工具与环境') }} →</a>
+    <a href="{{ pathto('get_started/customization') }}">{{ t('Generation & reward hooks', '自定义生成与奖励函数') }} →</a>
+  </div>
+</section>
+{% endmacro %}

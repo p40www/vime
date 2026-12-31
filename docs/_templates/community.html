@@ -1,0 +1,40 @@
+<section class="hub-block" id="developers" aria-labelledby="dev-title">
+  <div class="hub-title">
+    <h2 id="dev-title">{{ t('Developer resources', '开发者资源') }}</h2>
+    <a href="https://github.com/vllm-project/vime/blob/main/CONTRIBUTING.md">{{ t('Contributing guide', '贡献指南') }} ↗</a>
+  </div>
+  <div class="resource-row">
+    <a href="https://github.com/vllm-project/vime#code-reading-path">{{ t('Code reading path', '源码阅读顺序') }} ↗</a>
+    <a href="{{ pathto('get_started/customization') }}">{{ t('Extension interfaces', '扩展接口') }} →</a>
+    <a href="{{ pathto('developer_guide/ci') }}">{{ t('Continuous integration', '持续集成') }} →</a>
+    <a href="{{ pathto('developer_guide/debug') }}">{{ t('Debug & replay', '调试与重放') }} →</a>
+  </div>
+</section>
+<section id="community" class="hub-block" aria-labelledby="community-title">
+  <div class="hub-title">
+    <h2 id="community-title">{{ t('Vime community', 'Vime 社区') }}</h2>
+    <a href="https://github.com/vllm-project/vime/releases">{{ t('Release notes', '版本发布记录') }} ↗</a>
+  </div>
+  <div class="community-grid">
+    <div>
+      <h3>{{ t('Get help', '获取帮助') }}</h3>
+      <a href="{{ pathto('get_started/qa') }}">{{ t('Frequently asked questions', '常见问题') }}</a>
+      <a href="https://github.com/vllm-project/vime/issues/new/choose">{{ t('Open an issue', '提交问题') }} ↗</a>
+    </div>
+    <div>
+      <h3>{{ t('Join the discussion', '参与讨论') }}</h3>
+      <a href="https://vllm-dev.slack.com/archives/C0B8W5QFL22/p1780899164831779">vLLM Slack ↗</a>
+      <a href="https://github.com/vllm-project/vime/blob/main/imgs/wechat_group.png">{{ t('WeChat group', '微信群') }} ↗</a>
+    </div>
+    <div>
+      <h3>{{ t('The project', '认识项目') }}</h3>
+      <a href="{{ pathto('community/governance') }}">{{ t('Governance', '社区治理') }}</a>
+      <a href="{{ pathto('community/contributors') }}">{{ t('Contributors', '贡献者') }}</a>
+    </div>
+    <div>
+      <h3>{{ t('Further reading', '扩展阅读') }}</h3>
+      <a href="https://github.com/vllm-project/vime#citation">{{ t('Cite Vime', '引用 Vime') }} ↗</a>
+      <a href="https://deepwiki.com/vllm-project/vime">DeepWiki ↗</a>
+    </div>
+  </div>
+</section>

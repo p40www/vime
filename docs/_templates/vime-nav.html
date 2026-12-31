@@ -1,0 +1,9 @@
+{% set home = '' if pagename == 'index' else pathto('index') %}
+<nav class="vime-nav" aria-label="{{ t('Documentation sections', '文档导航') }}">
+  <a href="{{ home }}#install">{{ t('Quick start', '快速开始') }}</a>
+  <a href="{{ home }}#tasks">{{ t('Examples', '任务示例') }}</a>
+  <a href="{{ home }}#systems">{{ t('Training & deployment', '训练与部署') }}</a>
+  <a href="{{ home }}#developers">{{ t('Developers', '开发者') }}</a>
+  <a href="{{ home }}#community">{{ t('Community', '社区') }}</a>
+  <a href="{{ pathto('library') }}">{{ t('All docs', '所有文档') }}</a>
+</nav>

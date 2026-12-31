@@ -1,0 +1,24 @@
+<section class="hub-block" id="systems" aria-labelledby="systems-title">
+  <div class="hub-title">
+    <h2 id="systems-title">{{ t('Training & deployment', '训练与部署') }}</h2>
+    <a href="{{ pathto('advanced/rl-systems') }}">{{ t('System design', '系统设计') }} →</a>
+  </div>
+  <div class="run-report">
+    <div>
+      <p class="eyebrow">{{ t('CASE STUDY', '实测案例') }} / GRPO · Qwen3-4B</p>
+      <h3>{{ t('Online DSpark training on Ascend A3', '昇腾 A3 上的 DSpark 在线训练') }}</h3>
+      <p>{{ t('2 training + 2 serving NPUs. Mean of 30 rounds against the same workload without speculative decoding. Includes draft training and publication.', '2 卡训练、2 卡采样，与同配置关闭投机解码时对比。取全部 30 轮均值，计入草稿模型训练和发布耗时。') }}</p>
+      <a href="https://github.com/vllm-project/vime/pull/632">{{ t('Experiment record', '实验记录') }} #632 · 3ecc7dda ↗</a>
+    </div>
+    <div class="report-metrics">
+      <div>{{ t('Rollout speedup', '采样加速比') }}<strong>1.51×</strong><span>480.5 s → 317.9 s</span></div>
+      <div>{{ t('Step speedup', '整步加速比') }}<strong>1.23×</strong><span>640.9 s → 519.0 s</span></div>
+    </div>
+  </div>
+  <div class="resource-row">
+    <a href="{{ pathto('advanced/rollout-scheduling') }}">{{ t('Slow rollouts', '采样太慢') }} →</a>
+    <a href="{{ pathto('advanced/policy-mismatch') }}">{{ t('Train–rollout mismatch', '训练与采样不一致') }} →</a>
+    <a href="{{ pathto('advanced/fault-tolerance') }}">{{ t('Interrupted runs', '任务中断') }} →</a>
+    <a href="{{ pathto('advanced/speculative-decoding') }}">{{ t('Speculative decoding', '投机解码') }} →</a>
+  </div>
+</section>

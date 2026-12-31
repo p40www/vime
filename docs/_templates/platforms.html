@@ -1,0 +1,45 @@
+<section id="install" class="hub-block" data-switcher="platform" aria-labelledby="install-title">
+  <div class="hub-title">
+    <h2 id="install-title">{{ t('Choose your hardware', '按设备开始') }}</h2>
+    <div class="hub-choices" role="group" aria-label="{{ t('Hardware platform', '硬件平台') }}" hidden>
+      <button type="button" aria-controls="setup-cuda" aria-pressed="true">NVIDIA CUDA</button>
+      <button type="button" aria-controls="setup-rocm" aria-pressed="false">AMD ROCm</button>
+      <button type="button" aria-controls="setup-npu" aria-pressed="false">{{ t('Ascend', '昇腾') }} NPU</button>
+    </div>
+  </div>
+  <div aria-live="polite">
+    <div id="setup-cuda" class="hardware">
+      <div class="device-path">
+        <div><h3>H100 / H200 · B200 / B300</h3><p>CUDA 13.0 · Linux x86_64</p></div>
+        <div><h3>{{ t('Pair the image with the checkout', '镜像和代码版本配套使用') }}</h3>
+          <p>{{ t('Use the release pair in the guide, or latest with main. Verify GPU visibility before choosing a recipe.', '发布版按教程匹配镜像与源码，开发版用 latest 配 main。确认 GPU 数量后再配置实验。') }}</p>
+        </div>
+        <a class="button dark" href="{{ pathto('get_started/quick_start') }}">{{ t('CUDA guide', 'CUDA 教程') }} →</a>
+      </div>
+      <details class="cuda-commands">
+        <summary>{{ t('Docker commands for the development version', '查看开发版 Docker 命令') }} · latest / main</summary>
+        {% include 'cuda-commands.html' %}
+      </details>
+    </div>
+    <div id="setup-rocm" class="hardware">
+      <div class="device-path">
+        <div><h3>AMD GPU · ROCm</h3><p><code>vllm/vime-rocm</code></p></div>
+        <div><h3>Qwen3-8B · DAPO Math 17K</h3>
+          <p>{{ t('The example uses devices 0 and 1. Check weight conversion and inspect the first rollout and training logs.', '示例使用设备 0 和 1。确认权重转换完成，再查看第一轮采样和训练日志。') }}</p>
+        </div>
+        <a class="button dark" href="{{ pathto('platform_support/amd_tutorial') }}">{{ t('ROCm guide', 'ROCm 教程') }} →</a>
+      </div>
+      <a class="script-path" href="https://github.com/vllm-project/vime/blob/main/scripts/run-qwen3-8B-amd.sh">{{ t('Launch script', '启动脚本') }} · scripts/run-qwen3-8B-amd.sh ↗</a>
+    </div>
+    <div id="setup-npu" class="hardware">
+      <div class="device-path">
+        <div><h3>Atlas A2 / A3 / A5</h3><p>{{ t('Choose the image for your generation of Ascend hardware.', '按昇腾设备代际选择对应镜像。') }}</p></div>
+        <div><h3>{{ t('Ascend A3', '昇腾 A3') }} · Qwen3-4B · GRPO</h3>
+          <p>{{ t('The example uses 4 NPUs for training and 4 for rollout. Check HCCL weight sync and the next batch of samples.', '8 卡示例用 4 卡训练、4 卡采样。检查 HCCL 权重同步和下一轮采样。') }}</p>
+        </div>
+        <a class="button dark" href="{{ pathto('platform_support/npu_tutorial') }}">{{ t('NPU guide', 'NPU 教程') }} →</a>
+      </div>
+      <a class="script-path" href="https://github.com/vllm-project/vime/blob/main/scripts/run-qwen3-4B-npu.sh">{{ t('Launch script', '启动脚本') }} · scripts/run-qwen3-4B-npu.sh ↗</a>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,27 @@
+    <div class="install-workspace">
+      <div id="install-docker">
+        <h3>Docker · {{ t('A prepared stack', '预置完整环境') }}</h3>
+        <p class="install-description">{{ t('The image includes Megatron, vLLM and vime’s patches. On your Linux x86_64 GPU host, have Git, Docker and the NVIDIA driver ready, with', '镜像已包含 Megatron、vLLM 和 vime 所需补丁。Linux x86_64 GPU 主机需准备 Git、Docker、NVIDIA 驱动，并配置好') }} <a href="https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html">NVIDIA Container Toolkit ↗</a>.</p>
+        <p>Hopper / Blackwell · CUDA 13.0</p>
+        <noscript><p>{{ t('CUDA 13 forward compatibility is enabled automatically for supported older drivers.', 'CUDA 13 镜像会为受支持的旧驱动自动启用向前兼容库。') }}</p></noscript>
+        <div class="install-terminal">
+          <div class="install-terminal-bar"><strong>1 / {{ t('On the host', '在宿主机上') }}</strong><button type="button" data-install-copy="install-docker-host" hidden>{{ t('Copy', '复制') }}</button></div>
+          <pre tabindex="0"><code id="install-docker-host">VIME_IMAGE=<span id="install-image-value">vllm/vime:latest</span>
+docker pull "$VIME_IMAGE"
+git clone https://github.com/vllm-project/vime.git
+cd vime
+mkdir -p ../vime-data
+docker run --rm -it --gpus all --ipc=host \
+  --shm-size=16g --ulimit memlock=-1 --ulimit stack=67108864 \
+  -v "$PWD:/root/vime" -v "$PWD/../vime-data:/data" \
+  -w /root/vime "$VIME_IMAGE" /bin/bash</code></pre>
+        </div>
+        <div class="install-terminal">
+          <div class="install-terminal-bar"><strong>2 / {{ t('Inside the container', '进入容器后') }}</strong><button type="button" data-install-copy="install-docker-container" hidden>{{ t('Copy', '复制') }}</button></div>
+          <pre tabindex="0"><code id="install-docker-container">pip install -e . --no-deps
+python -c "import vime, vllm, megatron.core; import torch; print('GPUs:', torch.cuda.device_count())"</code></pre>
+        </div>
+        <p class="install-note">{{ t('Your checkout stays on the host. Models, data and checkpoints under /data persist in the sibling vime-data directory after the container exits. The builder uses /data by default.', '代码保留在宿主机。容器内 /data 下的模型、数据和 checkpoint 存在旁边的 vime-data 目录，退出容器后仍保留；下方配置器默认使用 /data。') }}</p>
+      </div>
+      <div class="install-next"><span>{{ t('Environment ready?', '环境就绪？') }}</span><a class="button primary" href="#lab">{{ t('Build my first experiment', '搭建第一个实验') }} ↓</a></div>
+    </div>

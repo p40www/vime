@@ -60,6 +60,8 @@ Run training using the ROCm-specific script. `VISIBLE_GPUS` specifies which GPUs
 NUM_ROLLOUT=100 VISIBLE_GPUS=0,1 bash scripts/run-qwen3-8B-amd.sh
 ```
 
+**Check the first round**  Verify that the converted weights load, inspect the first answers and rewards, then check that the next rollout starts. If the device count is wrong, check the container mappings and `HIP_VISIBLE_DEVICES`. See the [debugging guide](../developer_guide/debug.md).
+
 ### Configuration Notes
 
 - **VISIBLE_GPUS**

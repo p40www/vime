@@ -1,0 +1,20 @@
+{% extends "!layout.html" %}
+{% set zh = language.startswith('zh') %}
+{% macro t(en, cn) %}{{ cn if zh else en }}{% endmacro %}
+
+{% block docs_body %}
+<div class="guide-nav d-print-none">
+  {% include 'vime-nav.html' %}
+  <a class="guide-version" href="https://github.com/vllm-project/vime/releases">{{ vime_doc_version }} ↗</a>
+</div>
+{% if zh and original_readme == 'README.md' %}
+<p class="guide-source">本示例同步自仓库中的英文 README。<a href="{{ pathto('examples/index') }}">返回中文任务索引</a></p>
+{% endif %}
+{{ super() }}
+{% if pagename not in ['search', 'genindex'] %}
+<div class="guide-links d-print-none">
+  <a href="{{ pathto('index') }}#lab">{{ t('Build an experiment', '配置实验') }} →</a>
+  <a href="https://github.com/vllm-project/vime/issues/new/choose">{{ t('Report a problem', '反馈问题') }} ↗</a>
+</div>
+{% endif %}
+{% endblock %}

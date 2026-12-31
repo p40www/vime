@@ -60,6 +60,8 @@ cd /root/vime
 NUM_ROLLOUT=100 VISIBLE_GPUS=0,1 bash scripts/run-qwen3-8B-amd.sh
 ```
 
+**检查第一轮**　确认转换后的权重可以加载，检查首轮生成的回答与奖励，再确认下一轮采样已启动。若可见设备数量不符，先核对容器内的设备映射和 `HIP_VISIBLE_DEVICES`。更多排查步骤见[调试指南](../developer_guide/debug.md)。
+
 该配方通过 `--no-gradient-accumulation-fusion` 禁用梯度累积融合。Ray 的 GPU 可见性由 `RAY_EXPERIMENTAL_NOSET_HIP_VISIBLE_DEVICES` 和 `HIP_VISIBLE_DEVICES` 控制；调整启动脚本时请保留这些设置。
 ## ROCm 7.15（MI300X / MI325X 与 MI350X / MI355X）
 

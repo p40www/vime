@@ -1,0 +1,261 @@
+/* Home and guide entry points. The experiment workbench keeps its own layout. */
+.site-header, .site-header .vime-nav, .header-tools, .hub-search,
+.hub-title, .hub-choices, .loop-end, .resource-row, .task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 22px;
+}
+.site-header {
+  min-height: 76px;
+  height: auto;
+  padding-block: 10px;
+  gap: 0 16px;
+}
+.site-header .vime-nav, .header-tools, .resource-row {
+  font-size: 15px;
+  font-weight: 600;
+}
+.site-header a:not(.brand) { padding-block: 9px; }
+.brand-tools { display: flex; gap: 12px; align-items: center; }
+.doc-version { font-size: 14px; font-weight: 600; color: #475952; }
+.header-tools { gap: 16px; }
+.hub-search { gap: 6px; }
+.vime-hero {
+  grid-template-columns: minmax(0, 1fr) minmax(0, .98fr);
+  padding: clamp(36px, 5vw, 76px) 0;
+  gap: clamp(28px, 5vw, 88px);
+  min-height: 0;
+}
+.vime-hero .eyebrow, .run-report .eyebrow {
+  color: #32624f;
+  font-size: 13px;
+  letter-spacing: 1.4px;
+}
+.vime-hero h1, html[lang=zh-CN] .vime-hero h1 {
+  font-size: clamp(36px, 4.5vw, 66px);
+  letter-spacing: -.045em;
+  line-height: 1.16;
+  margin: 18px 0;
+}
+.vime-hero h1 span {
+  color: inherit;
+  background: linear-gradient(transparent 72%, #ffe680 72% 94%, transparent 94%);
+}
+.vime-hero .hero-description {
+  color: #475952;
+  max-width: 34em;
+  font-size: clamp(16px, 1.38vw, 20px);
+  line-height: 1.7;
+  margin: 0 0 24px;
+}
+.vime-hero .button { padding: 11px 16px; }
+.tour-link { font-weight: 600; font-size: 15px; color: #21644d; padding: 8px 0; }
+.run-loop {
+  border-radius: 24px;
+  border: 1px solid #cddad0;
+  background: radial-gradient(#dce6de .9px, transparent 1px) 0 0 / 14px 14px, white;
+  padding: clamp(16px, 2vw, 28px);
+  box-shadow: 0 7px 0 #ebeee7;
+}
+.hub-choices {
+  padding: 4px;
+  border-radius: 13px;
+  gap: 4px;
+  background: white;
+  border: 1px solid var(--line);
+}
+.hub-choices button {
+  flex: 1 0 auto;
+  font-size: 15px;
+  padding: 8px 15px;
+  border: none;
+  min-height: 40px;
+  color: #52625b;
+  line-height: 1.35;
+}
+.hub-choices button[aria-pressed=true],
+.hub-choices button[aria-pressed=true]:hover {
+  background: var(--ink);
+  color: white;
+}
+.flow-panel ol { list-style: none; padding: 0; margin: 20px 0 12px; }
+.flow-panel li {
+  display: grid;
+  grid-template-columns: 108px 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 18px;
+  position: relative;
+  border-radius: 12px;
+  background: #d5f0f6;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.flow-panel li b span, .task-meta span { font: 600 13px monospace; margin-right: 12px; }
+.flow-panel li:nth-child(2) { background: #fff0a6; }
+.flow-panel li:nth-child(3) { background: #def1e4; }
+.flow-panel li + li { margin-top: 12px; }
+.flow-panel li + li::before {
+  content: '';
+  position: absolute;
+  width: 2px;
+  height: 12px;
+  top: -12px;
+  left: 26px;
+  background: var(--muted);
+}
+.loop-end { font-size: 14px; color: #475952; gap: 4px; }
+.loop-end, .hub-title { justify-content: space-between; }
+.loop-end a, .hub-block a:not(.button), .builder-scope a {
+  color: #21644d;
+  font-size: 15px;
+  font-weight: 650;
+  text-underline-offset: 4px;
+}
+.hub-block {
+  padding: 38px 0;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 14px;
+  overflow-wrap: anywhere;
+}
+.hub-title { margin-bottom: 22px; }
+.hub-title h2 { margin: 0; font-size: clamp(24px, 2.5vw, 36px); letter-spacing: -.035em; }
+.hub-block h3 { margin: 0; font-size: 20px; line-height: 1.35; }
+.hub-block p, .builder-scope {
+  font-size: 16px;
+  line-height: 1.65;
+  color: #52625b;
+  margin: 7px 0 0;
+}
+.builder-scope { margin: 14px 0; }
+.hardware:not([hidden]) ~ .hardware:not([hidden]) { margin-top: 32px; }
+.device-path {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.35fr) auto;
+  align-items: center;
+  gap: 20px 32px;
+}
+.device-path .button { justify-self: start; }
+.device-path code { font-size: .95em; }
+.cuda-commands, .script-path { margin-top: 18px; }
+.script-path { display: inline-block; }
+.cuda-commands summary {
+  cursor: pointer;
+  font-size: 15px;
+  color: #21644d;
+  font-weight: 650;
+  width: fit-content;
+  padding: 5px 0;
+}
+.cuda-commands .install-workspace { margin-top: 10px; }
+.cuda-commands .install-description { margin: 15px 0; }
+.task-grid, .community-grid, .run-report, .report-metrics {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.task-grid article {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: white;
+}
+.task-meta {
+  font: 600 14px monospace;
+  gap: 9px;
+  color: #475952;
+  margin-bottom: 20px;
+}
+.task-meta span {
+  display: grid;
+  place-content: center;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  background: #d5f0f6;
+  margin: 0;
+}
+.task-grid article:nth-child(2) .task-meta span { background: #fff0a6; }
+.task-grid article:nth-child(3) .task-meta span { background: #def1e4; }
+.task-grid h3 { font-size: 23px; }
+.task-grid small { font-size: 14px; color: #536159; padding: 14px 0 20px; }
+.task-grid article a { margin-top: auto; }
+.hub-block .resource-row { margin-top: 22px; gap: 10px 30px; }
+.run-report {
+  align-items: center;
+  grid-template-columns: 1fr .9fr;
+  padding: clamp(20px, 2.6vw, 38px);
+  border-radius: var(--radius);
+  background: var(--mint);
+}
+.run-report .eyebrow { margin: 0 0 12px; }
+.run-report a { display: inline-block; margin-top: 12px; }
+.report-metrics { grid-template-columns: 1fr 1fr; font-size: 15px; text-align: center; }
+.report-metrics strong {
+  display: block;
+  font-size: clamp(36px, 4vw, 58px);
+  letter-spacing: -.05em;
+  line-height: 1.3;
+  color: #205d46;
+}
+.report-metrics span { font-size: 14px; font-variant-numeric: tabular-nums; }
+.community-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.community-grid a { display: block; padding-top: 10px; }
+@media (max-width: 1180px) {
+  .site-header .vime-nav { order: 3; width: 100%; gap: 0 20px; }
+  .flow-panel li { grid-template-columns: 92px 1fr; padding: 12px; gap: 6px; font-size: 15px; }
+  .vime-hero { gap: 24px; }
+  .hub-choices button { padding-inline: 9px; font-size: 14px; }
+  .task-grid { gap: 12px; }
+  .task-grid article { padding: 18px; }
+}
+@media (max-width: 900px) {
+  .device-path { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
+  .run-report { grid-template-columns: 1fr; }
+  .report-metrics { text-align: left; }
+  .community-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 760px) {
+  .site-header .vime-nav { font-size: 14px; gap: 0 16px; }
+  .vime-hero { grid-template-columns: minmax(0, 1fr); }
+  .vime-hero .hero-copy { max-width: none; }
+  .hero-actions { gap: 8px 12px; }
+  .hub-block { padding: 26px 0; }
+  .hub-title { margin-bottom: 16px; }
+  .task-grid, .device-path { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .task-meta { margin-bottom: 10px; }
+  .hub-choices { width: 100%; }
+  .hub-choices button { min-height: 44px; flex: 1 1 0; }
+  .cuda-commands .install-workspace { padding: 12px; }
+  .report-metrics { gap: 10px; }
+  .resource-row { gap: 10px 15px; }
+}
+@media (max-width: 480px) {
+  .doc-version { display: none; }
+  .header-tools { gap: 10px; font-size: 14px; }
+  .hub-search span { display: none; }
+  .hub-search { padding-inline: 5px; }
+  .site-header .vime-nav { display: grid; grid-template-columns: repeat(3, auto); gap: 0 12px; }
+  .vime-hero h1, html[lang=zh-CN] .vime-hero h1 { font-size: clamp(30px, 8.9vw, 40px); }
+  .run-loop { padding: 12px; }
+  .vime-hero .button { padding: 10px 12px; font-size: 14px; }
+  .hub-choices button { font-size: 13px; padding: 7px 3px; }
+  .flow-panel li { grid-template-columns: 1fr; gap: 4px; }
+  html[lang=zh-CN] .flow-panel li { grid-template-columns: 70px 1fr; font-size: 14px; }
+  .vime-hero { padding: 24px 0; }
+  .vime-hero .hero-description { margin-bottom: 16px; }
+  .vime-hero .eyebrow { font-size: 11px; }
+  .community-grid { gap: 24px 12px; }
+  .community-grid h3 { font-size: 17px; }
+  .report-metrics span { font-size: 12px; }
+  .report-metrics strong { font-size: 32px; }
+  .loop-end { font-size: 13px; }
+}
+@media (max-width: 380px) {
+  .site-header .vime-nav { font-size: 13px; gap: 0 8px; }
+  .hub-choices button { font-size: 12px; }
+}

@@ -109,6 +109,8 @@ DATA_ROOT="${MODEL_ROOT:-/root}" bash scripts/run-qwen3-4B-npu.sh \
 
 完整日志保存在 `/root/vime/train_qwen3_4b_vllm.log`。
 
+**检查第一轮**　检查首轮生成的回答和奖励是否符合题目，并确认训练更新后 HCCL 权重同步完成、下一轮可以采样。如果训练与采样结果不一致，参阅[固定样本重放](../developer_guide/debug.md)和[策略一致性检查](../advanced/policy-mismatch.md)。
+
 ⚠️ 注意：NPU 训练脚本与 NVIDIA 版本的主要区别是 Ascend 专用环境变量。
 `ASCEND_RT_VISIBLE_DEVICES` 用于指定可见的 NPU，
 `RAY_EXPERIMENTAL_NOSET_ASCEND_RT_VISIBLE_DEVICES=1` 用于配合 Ray 的设备调度。

@@ -115,6 +115,7 @@ html_theme_options = {
 }
 
 html_context = {
+    "vime_doc_version": os.environ.get("READTHEDOCS_VERSION", "latest"),
     "display_github": True,
     "github_user": "vllm-project",
     "github_repo": "vime",

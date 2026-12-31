@@ -3,6 +3,39 @@
   const E = window.VimeExperiment,
     $ = id => document.getElementById(id);
   if (!E || !$('interactive-lab')) return;
+  // The overview is illustrative. Switching examples or platforms must never
+  // modify the user's experiment, history or exported launch script.
+  document.querySelectorAll('[data-switcher]').forEach(group => {
+    const controls = group.querySelector('.hub-choices');
+    const buttons = [...controls.querySelectorAll('button[aria-controls]')];
+    const key = group.dataset.switcher;
+    const selected = new URL(location.href).searchParams.get(key);
+    const panelId = button => button.getAttribute('aria-controls');
+    function show(active) {
+      for (const button of buttons) {
+        button.setAttribute('aria-pressed', String(button === active));
+        $(panelId(button)).hidden = button !== active;
+      }
+    }
+    show(buttons.find(button => panelId(button) === selected) || buttons[0]);
+    controls.hidden = false;
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        show(button);
+        const url = new URL(location.href);
+        if (button === buttons[0]) url.searchParams.delete(key);
+        else url.searchParams.set(key, panelId(button));
+        window.history.replaceState(window.history.state, '', url);
+      });
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' &&
+      !event.altKey && !document.querySelector('dialog[open]')) {
+      event.preventDefault();
+      document.querySelector('.hub-search').click();
+    }
+  });
   const lang = document.documentElement.lang.startsWith('zh') ? 'zh' : 'en',
     t = (en, zh) => lang === 'zh' ? zh : en;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({
@@ -647,7 +680,8 @@
       ...state,
       step
     });
-    $('steps').scrollIntoView({behavior: 'smooth', block: 'start'});
+    // Let the stylesheet respect the user's reduced-motion preference.
+    $('steps').scrollIntoView({block: 'start'});
     $('step-title').focus({
       preventScroll: true
     });
@@ -700,7 +734,7 @@
     $('learn').hidden = false;
     renderWalkthrough();
     $('walkthrough-title').focus({preventScroll: true});
-    $('learn').scrollIntoView({behavior: 'smooth'});
+    $('learn').scrollIntoView();
   }
   document.querySelectorAll('a[href="#learn"]').forEach(link => link.addEventListener('click', openWalkthrough));
   window.addEventListener('hashchange', () => {if (location.hash === '#learn') openWalkthrough(); else pauseWalkthrough();});

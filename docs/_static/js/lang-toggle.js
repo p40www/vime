@@ -1,7 +1,9 @@
 // Inject a language toggle button into the topbar (sphinx-book-theme compatible)
 (function(){
   const STORAGE_KEY = 'vime-doc-lang';
-  const readTheDocs = window.location.host.endsWith('readthedocs.io');
+  // Read the Docs also serves this project through the vLLM custom domain.
+  const readTheDocs = location.pathname.startsWith('/projects/vime/') ||
+    location.hostname.endsWith('.readthedocs.io');
   const ZH_SEGMENT = readTheDocs ? 'zh-cn' : 'zh';
   const prefixedLayout = document.currentScript?.dataset.layout === 'prefix' || readTheDocs;
   // Default language EN has no URL prefix; Chinese follows the deployment's language segment.
@@ -30,13 +32,9 @@
     } else if(parts[0] === 'vime'){
       repoRootLen = 1;
     }
-    let langIndex = -1;
-    for(let i = repoRootLen; i < Math.min(parts.length, repoRootLen + 3); i++){
-      if(parts[i] === 'en' || parts[i] === ZH_SEGMENT){
-        langIndex = i;
-        break;
-      }
-    }
+    // Only the first component after the project root is a language. Everything
+    // after it (version, Pages snapshot, article) must stay in the same order.
+    const langIndex = ['en', ZH_SEGMENT].includes(parts[repoRootLen]) ? repoRootLen : -1;
     return { parts, repoRootLen, langIndex };
   }
 
