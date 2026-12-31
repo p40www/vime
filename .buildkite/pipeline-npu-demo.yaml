@@ -54,8 +54,6 @@ steps:
         artifact_paths:
           - tests/performance/test_qwen3_4B_baseline.json
           - perf_output/qwen3_4B/*.png
-          - perf_output/qwen3_4B/*.json
-          - perf_output/qwen3_4B/*.md
         agents:
           queue: local-demo
 
@@ -72,8 +70,6 @@ steps:
         artifact_paths:
           - tests/performance/test_qwen3_30B_A3B_baseline.json
           - perf_output/qwen3_30B_A3B/*.png
-          - perf_output/qwen3_30B_A3B/*.json
-          - perf_output/qwen3_30B_A3B/*.md
         agents:
           queue: local-demo
 
@@ -91,9 +87,6 @@ steps:
         artifact_paths:
           - tests/performance/test_qwen3_5_35B_A3B_baseline.json
           - perf_output/qwen3_5_35B_A3B/*.png
-          - perf_output/qwen3_5_35B_A3B/*.json
-          - perf_output/qwen3_5_35B_A3B/*.md
-          - perf_output/qwen3_5_35B_A3B/*.log
         agents:
           queue: local-demo
 
@@ -112,9 +105,6 @@ steps:
         artifact_paths:
           - tests/performance/test_qwen3_5_35B_A3B_degraded_baseline.json
           - perf_output/qwen3_5_35B_A3B_degraded/*.png
-          - perf_output/qwen3_5_35B_A3B_degraded/*.json
-          - perf_output/qwen3_5_35B_A3B_degraded/*.md
-          - perf_output/qwen3_5_35B_A3B_degraded/*.log
         agents:
           queue: local-demo
 
@@ -132,9 +122,6 @@ steps:
         artifact_paths:
           - tests/performance/test_qwen3_5_35B_A3B_baseline.json
           - perf_output/qwen3_5_35B_A3B_great/*.png
-          - perf_output/qwen3_5_35B_A3B_great/*.json
-          - perf_output/qwen3_5_35B_A3B_great/*.md
-          - perf_output/qwen3_5_35B_A3B_great/*.log
         agents:
           queue: local-demo
 
@@ -149,9 +136,8 @@ steps:
           PERF_OUT_DIR: perf_output/history-4b-2-vs-1
         command: python tests/performance/test_qwen3_4B.py
         artifact_paths:
+          - perf_output/history-4b-2-vs-1/test_qwen3_4B_baseline_2.json
           - perf_output/history-4b-2-vs-1/*.png
-          - perf_output/history-4b-2-vs-1/*.json
-          - perf_output/history-4b-2-vs-1/*.md
         agents:
           queue: local-demo
 
@@ -166,9 +152,8 @@ steps:
           PERF_OUT_DIR: perf_output/history-4b-2-vs-3
         command: python tests/performance/test_qwen3_4B.py
         artifact_paths:
+          - perf_output/history-4b-2-vs-3/test_qwen3_4B_baseline_2.json
           - perf_output/history-4b-2-vs-3/*.png
-          - perf_output/history-4b-2-vs-3/*.json
-          - perf_output/history-4b-2-vs-3/*.md
         agents:
           queue: local-demo
 
@@ -183,9 +168,8 @@ steps:
           PERF_OUT_DIR: perf_output/history-30b-2-vs-1
         command: python tests/performance/test_qwen3_30B_A3B.py
         artifact_paths:
+          - perf_output/history-30b-2-vs-1/test_qwen3_30B_A3B_baseline_2.json
           - perf_output/history-30b-2-vs-1/*.png
-          - perf_output/history-30b-2-vs-1/*.json
-          - perf_output/history-30b-2-vs-1/*.md
         agents:
           queue: local-demo
 
@@ -200,9 +184,8 @@ steps:
           PERF_OUT_DIR: perf_output/history-30b-2-vs-3
         command: python tests/performance/test_qwen3_30B_A3B.py
         artifact_paths:
+          - perf_output/history-30b-2-vs-3/test_qwen3_30B_A3B_baseline_2.json
           - perf_output/history-30b-2-vs-3/*.png
-          - perf_output/history-30b-2-vs-3/*.json
-          - perf_output/history-30b-2-vs-3/*.md
         agents:
           queue: local-demo
 
@@ -217,9 +200,8 @@ steps:
           PERF_OUT_DIR: perf_output/history-35b-ep-2-vs-1
         command: python tests/performance/test_qwen3_5_35B_A3B.py
         artifact_paths:
+          - perf_output/history-35b-ep-2-vs-1/test_qwen3_5_35B_A3B_baseline (2).json
           - perf_output/history-35b-ep-2-vs-1/*.png
-          - perf_output/history-35b-ep-2-vs-1/*.json
-          - perf_output/history-35b-ep-2-vs-1/*.md
         agents:
           queue: local-demo
 
@@ -234,9 +216,8 @@ steps:
           PERF_OUT_DIR: perf_output/history-35b-ep-2-vs-3
         command: python tests/performance/test_qwen3_5_35B_A3B.py
         artifact_paths:
+          - perf_output/history-35b-ep-2-vs-3/test_qwen3_5_35B_A3B_baseline (2).json
           - perf_output/history-35b-ep-2-vs-3/*.png
-          - perf_output/history-35b-ep-2-vs-3/*.json
-          - perf_output/history-35b-ep-2-vs-3/*.md
         agents:
           queue: local-demo
 

@@ -1,4 +1,4 @@
-"""Collect demo reports in the shared checkout and publish one Buildkite annotation."""
+"""Publish per-job demo reports and collect them for the build overview."""
 
 import html
 import json
@@ -55,6 +55,25 @@ def write_row(status="missing", results=(), body=""):
         "body": body,
     }
     path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    return data
+
+
+def publish_job(status, results, body):
+    # Keep the overview independent of the job annotation request.
+    row = write_row(status, results, body)
+    agent = pc.AnnotationReporter._agent()
+    if not agent:
+        raise RuntimeError("Buildkite agent required to publish a job report")
+    # Buildkite already displays the job label above each job-scoped annotation.
+    title, color, _ = STATES[status]
+    score = f' · {row["score"]} 失败' if row["score"] != "—" else ""
+    summary = f'<span class="{color} bold">{title}</span>{score} · {html.escape(row["change"])}'
+    report = f"<details>\n<summary>{summary}</summary>\n\n{body}\n\n</details>"
+    style = {"fail": "error", "pass": "success", "inconclusive": "warning"}.get(status, "info")
+    pc._run_agent(
+        [agent, "annotate", "--scope", "job", "--context", os.environ["BUILDKITE_STEP_KEY"], "--style", style],
+        input=report,
+    )
 
 
 def _load_row(step):
@@ -137,7 +156,7 @@ def main():
     report, missing = render(steps, os.environ["BUILDKITE_BUILD_URL"])
     # Replace the same build context on retries. The individual jobs own the gate exit codes.
     subprocess.run(
-        [agent, "annotate", "--scope", "build", "--context", "vime-performance"],
+        [agent, "annotate", "--scope", "build", "--context", "vime-performance", "--priority", "10"],
         input=report.encode("utf-8"),
         check=True,
         timeout=120,

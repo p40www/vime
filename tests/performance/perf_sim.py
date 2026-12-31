@@ -17,6 +17,7 @@ import logging
 import os
 import random
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -351,6 +352,9 @@ def run_simulated_case(case: str) -> int:
     comparison = {}
     if history_run is not None:
         reference, baseline, current, series = _history_pair(case, history_run)
+        if aggregate:
+            # The archive lives outside the checkout. Publish only the reference run.
+            shutil.copyfile(reference, out_dir / reference.name)
         mode = f"HISTORY-2-VS-{history_run}"
         source = "history"
         comparison = {"baseline": reference.name, "candidate": current.name}
@@ -414,7 +418,7 @@ def run_simulated_case(case: str) -> int:
         guard.store.save(case, reference)
         charts = guard.renderer.render(case, series, None, [], str(png_path)) or []
         if aggregate:
-            demo_summary.write_row("baseline", body=annotation.render_body("仅生成基线，未执行比较。", charts))
+            demo_summary.publish_job("baseline", (), annotation.render_body("仅生成基线，未执行比较。", charts))
         else:
             pc.AnnotationReporter(context=f"perf-{case}-run").emit_images(case, charts)
         print("[sim] baseline written; charts (single curve)", flush=True)
@@ -462,7 +466,7 @@ def run_simulated_case(case: str) -> int:
     report = pc.markdown_table(case, results, guard.localization, overall)
     json_path.with_suffix(".md").write_text(report, encoding="utf-8")
     if aggregate:
-        demo_summary.write_row(overall, results, annotation.render_body(report, charts))
+        demo_summary.publish_job(overall, results, annotation.render_body(report, charts))
     print("[sim] reporting", flush=True)
     for reporter in guard.reporters:
         reporter.emit(case, results, None, guard.localization, overall, files)

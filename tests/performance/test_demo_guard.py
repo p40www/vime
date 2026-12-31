@@ -174,7 +174,8 @@ class DemoSummaryTest(unittest.TestCase):
         self.assertIn("--dry-run", parse.call_args.args[0])
         post.assert_called_once()
         self.assertEqual(
-            post.call_args.args[0], ["agent", "annotate", "--scope", "build", "--context", "vime-performance"]
+            post.call_args.args[0],
+            ["agent", "annotate", "--scope", "build", "--context", "vime-performance", "--priority", "10"],
         )
         body = post.call_args.kwargs["input"].decode()
         self.assertEqual(body.count("<details "), 2)
@@ -190,6 +191,31 @@ class DemoSummaryTest(unittest.TestCase):
         self.assertIn("步耗时 (Window)", body)
         self.assertIn("步耗时 +1.00%", body)
         self.assertIn("jid=job-slow&amp;tab=output", body)
+
+    def test_job_annotation_and_summary_share_report(self):
+        step = self.steps[1]
+        mean = pc.CheckResult("step_time", 1.15, 1.05, False, detail={"ratio": 1.15})
+        report = "### Performance overview"
+        for status, results, style in [("fail", [mean], "error"), ("baseline", [], "info"), ("pass", [], "success")]:
+            with (
+                self.subTest(status=status),
+                patch.dict(os.environ, BUILDKITE_STEP_KEY=step["key"], BUILDKITE_JOB_ID="id", BUILDKITE_LABEL="Slow"),
+                patch.object(pc.AnnotationReporter, "_agent", return_value="agent"),
+                patch.object(pc, "_run_agent") as post,
+            ):
+                summary.publish_job(status, results, report)
+                post.assert_called_once()
+                self.assertEqual(
+                    post.call_args.args[0],
+                    ["agent", "annotate", "--scope", "job", "--context", "slow", "--style", style],
+                )
+                body = post.call_args.kwargs["input"]
+                self.assertIn(report, body)
+                self.assertIn("<details>", body)
+                self.assertNotIn("Slow", body)
+                row = summary._load_row(step)
+                self.assertEqual(row["status"], status)
+                self.assertEqual(row["body"], report)
 
     def test_retry_and_damaged_report_are_not_passes(self):
         for step in self.steps:
