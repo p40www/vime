@@ -117,7 +117,7 @@ def _simulated_options(case):
         "vllm_max_model_len": 4096 if dense else 10240,
         "use_dynamic_batch_size": True,
         "max_tokens_per_gpu": 8192 if dense else 9216 if gdn else 20480,
-        "vllm_gpu_memory_utilization": 0.7,
+        "vllm_gpu_memory_utilization": 0.65 if case == "qwen3_5_35B_A3B" else 0.7,
         "qwen_gdn_implementation": "fused_tp" if gdn else "—",
     }
 
