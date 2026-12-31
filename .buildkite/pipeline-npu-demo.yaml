@@ -53,7 +53,8 @@ steps:
         command: python tests/performance/test_qwen3_4B.py
         artifact_paths:
           - tests/performance/test_qwen3_4B_baseline.json
-          - perf_output/qwen3_4B/*.png
+          - perf_output/qwen3_4B/perf_qwen3_4B_time.png
+          - perf_output/qwen3_4B/perf_qwen3_4B_throughput_accuracy.png
         agents:
           queue: local-demo
 
@@ -69,7 +70,8 @@ steps:
         command: python tests/performance/test_qwen3_30B_A3B.py
         artifact_paths:
           - tests/performance/test_qwen3_30B_A3B_baseline.json
-          - perf_output/qwen3_30B_A3B/*.png
+          - perf_output/qwen3_30B_A3B/perf_qwen3_30B_A3B_time.png
+          - perf_output/qwen3_30B_A3B/perf_qwen3_30B_A3B_throughput_accuracy.png
         agents:
           queue: local-demo
 
@@ -86,7 +88,8 @@ steps:
         command: python tests/performance/test_qwen3_5_35B_A3B.py
         artifact_paths:
           - tests/performance/test_qwen3_5_35B_A3B_baseline.json
-          - perf_output/qwen3_5_35B_A3B/*.png
+          - perf_output/qwen3_5_35B_A3B/perf_qwen3_5_35B_A3B_time.png
+          - perf_output/qwen3_5_35B_A3B/perf_qwen3_5_35B_A3B_throughput_accuracy.png
         agents:
           queue: local-demo
 
@@ -104,7 +107,8 @@ steps:
         command: python tests/performance/test_qwen3_5_35B_A3B.py
         artifact_paths:
           - tests/performance/test_qwen3_5_35B_A3B_degraded_baseline.json
-          - perf_output/qwen3_5_35B_A3B_degraded/*.png
+          - perf_output/qwen3_5_35B_A3B_degraded/perf_qwen3_5_35B_A3B_time.png
+          - perf_output/qwen3_5_35B_A3B_degraded/perf_qwen3_5_35B_A3B_throughput_accuracy.png
         agents:
           queue: local-demo
 
@@ -121,7 +125,8 @@ steps:
         command: python tests/performance/test_qwen3_5_35B_A3B.py
         artifact_paths:
           - tests/performance/test_qwen3_5_35B_A3B_baseline.json
-          - perf_output/qwen3_5_35B_A3B_great/*.png
+          - perf_output/qwen3_5_35B_A3B_great/perf_qwen3_5_35B_A3B_time.png
+          - perf_output/qwen3_5_35B_A3B_great/perf_qwen3_5_35B_A3B_throughput_accuracy.png
         agents:
           queue: local-demo
 
@@ -137,7 +142,8 @@ steps:
         command: python tests/performance/test_qwen3_4B.py
         artifact_paths:
           - perf_output/history-4b-2-vs-1/test_qwen3_4B_baseline_2.json
-          - perf_output/history-4b-2-vs-1/*.png
+          - perf_output/history-4b-2-vs-1/perf_qwen3_4B_time.png
+          - perf_output/history-4b-2-vs-1/perf_qwen3_4B_throughput_accuracy.png
         agents:
           queue: local-demo
 
@@ -153,7 +159,8 @@ steps:
         command: python tests/performance/test_qwen3_4B.py
         artifact_paths:
           - perf_output/history-4b-2-vs-3/test_qwen3_4B_baseline_2.json
-          - perf_output/history-4b-2-vs-3/*.png
+          - perf_output/history-4b-2-vs-3/perf_qwen3_4B_time.png
+          - perf_output/history-4b-2-vs-3/perf_qwen3_4B_throughput_accuracy.png
         agents:
           queue: local-demo
 
@@ -169,7 +176,8 @@ steps:
         command: python tests/performance/test_qwen3_30B_A3B.py
         artifact_paths:
           - perf_output/history-30b-1-vs-2/test_qwen3_30B_A3B_baseline_1.json
-          - perf_output/history-30b-1-vs-2/*.png
+          - perf_output/history-30b-1-vs-2/perf_qwen3_30B_A3B_time.png
+          - perf_output/history-30b-1-vs-2/perf_qwen3_30B_A3B_throughput_accuracy.png
         agents:
           queue: local-demo
 
@@ -185,7 +193,8 @@ steps:
         command: python tests/performance/test_qwen3_30B_A3B.py
         artifact_paths:
           - perf_output/history-30b-1-vs-3/test_qwen3_30B_A3B_baseline_1.json
-          - perf_output/history-30b-1-vs-3/*.png
+          - perf_output/history-30b-1-vs-3/perf_qwen3_30B_A3B_time.png
+          - perf_output/history-30b-1-vs-3/perf_qwen3_30B_A3B_throughput_accuracy.png
         agents:
           queue: local-demo
 
@@ -201,7 +210,8 @@ steps:
         command: python tests/performance/test_qwen3_30B_A3B.py
         artifact_paths:
           - perf_output/history-30b-1-vs-4/test_qwen3_30B_A3B_baseline_1.json
-          - perf_output/history-30b-1-vs-4/*.png
+          - perf_output/history-30b-1-vs-4/perf_qwen3_30B_A3B_time.png
+          - perf_output/history-30b-1-vs-4/perf_qwen3_30B_A3B_throughput_accuracy.png
         agents:
           queue: local-demo
 
@@ -217,7 +227,8 @@ steps:
         command: python tests/performance/test_qwen3_30B_A3B.py
         artifact_paths:
           - perf_output/history-30b-1-vs-5/test_qwen3_30B_A3B_baseline_1.json
-          - perf_output/history-30b-1-vs-5/*.png
+          - perf_output/history-30b-1-vs-5/perf_qwen3_30B_A3B_time.png
+          - perf_output/history-30b-1-vs-5/perf_qwen3_30B_A3B_throughput_accuracy.png
         agents:
           queue: local-demo
 
@@ -233,7 +244,8 @@ steps:
         command: python tests/performance/test_qwen3_5_35B_A3B.py
         artifact_paths:
           - perf_output/history-35b-ep-2-vs-1/test_qwen3_5_35B_A3B_baseline (2).json
-          - perf_output/history-35b-ep-2-vs-1/*.png
+          - perf_output/history-35b-ep-2-vs-1/perf_qwen3_5_35B_A3B_time.png
+          - perf_output/history-35b-ep-2-vs-1/perf_qwen3_5_35B_A3B_throughput_accuracy.png
         agents:
           queue: local-demo
 
@@ -249,6 +261,7 @@ steps:
         command: python tests/performance/test_qwen3_5_35B_A3B.py
         artifact_paths:
           - perf_output/history-35b-ep-2-vs-3/test_qwen3_5_35B_A3B_baseline (2).json
-          - perf_output/history-35b-ep-2-vs-3/*.png
+          - perf_output/history-35b-ep-2-vs-3/perf_qwen3_5_35B_A3B_time.png
+          - perf_output/history-35b-ep-2-vs-3/perf_qwen3_5_35B_A3B_throughput_accuracy.png
         agents:
           queue: local-demo

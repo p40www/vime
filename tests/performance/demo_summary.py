@@ -9,7 +9,7 @@ METRICS = {
     "step_time": "步耗时",
     "train_time": "训练",
     "rollout_time": "Rollout 耗时",
-    "update_weights_time": "权重同步",
+    "update_weights_time": "update_weights_time",
     "tokens_per_gpu_per_sec": "Rollout 吞吐",
     "actor_train_tok_per_s": "Actor 吞吐",
     "abs_diff": "Logprob 偏差",

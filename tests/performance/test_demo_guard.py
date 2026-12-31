@@ -70,7 +70,7 @@ class DemoGuardTest(unittest.TestCase):
             patch.object(pc, "_run_agent") as agent,
             patch("os.path.exists", return_value=True),
         ):
-            reporter.emit("qwen3_30B_A3B", rows, None, artifacts=["time.png", "throughput.png", "precision.png"])
+            reporter.emit("qwen3_30B_A3B", rows, None, artifacts=["time.png", "throughput_accuracy.png"])
         report = agent.call_args.kwargs["input"]
         self.assertTrue(report.startswith("<details>\n<summary>"))
         self.assertTrue(report.endswith("</details>"))
@@ -81,7 +81,25 @@ class DemoGuardTest(unittest.TestCase):
         self.assertIn("Performance overview", details)
         self.assertIn("Step time · steady state", details)
         self.assertIn("Run parameters", details)
-        self.assertEqual(details.count("<img "), 3)
+        self.assertEqual(details.count('<table class="col-12">'), 3)
+        self.assertEqual(details.count("</table>"), 3)
+        self.assertEqual(details.count("<img "), 2)
+
+    def test_two_chart_columns_match_the_main_metrics(self):
+        with patch.object(pc.QuadChart, "_render_group") as render:
+            paths = pc.QuadChart().render("qwen3_4B", self.current, {"curves": self.base}, [], "perf.png")
+        self.assertEqual(paths, ["perf_time.png", "perf_throughput_accuracy.png"])
+        left, right = (call.args[1] for call in render.call_args_list)
+        self.assertEqual(left, ("step_time", "train_time", "rollout_time", "update_weights_time"))
+        self.assertEqual(right, ("tokens_per_gpu_per_sec", "actor_train_tok_per_s", "abs_diff", "raw_reward"))
+
+    def test_weight_label_matches_log_key_in_table_chart_and_summary(self):
+        key = "update_weights_time"
+        self.current[key] = [120] * 20
+        rows = self.judge().values()
+        self.assertEqual(pc.LABELS[key], key)
+        self.assertIn(f"| {key} |", pc.markdown_table("qwen3_4B", rows))
+        self.assertEqual(pc.job_metrics(rows, summary.METRICS), (1, 8, [f"{key} +20.00%"]))
 
     def test_baseline_uses_untranslated_job_label_or_case(self):
         reporter = pc.AnnotationReporter()
@@ -148,6 +166,44 @@ class DemoLogHistoryTest(unittest.TestCase):
         self.base = sim._generate(self.case, seed=1, steps=pc.MAX_STEPS)
         sim._write_log(self.base, self.root / "build1066-run1.log")
 
+    def test_engine_values_override_requested_tp_and_context(self):
+        log = self.root / "args.log"
+        log.write_text(
+            "vllm_tensor_parallel_size .... 8\nvllm_max_model_len .... None\n"
+            "Engine: max_seq_len=40960, tensor_parallel_size=4, pipeline_parallel_size=1, data_parallel_size=1\n"
+        )
+        args = sim._logged_options(log)
+        self.assertEqual(args["vllm_tensor_parallel_size"], "4")
+        self.assertEqual(args["vllm_max_model_len"], "40960")
+
+    def test_35b_training_group_and_engine_sizes(self):
+        params, parallel = sim._report_parameters("qwen3_5_35B_A3B")
+        values = dict(params)
+        self.assertEqual(values["Total NPUs"], 16)
+        self.assertEqual(values["Training group"], "1 × 8 NPUs")
+        self.assertEqual(values["Rollout engines"], "2 × 4 NPUs")
+        self.assertIn(("TP · Tensor", 2, 4), parallel)
+        self.assertIn(("DP · Data", 4, 1), parallel)
+        self.assertEqual(values["GDN implementation"], "fused_tp")
+        self.assertEqual(len(sim._report_parameters("qwen3_4B")[1]), 5)
+
+    def test_30b_log_settings_take_precedence_over_simulation(self):
+        values = sim._simulated_options(self.case)
+        values.update(rollout_batch_size=32, global_batch_size=256, vllm_gpu_memory_utilization=0.5)
+        values.update(vllm_tensor_parallel_size=8, vllm_max_model_len=None)
+        log = self.root / "old-30b.log"
+        log.write_text(
+            "".join(f"{k} .... {v}\n" for k, v in values.items())
+            + "max_seq_len=40960, tensor_parallel_size=4, pipeline_parallel_size=1, data_parallel_size=1\n",
+            encoding="utf-8",
+        )
+        params, parallel = sim._report_parameters(self.case, log)
+        self.assertEqual(dict(params)["Rollout batch"], "32 × 8")
+        self.assertEqual(dict(params)["Global batch"], "256")
+        self.assertEqual(dict(params)["vLLM memory fraction"], "0.5")
+        self.assertEqual(dict(params)["vLLM context limit"], "40960 tokens")
+        self.assertIn(("TP · Tensor", 4, 4), parallel)
+
     def test_30b_reads_both_logs_and_exports_only_the_chosen_baseline(self):
         with (
             patch.object(pc.BaselineStore, "load", side_effect=AssertionError("Unexpected default baseline")),
@@ -196,7 +252,7 @@ class DemoJobAnnotationTest(unittest.TestCase):
     def test_one_job_annotation_with_short_title_and_charts(self):
         mean = pc.CheckResult("step_time", 1.01, 1.05, True, detail={"ratio": 1.01})
         window = pc.CheckResult("step_time_window", 1.15, 1.10, False)
-        charts = ["time.png", "throughput.png", "precision.png"]
+        charts = ["time.png", "throughput_accuracy.png"]
         with patch("os.path.exists", return_value=True):
             summary.publish_job(self.reporter, "fail", [mean, window], "### Performance overview", charts)
         self.post.assert_called_once()
@@ -214,7 +270,23 @@ class DemoJobAnnotationTest(unittest.TestCase):
         self.assertIn("步耗时 (Window)", title)
         self.assertIn("Performance overview", body)
         self.assertIn("Run parameters", body)
-        self.assertEqual(body.count("<img "), 3)
+        self.assertEqual(body.count("<img "), 2)
+        _, top, bottom = body.split('<div class="flex flex-wrap items-start">')
+        self.assertEqual(top.count("lg-col-6"), 2)
+        self.assertLess(top.index("Performance overview"), top.index("Run parameters"))
+        self.assertNotIn("<img ", top)
+        self.assertEqual(bottom.count("lg-col-6"), 2)
+        self.assertLess(bottom.index("artifact://time.png"), bottom.index("artifact://throughput_accuracy.png"))
+
+    def test_configuration_without_images(self):
+        params, parallel = sim._report_parameters("qwen3_30B_A3B")
+        reporter = pc.AnnotationReporter(params=params, parallel_params=parallel)
+        body = reporter.render_body("### Results", [])
+        self.assertEqual(body.count("lg-col-6"), 2)
+        self.assertIn("Training (Megatron)", body)
+        self.assertIn("Inference (vLLM) · per engine", body)
+        self.assertIn("Colocated", body)
+        self.assertNotIn("<img ", body)
 
     def test_plain_label_and_pass(self):
         mean = pc.CheckResult("step_time", 1.01, 1.05, True, detail={"ratio": 1.01})

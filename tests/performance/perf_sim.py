@@ -87,74 +87,122 @@ CASE_SCALE = {
     "qwen3_5_35B_A3B": 6.2,
 }
 
-CASE_PARAMS = {
-    "qwen3_4B": [
-        ("Platform", "A3"),
-        ("NPU", "8"),
-        ("Model", "Qwen3-4B"),
-        ("Actor / Rollout NPUs", "4 + 4"),
-        ("Colocate", "no"),
-        ("Engines", "1 x 4 NPUs"),
-        ("Rollout batch", "32 x 8"),
-        ("Global batch", "256"),
-        ("Max response len", "2048"),
-        ("Max tokens / NPU", "8192"),
-    ],
-    "qwen3_30B_A3B": [
-        ("Platform", "A3"),
-        ("NPU", "8"),
-        ("Model", "Qwen3-30B-A3B"),
-        ("Actor / Rollout NPUs", "8 + 8"),
-        ("Colocate", "yes"),
-        ("Engines", "2 x 4 NPUs"),
-        ("Rollout batch", "32 x 8"),
-        ("Global batch", "256"),
-        ("Max response len", "8192"),
-        ("Max tokens / NPU", "20480"),
-    ],
-    "qwen3_5_35B_A3B": [
-        ("Platform", "A3"),
-        ("NPU", "16"),
-        ("Model", "Qwen3.5-35B-A3B"),
-        ("Actor / Rollout NPUs", "8 + 8"),
-        ("Colocate", "no"),
-        ("Engines", "2 x 4 NPUs"),
-        ("Rollout batch", "8 x 8"),
-        ("Global batch", "64"),
-        ("Max response len", "8192"),
-        ("Max tokens / NPU", "9216"),
-    ],
-}
 
-CASE_PARALLEL_PARAMS = {
-    "qwen3_4B": [
-        ("TP", "4 (--tensor-model-parallel-size)", "4 (--vllm-tensor-parallel-size)", "yes"),
-        ("PP", "1 (--pipeline-model-parallel-size)", "1 (--vllm-pipeline-parallel-size)", "yes"),
-        ("CP", "1 (--context-parallel-size)", "1 (--vllm-prefill-context-parallel-size)", "yes"),
-        ("EP", "1 (--expert-model-parallel-size)", "off (--vllm-enable-expert-parallel)", "yes"),
-        ("ETP", "1 (--expert-tensor-parallel-size)", "n/a", "training only"),
-        ("SP", "off (--sequence-parallel)", "n/a", "training only"),
-        ("DP", "derived from actor NPUs", "1 (--vllm-data-parallel-size)", "yes"),
-    ],
-    "qwen3_30B_A3B": [
-        ("TP", "4 (--tensor-model-parallel-size)", "4 (--vllm-tensor-parallel-size)", "yes"),
-        ("PP", "1 (--pipeline-model-parallel-size)", "1 (--vllm-pipeline-parallel-size)", "yes"),
-        ("CP", "1 (--context-parallel-size)", "1 (--vllm-prefill-context-parallel-size)", "yes"),
-        ("EP", "8 (--expert-model-parallel-size)", "on (--vllm-enable-expert-parallel)", "yes"),
-        ("ETP", "1 (--expert-tensor-parallel-size)", "n/a", "training only"),
-        ("SP", "on (--sequence-parallel)", "n/a", "training only"),
-        ("DP", "derived from actor NPUs", "1 (--vllm-data-parallel-size)", "yes"),
-    ],
-    "qwen3_5_35B_A3B": [
-        ("TP", "2 (--tensor-model-parallel-size)", "4 (--vllm-tensor-parallel-size)", "yes"),
-        ("PP", "1 (--pipeline-model-parallel-size)", "1 (--vllm-pipeline-parallel-size)", "yes"),
-        ("CP", "1 (--context-parallel-size)", "1 (--vllm-prefill-context-parallel-size)", "yes"),
-        ("EP", "8 (--expert-model-parallel-size)", "on (--vllm-enable-expert-parallel)", "yes"),
-        ("ETP", "1 (--expert-tensor-parallel-size)", "n/a", "training only"),
-        ("SP", "on (--sequence-parallel)", "n/a", "training only"),
-        ("DP", "derived from actor NPUs", "1 (--vllm-data-parallel-size)", "yes"),
-    ],
-}
+def _simulated_options(case):
+    """Synthetic logs only contain curves. Use the corresponding demo script settings."""
+    dense = case == "qwen3_4B"
+    gdn = case == "qwen3_5_35B_A3B"
+    return {
+        "actor_num_nodes": 1,
+        "actor_num_gpus_per_node": 4 if dense else 8,
+        "rollout_num_gpus": 4 if dense else 8,
+        "rollout_num_gpus_per_engine": 4,
+        "colocate": case == "qwen3_30B_A3B",
+        "tensor_model_parallel_size": 2 if gdn else 4,
+        "pipeline_model_parallel_size": 1,
+        "context_parallel_size": 1,
+        "sequence_parallel": not dense,
+        "expert_model_parallel_size": 1 if dense else 8,
+        "expert_tensor_parallel_size": 1,
+        "vllm_tensor_parallel_size": 4,
+        "vllm_pipeline_parallel_size": 1,
+        "vllm_data_parallel_size": 1,
+        "vllm_prefill_context_parallel_size": 1,
+        "vllm_decode_context_parallel_size": 1,
+        "vllm_enable_expert_parallel": not dense,
+        "rollout_batch_size": 32 if dense else 8,
+        "n_samples_per_prompt": 8,
+        "global_batch_size": 256 if dense else 64,
+        "rollout_max_response_len": 2048 if dense else 8192,
+        "vllm_max_model_len": 4096 if dense else 10240,
+        "use_dynamic_batch_size": True,
+        "max_tokens_per_gpu": 8192 if dense else 9216 if gdn else 20480,
+        "vllm_gpu_memory_utilization": 0.7,
+        "qwen_gdn_implementation": "fused_tp" if gdn else "—",
+    }
+
+
+def _logged_options(path):
+    """Read the current run's argument dump and the effective vLLM engine settings."""
+    options = {}
+    engine = {}
+    with open(path, encoding="utf-8", errors="ignore") as log:
+        for line in log:
+            if "...." in line:
+                match = re.search(r"\b(\w+) +\.{4,} +(\S+)", line)
+                if match:
+                    key, value = match.groups()
+                    options[key] = {"True": True, "False": False}.get(value, value)
+            # The argument dump can report total rollout NPUs as TP and
+            # max_model_len=None. The engine init line has the resolved values.
+            if not engine and "max_seq_len=" in line and "tensor_parallel_size=" in line:
+                engine = dict(re.findall(r"\b(\w+)=(\d+)\b", line))
+    for key in ("tensor_parallel_size", "pipeline_parallel_size", "data_parallel_size"):
+        if key in engine:
+            options[f"vllm_{key}"] = engine[key]
+    if "max_seq_len" in engine:
+        options["vllm_max_model_len"] = engine["max_seq_len"]
+    if "tensor_parallel_size" not in engine:
+        options.pop("vllm_tensor_parallel_size", None)
+    return options
+
+
+def _report_parameters(case, log_path=None):
+    args = _logged_options(log_path) if log_path else _simulated_options(case)
+    try:
+        actor = int(args["actor_num_nodes"]) * int(args["actor_num_gpus_per_node"])
+        rollout = int(args["rollout_num_gpus"])
+        engine = int(args["rollout_num_gpus_per_engine"])
+        shared = args["colocate"]
+        tp = int(args["tensor_model_parallel_size"])
+        pp = int(args["pipeline_model_parallel_size"])
+        cp = int(args["context_parallel_size"])
+        infer_dp = int(args["vllm_data_parallel_size"])
+        infer_pp = int(args["vllm_pipeline_parallel_size"])
+        infer_tp = int(args.get("vllm_tensor_parallel_size") or engine // (infer_pp * infer_dp))
+        context = args.get("vllm_max_model_len")
+        parallel = [
+            ("TP · Tensor", tp, infer_tp),
+            ("PP · Pipeline", pp, infer_pp),
+            ("DP · Data", actor // (tp * pp * cp), infer_dp),
+            (
+                "CP · Context",
+                cp,
+                f"PCP {args['vllm_prefill_context_parallel_size']} · DCP {args['vllm_decode_context_parallel_size']}",
+            ),
+            ("SP · Sequence", "On" if args["sequence_parallel"] else "Off", "—"),
+        ]
+        if case != "qwen3_4B":
+            ep = int(args["expert_model_parallel_size"])
+            etp = int(args["expert_tensor_parallel_size"])
+            infer_ep = args["vllm_enable_expert_parallel"]
+            parallel.extend(
+                [
+                    ("EP · Expert", ep, f"{infer_tp * infer_dp} (enabled)" if infer_ep else "Off"),
+                    ("ETP · Expert tensor", etp, "1 (derived)" if infer_ep else infer_tp),
+                    ("EDP · Expert data", actor // (ep * etp * pp), "—"),
+                ]
+            )
+        params = [
+            ("Platform", "A3"),
+            ("Total NPUs", actor if shared else actor + rollout),
+            ("Actor / rollout", f"{actor} / {rollout} NPUs"),
+            ("Colocated", "Yes" if shared else "No"),
+            ("Training group", f"1 × {actor} NPUs"),
+            ("Rollout engines", f"{rollout // engine} × {engine} NPUs"),
+            ("Rollout batch", f"{args['rollout_batch_size']} × {args['n_samples_per_prompt']}"),
+            ("Global batch", args["global_batch_size"]),
+            ("Max response", f"{args['rollout_max_response_len']} tokens"),
+            ("vLLM context limit", f"{context} tokens" if context and context != "None" else "—"),
+            ("Microbatch", "Dynamic" if args["use_dynamic_batch_size"] else "Fixed"),
+            ("Max tokens / NPU", args["max_tokens_per_gpu"]),
+            ("vLLM memory fraction", args["vllm_gpu_memory_utilization"]),
+            ("GDN implementation", args["qwen_gdn_implementation"] if case == "qwen3_5_35B_A3B" else "—"),
+        ]
+    except (KeyError, ValueError, ZeroDivisionError):
+        # An incomplete argument dump must not change a metric verdict.
+        return [("Configuration", "Unavailable in log")], []
+    return params, parallel
 
 
 def _generate(case, seed, steps, scale=1.0):
@@ -353,8 +401,6 @@ def run_simulated_case(case: str) -> int:
     json_path = out_dir / f"perf_{case}.json"
 
     history_run = os.environ.get("PERF_HISTORY_RUN")
-    params = CASE_PARAMS.get(case)
-    parallel = CASE_PARALLEL_PARAMS.get(case)
     comparison = {}
     if history_run is not None:
         baseline_run, reference, baseline, current, series = _history_pair(case, history_run)
@@ -365,21 +411,19 @@ def run_simulated_case(case: str) -> int:
             # Keep the exact curves used for judging. Never upload the raw training logs.
             artifact = out_dir / f"test_{case}_baseline_{baseline_run}.json"
             artifact.write_text(json.dumps(baseline, indent=2) + "\n", encoding="utf-8")
-            origin = "Buildkite training logs"
-            base_label, current_label = f"run{baseline_run}", f"run{history_run}"
+            params, parallel = _report_parameters(case, current)
+            params.extend([("Baseline", f"run{baseline_run}"), ("Current", f"run{history_run}")])
         else:
             source = "history"
             if os.environ.get("BUILDKITE") == "true":
                 shutil.copyfile(reference, out_dir / reference.name)
-            origin = "Archived runs"
-            base_label, current_label = reference.name, current.name
-        params = [
-            ("Source", origin),
-            ("Baseline", base_label),
-            ("Current", current_label),
-            ("Rollouts", str(pc.MAX_STEPS)),
-        ]
-        parallel = ()
+            params = [
+                ("Source", "Archived runs"),
+                ("Baseline", reference.name),
+                ("Current", current.name),
+                ("Rollouts", str(pc.MAX_STEPS)),
+            ]
+            parallel = ()
         print(f"[sim] {reference.name} vs {current.name}", flush=True)
     else:
         new_log = os.environ.get("PERF_NEW_LOG")
@@ -394,6 +438,7 @@ def run_simulated_case(case: str) -> int:
                 new_log = os.path.join(log_dir, f"{stem}-new.log")
         use_real = bool(new_log and os.path.exists(new_log))
         source = "real" if use_real else "simulated"
+        params, parallel = _report_parameters(case, new_log if use_real else None)
         print(f"[sim] source={source} case={case} mode={mode}", flush=True)
 
         if use_real:
@@ -475,10 +520,10 @@ def run_simulated_case(case: str) -> int:
     files = list(charts) + [str(json_path)]
     if history_run is None and log_path.exists():
         files.append(str(log_path))
-    report = pc.markdown_table(case, results, guard.localization, overall)
-    json_path.with_suffix(".md").write_text(report, encoding="utf-8")
+    report = (case, results, guard.localization, overall)
+    json_path.with_suffix(".md").write_text(pc.markdown_table(*report), encoding="utf-8")
     print("[sim] reporting", flush=True)
-    demo_summary.publish_job(annotation, overall, results, report, charts)
+    demo_summary.publish_job(annotation, overall, results, pc.markdown_table(*report, full_width=True), charts)
     for reporter in guard.reporters:
         reporter.emit(case, results, None, guard.localization, overall, files)
 

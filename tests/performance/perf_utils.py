@@ -73,7 +73,7 @@ DEFAULT_METRICS: tuple[MetricSpec, ...] = (
     MetricSpec(
         "update_weights_time",
         r"perf/update_weights_time':\s*([\d.]+)",
-        "update_weights (s)",
+        "update_weights_time",
         checks=("ratio",),
         tolerance=0.05,
     ),
@@ -278,12 +278,11 @@ class ChartRenderer(ABC):
 
 
 class QuadChart(ChartRenderer):
-    """Three charts so each one stays readable in the annotation panel."""
+    """Two equally sized columns of four plots, in the same order as the results."""
 
     groups = (
-        ("time", ("step_time", "rollout_time", "train_time", "update_weights_time"), 4.5),
-        ("throughput", ("tokens_per_gpu_per_sec", "actor_train_tok_per_s"), 4.5),
-        ("precision", ("raw_reward", "abs_diff"), 4.5),
+        ("time", ("step_time", "train_time", "rollout_time", "update_weights_time"), 4.5),
+        ("throughput_accuracy", ("tokens_per_gpu_per_sec", "actor_train_tok_per_s", "abs_diff", "raw_reward"), 4.5),
     )
 
     # Tune only the display, independently of the performance gates.
@@ -314,7 +313,7 @@ class QuadChart(ChartRenderer):
             paths.append(path)
 
         # Optional per-metric images (PERF_CHART_ARTIFACTS=all). By default
-        # only the three grouped images are kept so the Artifacts tab stays
+        # only the two grouped images are kept so the Artifacts tab stays
         # readable; the annotation always embeds the grouped ones.
         if os.environ.get("PERF_CHART_ARTIFACTS") == "all":
             for _, panels, row_height in self.groups:
@@ -350,14 +349,15 @@ class QuadChart(ChartRenderer):
                 "font.size": 10,
                 "axes.titlesize": 11,
                 "axes.labelsize": 9,
-                "xtick.labelsize": 9,
-                "ytick.labelsize": 9,
+                "xtick.labelsize": 12,
+                "ytick.labelsize": 12,
                 "legend.fontsize": 8,
             }
         )
         fig, axes = plt.subplots(rows, 1, figsize=(14, row_height * rows), squeeze=False)
         axes = axes.ravel()
-        fig.suptitle(f"{case} {label} - {overall}", fontsize=13, fontweight="bold")
+        heading = {"time": "Time", "throughput_accuracy": "Throughput & accuracy"}.get(label, label)
+        fig.suptitle(f"{MODEL_NAMES.get(case, case)} · {heading} · {overall}", fontsize=16, fontweight="bold")
 
         for ax, name in zip(axes, panels, strict=True):
             spec = METRICS_BY_NAME.get(name)
@@ -423,7 +423,7 @@ class QuadChart(ChartRenderer):
                         transform=ax.transAxes,
                         ha="right",
                         va="bottom",
-                        fontsize=8,
+                        fontsize=11,
                         color="crimson",
                     )
 
@@ -450,15 +450,16 @@ class QuadChart(ChartRenderer):
                 bbox=dict(boxstyle="round,pad=0.3", fc=fill, ec="none"),
             )
             ax.set_xlim(-0.4, len(values) - 0.6)
-            ax.set_xlabel("Rollout step", fontsize=10)
-            ax.set_ylabel(UNITS.get(name, ""), fontsize=9)
+            ax.set_xlabel("Rollout step", fontsize=12)
+            ax.set_ylabel(UNITS.get(name, ""), fontsize=12)
             ax.xaxis.set_major_locator(MaxNLocator(integer=True))
             ax.grid(alpha=0.25, color="gray", lw=0.5)
             ax.spines["top"].set_visible(False)
             ax.spines["right"].set_visible(False)
-            ax.legend(fontsize=10, loc="upper center", bbox_to_anchor=(0.5, -0.21), ncol=4, frameon=False)
+            ax.legend(fontsize=12, loc="upper center", bbox_to_anchor=(0.5, -0.23), ncol=3, frameon=False)
 
-        fig.tight_layout(h_pad=1.5)
+        # Keep the group title clear of long first-panel failure badges.
+        fig.tight_layout(h_pad=1.5, rect=(0, 0, 1, 0.985))
         fig.savefig(out_path, dpi=120)
         plt.close(fig)
         print(f"[perf] chart written to {out_path}")
@@ -498,33 +499,45 @@ class ConsoleReporter(Reporter):
         print("\n" + markdown_table(case, results, localization, overall) + "\n")
 
 
-def _params_table_html(params):
-    rows = [
-        '<tr><th colspan="2" class="left-align">Run parameters</th></tr>',
-    ]
-    for key, value in params:
-        rows.append(f'<tr><td class="pr2">{html.escape(str(key))}</td><td>{html.escape(str(value))}</td></tr>')
-    return "<table>\n" + "\n".join(rows) + "\n</table>"
-
-
-def _parallel_table_html(params):
-    rows = [
-        '<tr><th colspan="4" class="left-align">Parallelism (training vs rollout)</th></tr>',
-        '<tr><th class="left-align">Dim</th><th class="left-align">Training</th><th class="left-align">Rollout</th><th class="left-align">Can differ</th></tr>',
-    ]
-    for dim, training, rollout, can_differ in params:
-        rows.append(
-            f"<tr><td>{html.escape(str(dim))}</td><td>{html.escape(str(training))}</td><td>{html.escape(str(rollout))}</td><td>{html.escape(str(can_differ))}</td></tr>"
-        )
-    return "<table>\n" + "\n".join(rows) + "\n</table>"
-
-
-def _two_column_html(images, params, parallel_params=()):
-    left = "\n".join(f"<div>{image}</div>" for image in images) or "no chart"
-    right = _params_table_html(params)
+def _params_table_html(params, parallel_params):
+    parts = []
     if parallel_params:
-        right += '\n<div class="mt2">\n' + _parallel_table_html(parallel_params) + "\n</div>"
-    return f'<table>\n<tr>\n<td class="col-6 align-top">\n{left}\n</td>\n<td class="col-6 align-top">\n{right}\n</td>\n</tr>\n</table>'
+        parts.extend(
+            [
+                "<h3>Parallelism</h3>",
+                '<table class="col-12 left-align"><tr><th>Dimension</th><th>Training (Megatron)</th>'
+                "<th>Inference (vLLM) · per engine</th></tr>",
+            ]
+        )
+        for dim, training, inference in parallel_params:
+            parts.append(
+                f"<tr><td>{html.escape(dim)}</td><td>{html.escape(str(training))}</td>"
+                f"<td>{html.escape(str(inference))}</td></tr>"
+            )
+        parts.append("</table>")
+    if params:
+        parts.append('<h4>Run parameters</h4><table class="col-12">')
+        # Curve-only archives carry long file names and no parallelism metadata.
+        pairs = 2 if parallel_params else 1
+        for i in range(0, len(params), pairs):
+            cells = "".join(
+                f'<td>{html.escape(key)}</td><td class="bold">{html.escape(str(value))}</td>'
+                for key, value in params[i : i + pairs]
+            )
+            parts.append(f"<tr>{cells}</tr>")
+        parts.append("</table>")
+    return "\n".join(parts)
+
+
+def _report_row(cells):
+    # Buildkite permits Basscss flex and responsive widths. Leave blank lines
+    # around each cell's content so CommonMark parses the metric tables.
+    if len(cells) < 2:
+        return "".join(cells)
+    columns = "\n".join(
+        f'<div class="col-12 lg-col-6"><div class="px1 overflow-auto">\n\n{cell}\n\n</div></div>' for cell in cells
+    )
+    return f'<div class="flex flex-wrap items-start">\n{columns}\n</div>'
 
 
 def _job_details(case, status, summary, body):
@@ -570,8 +583,8 @@ class AnnotationReporter(Reporter):
         context: str = "performance-guard",
         artifacts: Sequence[str] = (),
         scope: str | None = None,
-        params: Sequence[tuple[str, str]] | None = None,
-        parallel_params: Sequence[tuple[str, str, str, str]] | None = None,
+        params: Sequence[tuple[str, str | int | float]] | None = None,
+        parallel_params: Sequence[tuple[str, str | int, str | int]] | None = None,
     ):
         self.context = context
         self.artifacts = tuple(artifacts)
@@ -598,12 +611,11 @@ class AnnotationReporter(Reporter):
             if not name.lower().endswith((".png", ".jpg", ".jpeg", ".svg")):
                 continue
             rel = os.path.relpath(artifact).replace("\\", "/")
-            url = f"artifact://{rel}"
-            width = "100%" if self.params or self.parallel_params else "50%"
-            images.append(f'<a href="{url}"><img src="{url}" alt="{name}" width="{width}"></a>')
-        if self.params or self.parallel_params:
-            return table + "\n\n" + _two_column_html(images, self.params, self.parallel_params)
-        return table + "".join(f"\n\n{image}" for image in images)
+            url = html.escape(f"artifact://{rel}")
+            images.append(f'<a href="{url}"><img src="{url}" alt="{html.escape(name)}" width="100%"></a>')
+        config = _params_table_html(self.params, self.parallel_params)
+        top = _report_row([table, config]) if config else table
+        return top + "\n\n" + _report_row(images) if images else top
 
     def emit(self, case, results, path, localization=(), overall=None, artifacts=()):
         if os.environ.get("BUILDKITE") != "true":
@@ -611,7 +623,7 @@ class AnnotationReporter(Reporter):
         agent = self._agent()
         if not agent:
             return
-        markdown = self.render_body(markdown_table(case, results, localization, overall), artifacts)
+        markdown = self.render_body(markdown_table(case, results, localization, overall, full_width=True), artifacts)
         if overall is None:
             verdicts = [r.result_verdict() for r in results]
             overall = "fail" if "fail" in verdicts else ("inconclusive" if "inconclusive" in verdicts else "pass")
@@ -686,11 +698,12 @@ class JsonReporter(Reporter):
         print(f"[perf] metrics written to {path}")
 
 
+MODEL_NAMES = {"qwen3_4B": "Qwen3-4B", "qwen3_30B_A3B": "Qwen3-30B-A3B", "qwen3_5_35B_A3B": "Qwen3.5-35B-A3B"}
 LABELS = {
     "step_time": "Step time",
     "train_time": "Train time",
     "rollout_time": "Rollout time",
-    "update_weights_time": "Weight sync",
+    "update_weights_time": "update_weights_time",
     "tokens_per_gpu_per_sec": "Rollout tok/s/NPU",
     "actor_train_tok_per_s": "Actor tok/s",
     "abs_diff": "Logprob gap (max)",
@@ -709,13 +722,11 @@ def _failures(results):
     return failures
 
 
-def markdown_table(case, results, localization=(), overall=None):
+def markdown_table(case, results, localization=(), overall=None, *, full_width=False):
     rows = {row.metric: row for row in results}
     failed = _failures(rows.values())
     overall = overall or ("fail" if failed else "pass" if rows else "inconclusive")
-    model = {"qwen3_4B": "Qwen3-4B", "qwen3_30B_A3B": "Qwen3-30B-A3B", "qwen3_5_35B_A3B": "Qwen3.5-35B-A3B"}.get(
-        case, case
-    )
+    model = MODEL_NAMES.get(case, case)
     count = sum(name in rows for name in LABELS)
     lines = [f"### {model} · {overall.upper()}", "", f"**{len(failed)} of {count} metrics failed**"]
     if "step_time" in rows:
@@ -730,26 +741,34 @@ def markdown_table(case, results, localization=(), overall=None):
             ),
         ]
 
-    def header(title):
-        lines.extend(
-            [
-                "",
-                f"#### {title}",
-                "",
-                "| Metric | Baseline | Current | Change | Gate | Result |",
-                "|:---|---:|---:|---:|---:|:---|",
-            ]
-        )
+    headings = ("Metric", "Baseline", "Current", "Change", "Gate", "Result")
+    table_rows = []
+
+    def write_table(title):
+        lines.extend(["", f"#### {title}", ""])
+        if full_width:
+            lines.append('<table class="col-12">')
+            for index, cells in enumerate([headings, *table_rows]):
+                tag = "th" if index == 0 else "td"
+                fields = []
+                for i, cell in enumerate(cells):
+                    align = "left-align" if i in (0, 5) else "right-align"
+                    fields.append(f'<{tag} class="{align}">{cell}</{tag}>')
+                lines.append("<tr>" + "".join(fields) + "</tr>")
+            lines.append("</table>")
+        else:
+            lines.extend(["| " + " | ".join(headings) + " |", "|:---|---:|---:|---:|---:|:---|"])
+            lines.extend("| " + " | ".join(row) + " |" for row in table_rows)
+        table_rows.clear()
 
     def add(label, base, current, delta, gate, reasons):
         status = '<span class="bg-green white px1">PASS</span>'
         if reasons:
             suffix = " · " + ", ".join(reasons) if label == LABELS["step_time"] else ""
             status = '<span class="bg-red white px1">FAIL</span>' + suffix
-            delta = f"**{delta}**"
-        lines.append(f"| {label} | {base} | {current} | {delta} | {gate} | {status} |")
+            delta = f"<strong>{delta}</strong>" if full_width else f"**{delta}**"
+        table_rows.append((label, base, current, delta, gate, status))
 
-    header("Performance overview")
     for name, label in LABELS.items():
         if name not in rows:
             continue
@@ -764,6 +783,7 @@ def markdown_table(case, results, localization=(), overall=None):
         limit = d.get("threshold", RewardMeanCheck.floor)
         gate = ("≤ " if limit > 1 else "≥ ") + f"{limit - 1:+.0%}"
         add(label, format(b, fmt) + unit, format(c, fmt) + unit, f"{d['ratio'] - 1:+.2%}", gate, failed.get(name))
+    write_table("Performance overview")
     if "raw_reward" in rows:
         samples = rows["raw_reward"].detail["n"]
         lines.extend(
@@ -773,7 +793,6 @@ def markdown_table(case, results, localization=(), overall=None):
             ]
         )
     if "step_time_window" in rows:
-        header("Step time · steady state")
         for name, label in [
             ("step_time", "Mean"),
             ("step_time_stability", "Stability"),
@@ -798,6 +817,7 @@ def markdown_table(case, results, localization=(), overall=None):
                     f"≤ {d.get('threshold', row.limit) - 1:+.0%}",
                     reasons,
                 )
+        write_table("Step time · steady state")
         lines.extend(
             [
                 "",
