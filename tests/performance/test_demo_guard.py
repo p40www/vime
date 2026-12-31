@@ -81,7 +81,7 @@ class DemoGuardTest(unittest.TestCase):
 
     def test_baseline_uses_untranslated_job_label_or_case(self):
         reporter = pc.AnnotationReporter()
-        script = "nightly [A3 npu-8] performance/test_qwen3_5_35B_A3B.py [run3]"
+        script = "nightly [A3 npu-16] performance/test_qwen3_5_35B_A3B.py [run3]"
         for label, expected in [(script, script), ("A & B <test>", "A &amp; B &lt;test&gt;"), ("", "qwen3_5_35B_A3B")]:
             with (
                 self.subTest(label=label),

@@ -110,12 +110,7 @@ SUITES = {
     "perf": [
         Case("performance/test_qwen3_4B.py", A3_8, timeout_in_minutes=None),
         Case("performance/test_qwen3_30B_A3B.py", A3_8, timeout_in_minutes=None),
-        Case(
-            "performance/test_qwen3_5_35B_A3B.py",
-            A3_8,
-            env={"ASCEND_RT_VISIBLE_DEVICES": "0,1,2,3,4,5,6,7"},
-            timeout_in_minutes=None,
-        ),
+        Case("performance/test_qwen3_5_35B_A3B.py", A3_16, timeout_in_minutes=None),
     ],
 }
 
