@@ -118,7 +118,8 @@ def parse_metrics(log_path, specs: Sequence[MetricSpec] = DEFAULT_METRICS):
     """Return {metric: [per-step values]} parsed from the training log."""
     import re
 
-    text = open(log_path, encoding="utf-8", errors="ignore").read()
+    with open(log_path, encoding="utf-8", errors="ignore") as log:
+        text = log.read()
     text = re.sub(ANSI_RE, "", text)
     return {spec.name: [float(m) for m in re.findall(spec.pattern, text)] for spec in specs}
 

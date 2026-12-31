@@ -103,7 +103,6 @@ def execute():
     vllm_args = (
         "--vllm-additional-config '{\"weight_nz_mode\":0}' "
         "--rollout-num-gpus-per-engine 4 "
-        "--vllm-enable-sleep-mode "
         "--vllm-gpu-memory-utilization 0.7 "
         f"--vllm-cudagraph-capture-sizes {capture_sizes} "
         "--vllm-enable-expert-parallel "

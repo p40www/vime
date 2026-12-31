@@ -1,10 +1,14 @@
 """Offline tests for the NPU demo. Run with unittest discover in tests/performance."""
 
+import json
 import os
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import demo_summary as summary
+import perf_sim as sim
 import perf_utils as pc
 
 
@@ -124,6 +128,55 @@ class DemoGuardTest(unittest.TestCase):
         self.current["train_time"].pop()
         with self.assertRaisesRegex(ValueError, "train_time"):
             self.judge()
+
+
+class DemoLogHistoryTest(unittest.TestCase):
+    case = "qwen3_30B_A3B"
+
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.out = self.root / "output"
+        self.enterContext(
+            patch.dict(
+                os.environ,
+                PERF_LOG_DIR=str(self.root),
+                PERF_30B_HISTORY_PREFIX="build1066-run",
+                PERF_OUT_DIR=str(self.out),
+                BUILDKITE="false",
+            )
+        )
+        self.base = sim._generate(self.case, seed=1, steps=pc.MAX_STEPS)
+        sim._write_log(self.base, self.root / "build1066-run1.log")
+
+    def test_30b_reads_both_logs_and_exports_only_the_chosen_baseline(self):
+        with (
+            patch.object(pc.BaselineStore, "load", side_effect=AssertionError("Unexpected default baseline")),
+            patch.object(pc.QuadChart, "render", return_value=[]),
+            patch.object(pc.ConsoleReporter, "emit"),
+            patch("builtins.print"),
+        ):
+            for run in ("2", "3", "4", "5"):
+                with self.subTest(run=run), patch.dict(os.environ, PERF_HISTORY_RUN=run):
+                    current = sim._generate(self.case, seed=int(run), steps=pc.MAX_STEPS)
+                    sim._write_log(current, self.root / f"build1066-run{run}.log")
+                    sim.run_simulated_case(self.case)
+                    result = json.loads((self.out / f"perf_{self.case}.json").read_text())
+                    self.assertEqual(result["mode"], f"HISTORY-1-VS-{run}")
+                    self.assertEqual(result["baseline"], "build1066-run1.log")
+                    self.assertEqual(result["candidate"], f"build1066-run{run}.log")
+                    self.assertEqual(result["curves"]["step_time"], [round(t, 4) for t in current["step_time"]])
+                    baseline = json.loads((self.out / f"test_{self.case}_baseline_1.json").read_text())
+                    self.assertEqual(baseline["curves"], self.base)
+                    self.assertEqual(len(result["results"]), 10)
+
+    def test_30b_rejects_self_comparison_and_missing_or_incomplete_logs(self):
+        with self.assertRaises(ValueError):
+            sim._history_pair(self.case, "1")
+        with self.assertRaises(FileNotFoundError):
+            sim._history_pair(self.case, "3")
+        (self.root / "build1066-run3.log").write_text("partial log", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "step_time"):
+            sim._history_pair(self.case, "3")
 
 
 class DemoJobAnnotationTest(unittest.TestCase):

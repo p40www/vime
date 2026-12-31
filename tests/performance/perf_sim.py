@@ -1,12 +1,13 @@
-"""Simulated performance-guard runs used by the demo pipeline.
+"""Performance-guard replays and simulations used by the demo pipeline.
 
 The real test scripts call :func:`run_simulated_case` instead of training when
-``PERF_SIM=1`` (or ``DEMO_MODE`` is set): it fabricates a vime-format log for
-the requested case, judges it against a synthetic per-case baseline through the
-same ``perf_utils`` code path, renders the chart and posts the annotations.
+``PERF_SIM=1`` (or ``DEMO_MODE`` is set). History comparisons read both runs
+from the original training logs for 30B or archived curves for 4B and 35B.
 
 Environment:
     PERF_SIM=1            enable simulation (checked by the test scripts)
+    PERF_HISTORY_RUN      candidate run number for a history comparison
+    PERF_30B_HISTORY_PREFIX   filename prefix before the run number in PERF_LOG_DIR
     DEMO_MODE=PASS|FAIL   scenario (default: PASS); FAIL simulates +20% slowdown
     DEMO_STEPS=100        number of synthetic steps
     PERF_OUT_DIR=perf_output   output directory
@@ -310,16 +311,25 @@ def _notify_improvement(case, results):
 
 
 def _history_pair(case, run):
-    """Load the selected reference and another run without changing either file."""
-    if run not in ("1", "3"):
-        raise ValueError(f"Unexpected history run {run}")
-    directory = Path(os.environ["PERF_HISTORY_DIR"])
+    """Load both runs from the same source, independent of the regular demo baseline."""
+    from_logs = case == "qwen3_30B_A3B"
+    if from_logs:
+        # Run 1 minimizes the guard's Step Time jitter across the five build 1066 logs.
+        baseline_run, candidates = "1", ("2", "3", "4", "5")
+    else:
+        baseline_run, candidates = "2", ("1", "3")
+    if run not in candidates:
+        raise ValueError(f"Unexpected history run {run} for {case}")
 
-    # The underscore-numbered 35B files are the old non-EP configuration.
     def load(number):
-        suffix = f" ({number})" if case == "qwen3_5_35B_A3B" else f"_{number}"
-        path = directory / f"test_{case}_baseline{suffix}.json"
-        data = json.loads(path.read_text(encoding="utf-8-sig"))
+        if from_logs:
+            path = Path(os.environ["PERF_LOG_DIR"]) / f"{os.environ['PERF_30B_HISTORY_PREFIX']}{number}.log"
+            data = {"case": case, "curves": pc.parse_metrics(path)}
+        else:
+            # The underscore-numbered 35B files are the old non-EP configuration.
+            suffix = f" ({number})" if case == "qwen3_5_35B_A3B" else f"_{number}"
+            path = Path(os.environ["PERF_HISTORY_DIR"]) / f"test_{case}_baseline{suffix}.json"
+            data = json.loads(path.read_text(encoding="utf-8-sig"))
         if data.get("case") != case:
             raise ValueError(f"Wrong model in {path}")
         for key in pc.METRICS_BY_NAME:
@@ -327,9 +337,9 @@ def _history_pair(case, run):
                 raise ValueError(f"Expected {pc.MAX_STEPS} values for {key} in {path}")
         return path, data
 
-    reference, baseline = load("2")
+    reference, baseline = load(baseline_run)
     current, candidate = load(run)
-    return reference, baseline, current, candidate["curves"]
+    return baseline_run, reference, baseline, current, candidate["curves"]
 
 
 def run_simulated_case(case: str) -> int:
@@ -347,17 +357,26 @@ def run_simulated_case(case: str) -> int:
     parallel = CASE_PARALLEL_PARAMS.get(case)
     comparison = {}
     if history_run is not None:
-        reference, baseline, current, series = _history_pair(case, history_run)
-        if os.environ.get("BUILDKITE") == "true":
-            # The archive lives outside the checkout. Publish only the reference run.
-            shutil.copyfile(reference, out_dir / reference.name)
-        mode = f"HISTORY-2-VS-{history_run}"
-        source = "history"
+        baseline_run, reference, baseline, current, series = _history_pair(case, history_run)
+        mode = f"HISTORY-{baseline_run}-VS-{history_run}"
         comparison = {"baseline": reference.name, "candidate": current.name}
+        if reference.suffix == ".log":
+            source = "history-log"
+            # Keep the exact curves used for judging. Never upload the raw training logs.
+            artifact = out_dir / f"test_{case}_baseline_{baseline_run}.json"
+            artifact.write_text(json.dumps(baseline, indent=2) + "\n", encoding="utf-8")
+            origin = "Buildkite training logs"
+            base_label, current_label = f"run{baseline_run}", f"run{history_run}"
+        else:
+            source = "history"
+            if os.environ.get("BUILDKITE") == "true":
+                shutil.copyfile(reference, out_dir / reference.name)
+            origin = "Archived runs"
+            base_label, current_label = reference.name, current.name
         params = [
-            ("Source", "Archived runs"),
-            ("Baseline", reference.name),
-            ("Current", current.name),
+            ("Source", origin),
+            ("Baseline", base_label),
+            ("Current", current_label),
             ("Rollouts", str(pc.MAX_STEPS)),
         ]
         parallel = ()
