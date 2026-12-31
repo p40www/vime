@@ -1,10 +1,7 @@
 """Offline tests for the NPU demo. Run with unittest discover in tests/performance."""
 
-import json
 import os
-import tempfile
 import unittest
-from pathlib import Path
 from unittest.mock import patch
 
 import demo_summary as summary
@@ -129,113 +126,67 @@ class DemoGuardTest(unittest.TestCase):
             self.judge()
 
 
-class DemoSummaryTest(unittest.TestCase):
+class DemoJobAnnotationTest(unittest.TestCase):
     def setUp(self):
-        directory = tempfile.TemporaryDirectory()
-        self.addCleanup(directory.cleanup)
-        self.enterContext(patch.object(summary, "REPORT_DIR", Path(directory.name)))
+        self.reporter = pc.AnnotationReporter(context="perf-demo", params=[("NPU", "8")])
         self.enterContext(
             patch.dict(
                 os.environ,
                 BUILDKITE="true",
-                BUILDKITE_BUILD_ID="build1",
-                BUILDKITE_BUILD_URL="https://example.org/builds/1",
+                BUILDKITE_LABEL="【35B-EP · 历史第 1 次】对比第 2 次基线（20 步）",
+                BUILDKITE_STEP_KEY="history",
             )
         )
-        self.steps = [
-            {"key": "fast", "label": "A & B", "env": {"PERF_SIM": "1"}},
-            {"key": "slow", "label": "Slow", "env": {"PERF_SIM": "1", "DEMO_MODE": "FAIL"}},
-        ]
+        self.enterContext(patch.object(self.reporter, "_agent", return_value="agent"))
+        self.post = self.enterContext(patch.object(pc, "_run_agent"))
 
-    def save(self, step, status, results=()):
-        with patch.dict(
-            os.environ,
-            BUILDKITE_STEP_KEY=step["key"],
-            BUILDKITE_JOB_ID=f"job-{step['key']}",
-            BUILDKITE_LABEL=step["label"],
-        ):
-            if status == "missing":
-                summary.write_row()
-            else:
-                summary.write_row(status, results, "<table></table>")
-
-    def test_one_build_annotation_with_failed_jobs_first(self):
+    def test_one_job_annotation_with_short_title_and_charts(self):
         mean = pc.CheckResult("step_time", 1.01, 1.05, True, detail={"ratio": 1.01})
         window = pc.CheckResult("step_time_window", 1.15, 1.10, False)
-        self.save(self.steps[0], "pass", [mean])
-        self.save(self.steps[1], "fail", [mean, window])
-        config = {"steps": [{"steps": self.steps}, {"key": "summary"}]}
-        with (
-            patch.object(pc.AnnotationReporter, "_agent", return_value="agent"),
-            patch("subprocess.check_output", return_value=json.dumps(config)) as parse,
-            patch("subprocess.run") as post,
-        ):
-            self.assertEqual(summary.main(), 0)
-        self.assertIn("--dry-run", parse.call_args.args[0])
-        post.assert_called_once()
+        charts = ["time.png", "throughput.png", "precision.png"]
+        with patch("os.path.exists", return_value=True):
+            summary.publish_job(self.reporter, "fail", [mean, window], "### Performance overview", charts)
+        self.post.assert_called_once()
         self.assertEqual(
-            post.call_args.args[0],
-            ["agent", "annotate", "--scope", "build", "--context", "vime-performance", "--priority", "10"],
+            self.post.call_args.args[0],
+            ["agent", "annotate", "--scope", "job", "--context", "history", "--style", "error"],
         )
-        body = post.call_args.kwargs["input"].decode()
-        self.assertEqual(body.count("<details "), 2)
-        self.assertEqual(body.count("</details>"), 2)
-        self.assertNotIn("<details open", body)
-        self.assertLess(body.index("Slow"), body.index("A &amp; B"))
-        stats = body.split("\n\n")[1]
-        self.assertIn("2 个性能任务", stats)
-        self.assertIn("1 失败", stats)
-        self.assertIn("1 通过", stats)
-        self.assertNotIn("预期失败", stats)
-        self.assertIn("1/1", body)
-        self.assertIn("步耗时 (Window)", body)
-        self.assertIn("步耗时 +1.00%", body)
-        self.assertIn("jid=job-slow&amp;tab=output", body)
+        report = self.post.call_args.kwargs["input"]
+        self.assertTrue(report.startswith("<details>\n<summary>"))
+        self.assertTrue(report.endswith("</details>"))
+        title, body = report.split("</summary>\n\n")
+        self.assertIn('<span class="h3 bold mr2">35B-EP · 历史第 1 次</span>', title)
+        self.assertNotIn("对比第 2 次基线", title)
+        self.assertIn("1/1 失败", title)
+        self.assertIn("步耗时 (Window)", title)
+        self.assertIn("Performance overview", body)
+        self.assertIn("Run parameters", body)
+        self.assertEqual(body.count("<img "), 3)
 
-    def test_job_annotation_and_summary_share_report(self):
-        step = self.steps[1]
-        mean = pc.CheckResult("step_time", 1.15, 1.05, False, detail={"ratio": 1.15})
-        report = "### Performance overview"
-        for status, results, style in [("fail", [mean], "error"), ("baseline", [], "info"), ("pass", [], "success")]:
-            with (
-                self.subTest(status=status),
-                patch.dict(os.environ, BUILDKITE_STEP_KEY=step["key"], BUILDKITE_JOB_ID="id", BUILDKITE_LABEL="Slow"),
-                patch.object(pc.AnnotationReporter, "_agent", return_value="agent"),
-                patch.object(pc, "_run_agent") as post,
-            ):
-                summary.publish_job(status, results, report)
-                post.assert_called_once()
-                self.assertEqual(
-                    post.call_args.args[0],
-                    ["agent", "annotate", "--scope", "job", "--context", "slow", "--style", style],
-                )
-                body = post.call_args.kwargs["input"]
-                self.assertIn(report, body)
-                self.assertIn("<details>", body)
-                self.assertNotIn("Slow", body)
-                row = summary._load_row(step)
-                self.assertEqual(row["status"], status)
-                self.assertEqual(row["body"], report)
+    def test_plain_label_and_pass(self):
+        mean = pc.CheckResult("step_time", 1.01, 1.05, True, detail={"ratio": 1.01})
+        with patch.dict(os.environ, BUILDKITE_LABEL="A & B <test>"):
+            summary.publish_job(self.reporter, "pass", [mean], "## Report", [])
+        title = self.post.call_args.kwargs["input"].split("</summary>")[0]
+        self.assertIn("A &amp; B &lt;test&gt;", title)
+        self.assertIn("PASS", title)
+        self.assertIn("0/1 失败", title)
+        self.assertIn("步耗时 +1.00%", title)
 
-    def test_retry_and_damaged_report_are_not_passes(self):
-        for step in self.steps:
-            self.save(step, "pass")
-        self.save(self.steps[0], "missing")
-        summary._row_path("slow").write_text("{", encoding="utf-8")
-        body, missing = summary.render(self.steps, "https://example.org")
-        self.assertEqual(missing, 2)
-        self.assertIn("2 报告异常", body)
-        self.assertIn("jid=job-fast", body)
+    def test_baseline_does_not_show_pass(self):
+        summary.publish_job(self.reporter, "baseline", [], "仅生成基线", [])
+        self.post.assert_called_once()
+        self.assertIn("job", self.post.call_args.args[0])
+        self.assertIn("info", self.post.call_args.args[0])
+        body = self.post.call_args.kwargs["input"]
+        self.assertIn("未执行指标比较", body)
         self.assertNotIn("PASS", body)
+        self.assertNotIn("0/0", body)
 
-    def test_ignore_previous_build_and_distinguish_calibration(self):
-        self.save(self.steps[0], "pass")
-        with patch.dict(os.environ, BUILDKITE_BUILD_ID="build2"):
-            self.save(self.steps[1], "baseline")
-            body, missing = summary.render(self.steps, "https://example.org")
-        self.assertEqual(missing, 1)
-        self.assertIn("1 仅基线", body)
-        self.assertNotIn("PASS", body)
+    def test_offline_run_does_not_post(self):
+        with patch.dict(os.environ, BUILDKITE="false"):
+            summary.publish_job(self.reporter, "pass", [], "## Report", [])
+        self.post.assert_not_called()
 
 
 class ChartLimitsTest(unittest.TestCase):
