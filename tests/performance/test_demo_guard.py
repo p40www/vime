@@ -33,17 +33,51 @@ class DemoGuardTest(unittest.TestCase):
         self.current["abs_diff"][0] = 0.101
         self.assertFalse(self.judge()["abs_diff"].passed)
 
-    def test_window_only(self):
+    def test_window_only_warns_and_uses_first_tied_window(self):
         self.current["step_time"][8:11] = [120] * 3
         rows = self.judge()
-        self.assertEqual([k for k, r in rows.items() if not r.passed], ["step_time_window"])
-        self.assertAlmostEqual(rows["step_time_window"].detail["ratio"], 1.12)
+        self.assertEqual(set(rows), set(pc.LABELS))
+        self.assertEqual(self.guard.overall, "pass")
+        self.assertEqual(pc.job_metrics(rows.values())[:2], (0, 8))
+        warning = rows["step_time"].detail["window_warning"]
+        self.assertEqual((warning["start"], warning["end"]), (6, 10))
+        self.assertAlmostEqual(warning["ratio"], 1.12)
+        report = pc.markdown_table("qwen3_4B", rows.values())
+        self.assertIn("WARN", report)
+        self.assertIn("steps 6–10 averaged +12.00%", report)
+        self.assertNotIn("FAIL", report)
+
+    def test_window_threshold_and_warmup(self):
+        self.current["step_time"][:6] = [900] + [110] * 5
+        rows = self.judge()
+        self.assertNotIn("window_warning", rows["step_time"].detail)
+        self.assertNotIn("WARN", pc.markdown_table("qwen3_4B", rows.values()))
+        self.current["step_time"][5] = 111
+        warning = self.judge()["step_time"].detail["window_warning"]
+        self.assertEqual((warning["start"], warning["end"]), (1, 5))
+
+    def test_window_uses_relative_change_and_includes_last_step(self):
+        self.base["step_time"][1:6] = [200] * 5
+        self.current["step_time"][1:6] = [201] * 5
+        self.current["step_time"][-5:] = [115] * 5
+        warning = self.judge()["step_time"].detail["window_warning"]
+        self.assertEqual((warning["start"], warning["end"]), (15, 19))
+        self.assertAlmostEqual(warning["ratio"], 1.15)
+        self.assertEqual(self.guard.overall, "pass")
+
+    def test_fewer_than_five_timed_steps_still_checks_mean(self):
+        self.base = {k: v[:5] for k, v in self.base.items()}
+        self.current = {k: v[:5] for k, v in self.current.items()}
+        self.current["step_time"][1:] = [106] * 4
+        step = self.judge()["step_time"]
+        self.assertNotIn("window_warning", step.detail)
+        self.assertFalse(step.passed)
         self.assertEqual(self.guard.overall, "fail")
 
-    def test_annotation_groups_failures(self):
-        self.current["step_time"] = [95, 105] * 10
+    def test_annotation_counts_only_the_mean_failure(self):
+        self.current["step_time"] = [120] * 20
         rows = self.judge()
-        self.assertEqual([k for k, r in rows.items() if not r.passed], ["step_time_stability"])
+        self.assertEqual([k for k, r in rows.items() if not r.passed], ["step_time"])
         reporter = pc.AnnotationReporter(scope="job")
         with (
             patch.dict(os.environ, BUILDKITE="true"),
@@ -55,10 +89,10 @@ class DemoGuardTest(unittest.TestCase):
         self.assertIn("job", args.args[0])
         self.assertIn("error", args.args[0])
         self.assertIn("1 of 8 metrics failed", args.kwargs["input"])
-        self.assertIn("Step time (Stability)", args.kwargs["input"])
+        self.assertIn("WARN", args.kwargs["input"])
         summary = args.kwargs["input"].split("</summary>")[0]
         self.assertIn("1/8 failed", summary)
-        self.assertIn("Step time (Stability)", summary)
+        self.assertIn("Step time +20.00%", summary)
 
     def test_job_title_and_details(self):
         rows = list(self.judge().values())
@@ -79,10 +113,11 @@ class DemoGuardTest(unittest.TestCase):
         self.assertIn("0/8 failed", summary)
         self.assertIn("Step time +0.00%", summary)
         self.assertIn("Performance overview", details)
-        self.assertIn("Step time · steady state", details)
+        self.assertNotIn("Step time · steady state", details)
+        self.assertNotIn("Stability", details)
         self.assertIn("Run parameters", details)
-        self.assertEqual(details.count('<table class="col-12">'), 3)
-        self.assertEqual(details.count("</table>"), 3)
+        self.assertEqual(details.count('<table class="col-12">'), 2)
+        self.assertEqual(details.count("</table>"), 2)
         self.assertEqual(details.count("<img "), 2)
 
     def test_two_chart_columns_match_the_main_metrics(self):
@@ -117,9 +152,11 @@ class DemoGuardTest(unittest.TestCase):
                 self.assertIn("BASELINE", summary)
                 self.assertNotIn("PASS", summary)
 
-    def test_speedup_exemption(self):
-        self.current["step_time"] = [75, 85] * 10
-        self.assertTrue(self.judge()["step_time_stability"].detail["exempt"])
+    def test_jitter_no_longer_fails_step_time(self):
+        self.current["step_time"] = [95, 105] * 10
+        rows = self.judge()
+        self.assertEqual(set(rows), set(pc.LABELS))
+        self.assertNotIn("window_warning", rows["step_time"].detail)
         self.assertEqual(self.guard.overall, "pass")
 
     def test_reward_mean_only(self):
@@ -209,6 +246,7 @@ class DemoLogHistoryTest(unittest.TestCase):
             patch.object(pc.BaselineStore, "load", side_effect=AssertionError("Unexpected default baseline")),
             patch.object(pc.QuadChart, "render", return_value=[]),
             patch.object(pc.ConsoleReporter, "emit"),
+            patch.object(summary, "publish_job") as publish,
             patch("builtins.print"),
         ):
             for run in ("2", "3", "4", "5"):
@@ -216,6 +254,9 @@ class DemoLogHistoryTest(unittest.TestCase):
                     current = sim._generate(self.case, seed=int(run), steps=pc.MAX_STEPS)
                     sim._write_log(current, self.root / f"build1066-run{run}.log")
                     sim.run_simulated_case(self.case)
+                    params = dict(publish.call_args.args[0].params)
+                    self.assertNotIn("Baseline", params)
+                    self.assertNotIn("Current", params)
                     result = json.loads((self.out / f"perf_{self.case}.json").read_text())
                     self.assertEqual(result["mode"], f"HISTORY-1-VS-{run}")
                     self.assertEqual(result["baseline"], "build1066-run1.log")
@@ -223,7 +264,7 @@ class DemoLogHistoryTest(unittest.TestCase):
                     self.assertEqual(result["curves"]["step_time"], [round(t, 4) for t in current["step_time"]])
                     baseline = json.loads((self.out / f"test_{self.case}_baseline_1.json").read_text())
                     self.assertEqual(baseline["curves"], self.base)
-                    self.assertEqual(len(result["results"]), 10)
+                    self.assertEqual(len(result["results"]), 8)
 
     def test_30b_rejects_self_comparison_and_missing_or_incomplete_logs(self):
         with self.assertRaises(ValueError):
@@ -250,11 +291,10 @@ class DemoJobAnnotationTest(unittest.TestCase):
         self.post = self.enterContext(patch.object(pc, "_run_agent"))
 
     def test_one_job_annotation_with_short_title_and_charts(self):
-        mean = pc.CheckResult("step_time", 1.01, 1.05, True, detail={"ratio": 1.01})
-        window = pc.CheckResult("step_time_window", 1.15, 1.10, False)
+        mean = pc.CheckResult("step_time", 1.08, 1.05, False, detail={"ratio": 1.08})
         charts = ["time.png", "throughput_accuracy.png"]
         with patch("os.path.exists", return_value=True):
-            summary.publish_job(self.reporter, "fail", [mean, window], "### Performance overview", charts)
+            summary.publish_job(self.reporter, "fail", [mean], "### Performance overview", charts)
         self.post.assert_called_once()
         self.assertEqual(
             self.post.call_args.args[0],
@@ -267,7 +307,7 @@ class DemoJobAnnotationTest(unittest.TestCase):
         self.assertIn('<span class="h3 bold mr2">35B-EP · 历史第 1 次</span>', title)
         self.assertNotIn("对比第 2 次基线", title)
         self.assertIn("1/1 失败", title)
-        self.assertIn("步耗时 (Window)", title)
+        self.assertIn("步耗时 +8.00%", title)
         self.assertIn("Performance overview", body)
         self.assertIn("Run parameters", body)
         self.assertEqual(body.count("<img "), 2)

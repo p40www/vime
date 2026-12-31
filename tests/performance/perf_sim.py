@@ -412,7 +412,6 @@ def run_simulated_case(case: str) -> int:
             artifact = out_dir / f"test_{case}_baseline_{baseline_run}.json"
             artifact.write_text(json.dumps(baseline, indent=2) + "\n", encoding="utf-8")
             params, parallel = _report_parameters(case, current)
-            params.extend([("Baseline", f"run{baseline_run}"), ("Current", f"run{history_run}")])
         else:
             source = "history"
             if os.environ.get("BUILDKITE") == "true":
